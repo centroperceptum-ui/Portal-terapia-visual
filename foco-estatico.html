@@ -97,6 +97,28 @@
       background: rgba(148, 163, 184, 0.25);
     }
 
+    .btn-pause {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn-pause:hover {
+      background: rgba(245, 158, 11, 0.26);
+    }
+
+    .btn-pause.paused-state {
+      background: rgba(20, 184, 166, 0.22);
+      color: #5eead4;
+      border-color: var(--accent);
+    }
+
     .title-group {
       text-align: center;
       flex: 1;
@@ -288,6 +310,11 @@
       font-weight: 600;
     }
 
+    .arena-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
     /* Game Arena */
     .arena-board {
       position: relative;
@@ -300,7 +327,51 @@
       display: grid;
       place-items: center;
       gap: 12px;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      transition: border-color 0.2s, box-shadow 0.2s, filter 0.2s;
+    }
+
+    .arena-board.blurred {
+      filter: blur(5px);
+      pointer-events: none;
+    }
+
+    .pause-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 11, 25, 0.84);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+      text-align: center;
+      z-index: 20;
+      backdrop-filter: blur(4px);
+    }
+
+    .pause-overlay h3 {
+      margin: 0;
+      font-size: 1.45rem;
+      color: #fde68a;
+    }
+
+    .pause-overlay p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      max-width: 360px;
+      line-height: 1.45;
+    }
+
+    .pause-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 340px;
     }
 
     .arena-board.flash-ok {
@@ -513,7 +584,8 @@
 
     <!-- PANTALLA 2: TABLERO DE JUEGO -->
     <section class="card hidden" id="gameScreen">
-      <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+      <div style="display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-bottom:8px;">
+        <button type="button" class="btn-pause" id="pauseBtn" onclick="togglePause()">⏸ Pausa</button>
         <button type="button" class="btn-back" id="hudAudioBtn" onclick="toggleArcadeAudio()">🎵 Sonido ON</button>
       </div>
       <div class="hud-bar">
@@ -541,7 +613,18 @@
 
       <div class="stimulus-prompt" id="stimulusPrompt">Toca el optotipo diferente</div>
 
-      <div class="arena-board" id="arenaBoard"></div>
+      <div class="arena-wrapper">
+        <div class="arena-board" id="arenaBoard"></div>
+
+        <div class="pause-overlay hidden" id="pauseOverlay">
+          <h3>⏸ Ejercicio en Pausa</h3>
+          <p>El cronómetro de la ronda está detenido. Descansa la vista o ajusta la distancia de 40 cm y reanuda cuando quieras.</p>
+          <div class="pause-actions">
+            <button type="button" class="btn-primary" onclick="togglePause()">▶ Reanudar</button>
+            <button type="button" class="btn-secondary" style="margin-top:0;" onclick="resetToSetup()">Reiniciar / Configurar</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- PANTALLA 3: RESULTADOS Y REGISTRO -->
@@ -620,10 +703,14 @@
     let lives = 3;
     let hits = 0;
     let roundStartTime = 0;
+    let pausedAccumulatedMs = 0;
+    let pauseStartedAt = 0;
     let timerInterval = null;
     let reactionTimes = [];
     let selectedPerception = '';
     let roundLocked = false;
+    let gameActive = false;
+    let isPaused = false;
 
     (function bindFocoTimeControls() {
       const inp = document.getElementById('timedSecondsInput');
@@ -673,7 +760,7 @@
     }
 
     function playTone(freq, duration = 0.12, type = 'triangle', gainPeak = 0.045) {
-      if (!musicEnabled) return;
+      if (!musicEnabled || isPaused) return;
       ensureAudioCtx();
       if (!audioCtx) return;
 
@@ -705,11 +792,11 @@
 
     function startArcadeBGM() {
       stopArcadeBGM();
-      if (!musicEnabled) return;
+      if (!musicEnabled || isPaused) return;
       ensureAudioCtx();
       noteStep = 0;
       bgmTimer = setInterval(() => {
-        if (!musicEnabled || document.getElementById('gameScreen').classList.contains('hidden')) return;
+        if (!musicEnabled || !gameActive || isPaused || document.getElementById('gameScreen').classList.contains('hidden')) return;
         const freq = arcadeNotes[noteStep % arcadeNotes.length];
         playTone(freq, 0.14, 'triangle', 0.028);
         noteStep++;
@@ -734,7 +821,7 @@
 
       if (musicEnabled) {
         ensureAudioCtx();
-        if (!document.getElementById('gameScreen').classList.contains('hidden')) {
+        if (gameActive && !isPaused && !document.getElementById('gameScreen').classList.contains('hidden')) {
           startArcadeBGM();
         }
         playTone(587.33, 0.09, 'triangle', 0.04);
@@ -743,12 +830,61 @@
       }
     }
 
+    function setPausedState(pause) {
+      if (!gameActive || roundLocked) return;
+      const overlay = document.getElementById('pauseOverlay');
+      const board = document.getElementById('arenaBoard');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const now = performance.now();
+
+      if (pause && !isPaused) {
+        isPaused = true;
+        pauseStartedAt = now;
+        stopArcadeBGM();
+        overlay.classList.remove('hidden');
+        board.classList.add('blurred');
+        pauseBtn.textContent = '▶ Reanudar';
+        pauseBtn.classList.add('paused-state');
+      } else if (!pause && isPaused) {
+        isPaused = false;
+        pausedAccumulatedMs += (now - pauseStartedAt);
+        overlay.classList.add('hidden');
+        board.classList.remove('blurred');
+        pauseBtn.textContent = '⏸ Pausa';
+        pauseBtn.classList.remove('paused-state');
+        if (musicEnabled) startArcadeBGM();
+      }
+    }
+
+    function togglePause() {
+      setPausedState(!isPaused);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (!gameActive) return;
+      if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+        e.preventDefault();
+        togglePause();
+      }
+    });
+
     function startGame() {
       level = 1;
       lives = 3;
       hits = 0;
       reactionTimes = [];
       selectedPerception = '';
+      isPaused = false;
+      pausedAccumulatedMs = 0;
+      pauseStartedAt = 0;
+      gameActive = true;
+
+      document.getElementById('pauseOverlay').classList.add('hidden');
+      document.getElementById('arenaBoard').classList.remove('blurred');
+      const pauseBtn = document.getElementById('pauseBtn');
+      pauseBtn.textContent = '⏸ Pausa';
+      pauseBtn.classList.remove('paused-state');
+
       document.querySelectorAll('.perc-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('obsInput').value = '';
       document.getElementById('saveStatus').textContent = '';
@@ -795,16 +931,24 @@
       return Math.max(minFloor, base - (lvl - 1) * 0.35);
     }
 
+    function getActiveRoundElapsedSeconds() {
+      const now = performance.now();
+      const currentPauseMs = isPaused ? (now - pauseStartedAt) : 0;
+      return Math.max(0, (now - roundStartTime - pausedAccumulatedMs - currentPauseMs) / 1000);
+    }
+
     function startRoundTimer() {
       clearInterval(timerInterval);
       roundStartTime = performance.now();
+      pausedAccumulatedMs = 0;
+      pauseStartedAt = 0;
       const limitSec = getRoundTimeLimit(level);
       const timerFill = document.getElementById('timerFill');
       const hudTimer = document.getElementById('hudTimer');
 
       timerInterval = setInterval(() => {
-        if (roundLocked) return;
-        const elapsed = (performance.now() - roundStartTime) / 1000;
+        if (roundLocked || isPaused) return;
+        const elapsed = getActiveRoundElapsedSeconds();
 
         if (selectedMode === 'libre') {
           hudTimer.textContent = elapsed.toFixed(1) + ' s';
@@ -938,7 +1082,7 @@
         btn.className = 'optotype-btn';
         btn.innerHTML = createOptotypeSVG(chosenType, isIntruder ? intruderAngle : baseAngle, stimulusPx, strokeColor);
         btn.onclick = () => {
-          if (roundLocked) return;
+          if (roundLocked || isPaused) return;
           if (isIntruder) {
             handleSuccess();
           } else {
@@ -962,7 +1106,7 @@
     function handleSuccess() {
       roundLocked = true;
       clearInterval(timerInterval);
-      const elapsed = (performance.now() - roundStartTime) / 1000;
+      const elapsed = getActiveRoundElapsedSeconds();
       reactionTimes.push(elapsed);
 
       hits++;
@@ -972,6 +1116,7 @@
       flashArena('flash-ok');
 
       setTimeout(() => {
+        if (!gameActive) return;
         buildRound();
       }, 240);
     }
@@ -989,12 +1134,15 @@
       } else {
         document.getElementById('stimulusPrompt').textContent = `⚠️ ${reason} · Nuevo patrón · Te quedan ${lives} ${lives === 1 ? 'vida' : 'vidas'}`;
         setTimeout(() => {
+          if (!gameActive) return;
           buildRound();
         }, 220);
       }
     }
 
     function endGame() {
+      gameActive = false;
+      isPaused = false;
       clearInterval(timerInterval);
       stopArcadeBGM();
       document.getElementById('gameScreen').classList.add('hidden');
@@ -1017,8 +1165,12 @@
     }
 
     function resetToSetup() {
+      gameActive = false;
+      isPaused = false;
       clearInterval(timerInterval);
       stopArcadeBGM();
+      document.getElementById('pauseOverlay').classList.add('hidden');
+      document.getElementById('arenaBoard').classList.remove('blurred');
       document.getElementById('endScreen').classList.add('hidden');
       document.getElementById('gameScreen').classList.add('hidden');
       document.getElementById('setupScreen').classList.remove('hidden');
