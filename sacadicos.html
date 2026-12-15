@@ -359,7 +359,6 @@
       background: rgba(127, 29, 29, 0.45) !important;
     }
 
-    /* Modalidad Horizontal: Cartilla de Hart de esquina a esquina bajando línea a línea */
     .hart-edge-grid {
       display: flex;
       flex-direction: column;
@@ -531,7 +530,7 @@
     <section class="card" id="setupScreen">
       <h2 class="setup-title">Lectura en voz alta y saltos sacádicos al ritmo</h2>
       <p class="setup-desc">
-        Lee en voz alta cada estímulo iluminado siguiendo el ritmo (o tócalo como respaldo). Si te equivocas o pierdes el ritmo, salta un <strong>aviso rojo</strong> y la ronda reinicia con <strong>otro tipo de estímulo</strong>.
+        Di en voz alta cada estímulo iluminado siguiendo el ritmo (o tócalo como respaldo). Si te equivocas o pierdes el ritmo, salta un <strong>aviso rojo</strong> y la ronda reinicia con <strong>otro tipo de estímulo</strong>.
       </p>
 
       <div class="mode-grid">
@@ -561,15 +560,15 @@
             ⏱️ Ritmo base por salto (segundos máximos por estímulo):
           </label>
           <div style="display:flex; align-items:center; gap:8px;">
-            <input type="number" id="paceSecInput" min="1.2" max="6" step="0.2" value="3.2"
+            <input type="number" id="paceSecInput" min="1.5" max="8" step="0.5" value="4.0"
               style="width:74px; padding:7px 8px; border-radius:10px; border:1px solid rgba(45,212,191,0.45); background:#090d1f; color:#fff; font-weight:800; text-align:center;" />
             <span style="font-size:0.84rem; color:#94a3b8;">seg / salto</span>
           </div>
         </div>
 
         <div class="mic-status-box">
-          <span class="mic-badge" id="micStatusText">🎙️ Micrófono: Listo para solicitar permiso</span>
-          <button type="button" class="btn-mic" onclick="requestMicPermission()">Solicitar permiso de micrófono</button>
+          <span class="mic-badge" id="micStatusText">🎙️ Micrófono: Se activará al iniciar el ejercicio</span>
+          <button type="button" class="btn-mic" onclick="testMicNow()">Probar micrófono ahora</button>
         </div>
       </div>
 
@@ -588,7 +587,7 @@
         </div>
         <div class="hud-box">
           <span class="hud-label">Ritmo Salto</span>
-          <span class="hud-value" id="hudPace">3.2 s</span>
+          <span class="hud-value" id="hudPace">4.0 s</span>
         </div>
         <div class="hud-box">
           <span class="hud-label">Aciertos</span>
@@ -601,8 +600,11 @@
       </div>
 
       <div class="voice-monitor">
-        <span>🎙️ <strong id="liveMicState" style="color:#38bdf8;">Escuchando voz...</strong> · Escuchado: <em id="heardTranscript" style="color:#fde68a;">—</em></span>
-        <span style="color:#94a3b8; font-size:0.8rem;">Tipo actual: <strong id="currentCategoryBadge" style="color:#5eead4;">Mixto</strong></span>
+        <span>🎙️ <strong id="liveMicState" style="color:#38bdf8;">Iniciando micrófono...</strong> · Escuchado: <em id="heardTranscript" style="color:#fde68a;">—</em></span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button type="button" class="btn-mic" style="padding:5px 10px; font-size:0.78rem;" onclick="restartSpeechEngine(true)">🔄 Reactivar voz</button>
+          <span style="color:#94a3b8; font-size:0.8rem;">Tipo: <strong id="currentCategoryBadge" style="color:#5eead4;">Mixto</strong></span>
+        </div>
       </div>
 
       <div class="saccade-arena" id="saccadeArena"></div>
@@ -677,8 +679,8 @@
     const savedPatient = localStorage.getItem('tv_paciente_nombre') || localStorage.getItem('paciente_nombre') || 'Paciente sin nombre';
     document.getElementById('patientDisplay').textContent = 'Paciente: ' + savedPatient;
 
-    let spatialMode = 'hart'; // 'hart' | 'multidireccional'
-    let preferredStimType = 'mixto'; // 'mixto' | 'numeros' | 'letras' | 'figuras'
+    let spatialMode = 'hart';
+    let preferredStimType = 'mixto';
     let activeCategory = 'mixto';
 
     let level = 1;
@@ -692,11 +694,11 @@
     let currentIndex = 0;
     let gameActive = false;
     let jumpStartedAt = 0;
-    let currentJumpLimitMs = 3200;
+    let currentJumpLimitMs = 4000;
     let paceTimerId = null;
     let errorLockUntil = 0;
+    let lastProcessedSignature = '';
 
-    // Diccionario de estímulos (1-20, Letras claras y Figuras)
     const NUMBER_WORDS = {
       1: ['1', 'uno', 'un'],
       2: ['2', 'dos'],
@@ -721,25 +723,25 @@
     };
 
     const LETTER_ITEMS = [
-      { display: 'A', aliases: ['a', 'ha'] },
-      { display: 'E', aliases: ['e', 'eh'] },
-      { display: 'I', aliases: ['i', 'y'] },
+      { display: 'A', aliases: ['a', 'ha', 'ah'] },
+      { display: 'E', aliases: ['e', 'eh', 'he'] },
+      { display: 'I', aliases: ['i', 'y', 'hi'] },
       { display: 'O', aliases: ['o', 'oh'] },
-      { display: 'U', aliases: ['u'] },
-      { display: 'M', aliases: ['m', 'eme'] },
-      { display: 'P', aliases: ['p', 'pe'] },
-      { display: 'S', aliases: ['s', 'ese'] },
-      { display: 'T', aliases: ['t', 'te'] },
-      { display: 'L', aliases: ['l', 'ele'] },
-      { display: 'R', aliases: ['r', 'erre'] },
+      { display: 'U', aliases: ['u', 'uh'] },
+      { display: 'M', aliases: ['m', 'eme', 'me'] },
+      { display: 'P', aliases: ['p', 'pe', 'pi'] },
+      { display: 'S', aliases: ['s', 'ese', 'es'] },
+      { display: 'T', aliases: ['t', 'te', 'ti'] },
+      { display: 'L', aliases: ['l', 'ele', 'el'] },
+      { display: 'R', aliases: ['r', 'erre', 'ere'] },
       { display: 'K', aliases: ['k', 'ka', 'ca'] }
     ];
 
     const SHAPE_ITEMS = [
-      { display: '⭐', label: 'Estrella', aliases: ['estrella'] },
-      { display: '⚪', label: 'Círculo', aliases: ['circulo', 'círculo', 'redondo', 'pelota'] },
+      { display: '⭐', label: 'Estrella', aliases: ['estrella', 'estrellas'] },
+      { display: '⚪', label: 'Círculo', aliases: ['circulo', 'círculo', 'redondo', 'pelota', 'bola'] },
       { display: '🔺', label: 'Triángulo', aliases: ['triangulo', 'triángulo'] },
-      { display: '🟦', label: 'Cuadrado', aliases: ['cuadrado', 'cuadro'] },
+      { display: '🟦', label: 'Cuadrado', aliases: ['cuadrado', 'cuadro', 'caja'] },
       { display: '❤️', label: 'Corazón', aliases: ['corazon', 'corazón'] }
     ];
 
@@ -756,7 +758,6 @@
       btn.classList.add('active');
     }
 
-    // Audio feedback simple
     let audioCtx = null;
     function beep(freq, dur = 0.08, type = 'triangle') {
       try {
@@ -775,87 +776,149 @@
       } catch (e) {}
     }
 
-    // Reconocimiento de voz Web Speech API + permiso explícito
     let recognition = null;
-    let micPermissionGranted = false;
+    let speechShouldRun = false;
+    let restartTimer = null;
 
-    async function requestMicPermission() {
+    function testMicNow() {
       const statusEl = document.getElementById('micStatusText');
-      try {
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          stream.getTracks().forEach(t => t.stop());
-          micPermissionGranted = true;
-          statusEl.textContent = '✅ Permiso de micrófono concedido';
-          statusEl.style.color = '#10b981';
-        } else {
-          statusEl.textContent = '⚠️ Navegador sin acceso directo a micrófono (usa modo táctil)';
-        }
-      } catch (err) {
-        micPermissionGranted = false;
-        statusEl.textContent = '⚠️ Permiso denegado o sin micrófono (puedes tocar los estímulos)';
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        statusEl.textContent = '⚠️ Este navegador no soporta reconocimiento de voz (usa Chrome/Edge o toca)';
         statusEl.style.color = '#f59e0b';
+        return;
       }
+      statusEl.textContent = '🎙️ Probando micrófono... di cualquier palabra o número';
+      statusEl.style.color = '#38bdf8';
+
+      const testRec = new SpeechRec();
+      testRec.lang = 'es-CL';
+      testRec.interimResults = true;
+      testRec.onresult = (ev) => {
+        const txt = ev.results[ev.results.length - 1][0].transcript;
+        statusEl.textContent = `✅ Micrófono escuchando: "${txt}"`;
+        statusEl.style.color = '#10b981';
+      };
+      testRec.onerror = (ev) => {
+        statusEl.textContent = `⚠️ Error de micrófono (${ev.error}). Revisa permisos del sitio en el navegador.`;
+        statusEl.style.color = '#f43f5e';
+      };
+      try { testRec.start(); } catch (e) {}
+      setTimeout(() => { try { testRec.stop(); } catch (e) {} }, 4000);
     }
 
-    function initSpeechRecognition() {
+    function restartSpeechEngine(manual = false) {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       const liveState = document.getElementById('liveMicState');
+
       if (!SpeechRec) {
-        liveState.textContent = 'Voz no soportada aquí (usa toque)';
+        liveState.textContent = 'Voz no disponible (usa toque)';
         liveState.style.color = '#f59e0b';
         return;
       }
 
-      recognition = new SpeechRec();
-      recognition.lang = 'es-CL';
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.maxAlternatives = 3;
+      clearTimeout(restartTimer);
+      if (recognition) {
+        try {
+          recognition.onend = null;
+          recognition.onerror = null;
+          recognition.onresult = null;
+          recognition.abort();
+        } catch (e) {}
+        recognition = null;
+      }
 
-      recognition.onstart = () => {
-        liveState.textContent = 'Micrófono activo · Habla al ritmo';
+      speechShouldRun = true;
+      const rec = new SpeechRec();
+      rec.lang = 'es-CL';
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.maxAlternatives = 5;
+
+      rec.onstart = () => {
+        liveState.textContent = manual ? 'Micrófono reactivado · Escuchando' : 'Micrófono activo · Di el estímulo';
         liveState.style.color = '#10b981';
       };
 
-      recognition.onresult = (event) => {
+      rec.onresult = (event) => {
         if (!gameActive) return;
-        const last = event.results[event.results.length - 1];
-        const transcripts = [];
-        for (let i = 0; i < last.length; i++) {
-          transcripts.push(last[i].transcript.trim().toLowerCase());
+        const resultIndex = event.results.length - 1;
+        const res = event.results[resultIndex];
+        const alternatives = [];
+        for (let i = 0; i < res.length; i++) {
+          alternatives.push(res[i].transcript.trim().toLowerCase());
         }
-        const primary = transcripts[0] || '';
-        document.getElementById('heardTranscript').textContent = primary || '—';
+        const shownText = alternatives[0] || '—';
+        document.getElementById('heardTranscript').textContent = shownText;
 
-        evaluateSpokenInput(transcripts, last.isFinal);
+        const sig = `${resultIndex}:${res.isFinal}:${shownText}`;
+        if (sig === lastProcessedSignature) return;
+
+        const matched = checkMatchAgainstCurrentTarget(alternatives);
+        if (matched) {
+          lastProcessedSignature = sig;
+          document.getElementById('heardTranscript').textContent = '✓ ' + shownText;
+          advanceSaccadeStep();
+          return;
+        }
+
+        if (res.isFinal && shownText.replace(/\s+/g, '').length > 0) {
+          lastProcessedSignature = sig;
+          const target = sequenceItems[currentIndex];
+          if (target) {
+            triggerRedErrorAndRestart(`Dijiste "${shownText}", tocaba "${target.spokenLabel}"`);
+          }
+        }
       };
 
-      recognition.onerror = (e) => {
-        if (e.error === 'not-allowed') {
-          liveState.textContent = 'Micrófono bloqueado (usa toque)';
+      rec.onerror = (ev) => {
+        if (!gameActive || !speechShouldRun) return;
+        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+          liveState.textContent = 'Permiso de micrófono denegado (toca los estímulos)';
           liveState.style.color = '#f43f5e';
+          speechShouldRun = false;
+          return;
+        }
+        if (ev.error !== 'no-speech' && ev.error !== 'aborted') {
+          liveState.textContent = `Aviso voz (${ev.error}) · Reintentando...`;
+          liveState.style.color = '#f59e0b';
         }
       };
 
-      recognition.onend = () => {
-        if (gameActive && recognition) {
-          try { recognition.start(); } catch (e) {}
+      rec.onend = () => {
+        if (gameActive && speechShouldRun) {
+          restartTimer = setTimeout(() => {
+            if (gameActive && speechShouldRun) restartSpeechEngine(false);
+          }, 180);
         }
       };
 
-      try { recognition.start(); } catch (e) {}
+      recognition = rec;
+      try {
+        rec.start();
+      } catch (e) {
+        restartTimer = setTimeout(() => {
+          if (gameActive && speechShouldRun) restartSpeechEngine(false);
+        }, 300);
+      }
     }
 
-    function stopSpeechRecognition() {
+    function stopSpeechEngine() {
+      speechShouldRun = false;
+      clearTimeout(restartTimer);
       if (recognition) {
-        try { recognition.onend = null; recognition.stop(); } catch (e) {}
+        try {
+          recognition.onend = null;
+          recognition.onerror = null;
+          recognition.onresult = null;
+          recognition.abort();
+        } catch (e) {}
         recognition = null;
       }
     }
 
     function normalizeText(str) {
-      return str
+      return (str || '')
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
@@ -863,29 +926,20 @@
         .trim();
     }
 
-    function evaluateSpokenInput(transcripts, isFinal) {
-      if (!gameActive || currentIndex >= sequenceItems.length) return;
+    function checkMatchAgainstCurrentTarget(alternatives) {
+      if (!gameActive || currentIndex >= sequenceItems.length) return false;
       const target = sequenceItems[currentIndex];
-      const tokens = transcripts
-        .map(t => normalizeText(t).split(/\s+/))
-        .flat()
-        .filter(Boolean);
+      const normAlts = alternatives.map(normalizeText).filter(Boolean);
+      const tokens = normAlts.flatMap(t => t.split(/\s+/)).filter(Boolean);
+      const joined = normAlts.join(' ');
 
-      if (!tokens.length) return;
-      const lastToken = tokens[tokens.length - 1];
-
-      // Si coincide con cualquiera de los alias esperados, acierta de inmediato
-      const matched = tokens.some(tok => target.aliases.includes(tok));
-      if (matched) {
-        document.getElementById('heardTranscript').textContent = '✓ ' + (transcripts[0] || target.spokenLabel);
-        advanceSaccadeStep();
-        return;
-      }
-
-      // Solo dispara error por voz cuando el resultado es final y dijo otro estímulo distinto
-      if (isFinal && lastToken.length >= 1) {
-        triggerRedErrorAndRestart(`Dijiste "${transcripts[0]}", tocaba "${target.spokenLabel}"`);
-      }
+      return target.aliases.some(alias => {
+        const cleanAlias = normalizeText(alias);
+        if (!cleanAlias) return false;
+        if (tokens.includes(cleanAlias)) return true;
+        if (cleanAlias.length >= 3 && joined.includes(cleanAlias)) return true;
+        return false;
+      });
     }
 
     function buildRandomStimulus(cat) {
@@ -938,6 +992,7 @@
       clearInterval(paceTimerId);
       sequenceItems = [];
       currentIndex = 0;
+      lastProcessedSignature = '';
 
       const arena = document.getElementById('saccadeArena');
       arena.innerHTML = '';
@@ -945,13 +1000,12 @@
 
       document.getElementById('currentCategoryBadge').textContent = getCategoryTitle(activeCategory);
 
-      const basePaceSec = Math.max(1.2, Math.min(6, parseFloat(document.getElementById('paceSecInput').value) || 3.2));
-      const adjustedPaceSec = Math.max(1.0, basePaceSec - (level - 1) * 0.14);
+      const basePaceSec = Math.max(1.5, Math.min(8, parseFloat(document.getElementById('paceSecInput').value) || 4.0));
+      const adjustedPaceSec = Math.max(1.3, basePaceSec - (level - 1) * 0.12);
       currentJumpLimitMs = adjustedPaceSec * 1000;
       document.getElementById('hudPace').textContent = adjustedPaceSec.toFixed(1) + ' s';
 
       if (spatialMode === 'hart') {
-        // Cartilla de Hart de esquina a esquina bajando línea por línea (5 a 8 filas según nivel)
         const rows = Math.min(8, 5 + Math.floor((level - 1) / 2));
         const grid = document.createElement('div');
         grid.className = 'hart-edge-grid';
@@ -978,7 +1032,6 @@
         }
         arena.appendChild(grid);
       } else {
-        // Modalidad Multidireccional: puntos distribuidos en toda la arena
         const total = Math.min(14, 7 + level);
         const w = arena.clientWidth || 720;
         const h = arena.clientHeight || 470;
@@ -1085,7 +1138,7 @@
       if (!gameActive) return;
       const now = performance.now();
       if (now < errorLockUntil) return;
-      errorLockUntil = now + 900;
+      errorLockUntil = now + 950;
 
       clearInterval(paceTimerId);
       errorCount++;
@@ -1124,11 +1177,7 @@
         '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
     }
 
-    async function startGame() {
-      if (!micPermissionGranted) {
-        await requestMicPermission();
-      }
-
+    function startGame() {
       level = 1;
       lives = 3;
       hitsCount = 0;
@@ -1136,6 +1185,8 @@
       jumpTimes = [];
       selectedPerception = '';
       activeCategory = preferredStimType;
+      lastProcessedSignature = '';
+      errorLockUntil = 0;
       gameActive = true;
 
       document.getElementById('setupScreen').classList.add('hidden');
@@ -1143,14 +1194,14 @@
       document.getElementById('gameScreen').classList.remove('hidden');
 
       updateHUD();
-      initSpeechRecognition();
       buildRound();
+      restartSpeechEngine(false);
     }
 
     function endGame(reasonText) {
       gameActive = false;
       clearInterval(paceTimerId);
-      stopSpeechRecognition();
+      stopSpeechEngine();
 
       document.getElementById('gameScreen').classList.add('hidden');
       document.getElementById('endScreen').classList.remove('hidden');
@@ -1175,7 +1226,7 @@
     function resetToSetup() {
       gameActive = false;
       clearInterval(paceTimerId);
-      stopSpeechRecognition();
+      stopSpeechEngine();
       document.getElementById('endScreen').classList.add('hidden');
       document.getElementById('gameScreen').classList.add('hidden');
       document.getElementById('setupScreen').classList.remove('hidden');
