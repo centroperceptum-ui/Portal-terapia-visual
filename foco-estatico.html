@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Foco Estático · Ejercicio 2</title>
+  <style>
+    :root {
+      --bg-deep: #070b19;
+      --bg-card: rgba(15, 23, 42, 0.88);
+      --border-subtle: rgba(45, 212, 191, 0.22);
+      --accent: #14b8a6;
+      --accent-hover: #0d9488;
+      --accent-glow: rgba(20, 184, 166, 0.35);
+      --danger: #f43f5e;
+      --warning: #f59e0b;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 15%, #111c3d 0%, var(--bg-deep) 75%);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    .stars-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .star {
+      position: absolute;
+      background: #ffffff;
+      border-radius: 50%;
+      opacity: 0.55;
+      animation: twinkle 3.5s infinite ease-in-out;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; transform: scale(0.9); }
+      50% { opacity: 0.85; transform: scale(1.15); }
+    }
+
+    .app-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header.top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 12px 18px;
+      backdrop-filter: blur(10px);
+    }
+
+    .btn-back {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-main);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-back:hover {
+      background: rgba(148, 163, 184, 0.25);
+    }
+
+    .title-group {
+      text-align: center;
+      flex: 1;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      color: #2dd4bf;
+      letter-spacing: 0.3px;
+    }
+
+    .title-group p {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .patient-pill {
+      font-size: 0.85rem;
+      background: rgba(20, 184, 166, 0.14);
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      color: #5eead4;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(10px);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Setup Screen */
+    .setup-title {
+      margin: 0 0 8px;
+      font-size: 1.2rem;
+      color: #2dd4bf;
+      text-align: center;
+    }
+
+    .setup-desc {
+      margin: 0 0 18px;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .mode-card {
+      background: rgba(30, 41, 59, 0.72);
+      border: 2px solid rgba(148, 163, 184, 0.22);
+      border-radius: 16px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+
+    .mode-card.selected {
+      border-color: var(--accent);
+      background: rgba(20, 184, 166, 0.14);
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+
+    .mode-card h3 {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-card p {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .rules-list {
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #042f2e;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 20px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.2s;
+      box-shadow: 0 6px 20px var(--accent-glow);
+    }
+
+    .btn-primary:hover {
+      background: #2dd4bf;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    /* HUD */
+    .hud-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .hud-box {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .hud-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .hud-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .lives-hearts {
+      color: var(--danger);
+      letter-spacing: 2px;
+      font-size: 1.15rem;
+    }
+
+    .timer-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(30, 41, 59, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #14b8a6, #2dd4bf);
+      transition: width 0.08s linear, background 0.25s;
+    }
+
+    .stimulus-prompt {
+      text-align: center;
+      font-size: 0.92rem;
+      color: #5eead4;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    /* Game Arena */
+    .arena-board {
+      position: relative;
+      width: 100%;
+      min-height: 360px;
+      background: rgba(7, 12, 28, 0.85);
+      border: 1px solid rgba(45, 212, 191, 0.25);
+      border-radius: 18px;
+      padding: 18px;
+      display: grid;
+      place-items: center;
+      gap: 12px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .arena-board.flash-ok {
+      border-color: #10b981;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.35);
+    }
+
+    .arena-board.flash-err {
+      border-color: var(--danger);
+      box-shadow: 0 0 24px rgba(244, 63, 94, 0.4);
+    }
+
+    .optotype-btn {
+      background: rgba(30, 41, 59, 0.48);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      width: 100%;
+      min-height: 44px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 4px;
+      transition: transform 0.1s, background 0.15s, border-color 0.15s;
+    }
+
+    .optotype-btn:hover {
+      background: rgba(45, 212, 191, 0.12);
+      border-color: rgba(45, 212, 191, 0.35);
+    }
+
+    .optotype-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Summary & Clinical Log */
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .stat-box {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-box strong {
+      display: block;
+      font-size: 1.35rem;
+      color: #2dd4bf;
+      margin-top: 4px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #e2e8f0;
+    }
+
+    .perception-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+    }
+
+    .perc-btn {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .perc-btn.active {
+      background: rgba(20, 184, 166, 0.22);
+      border-color: var(--accent);
+      color: #5eead4;
+      font-weight: 700;
+    }
+
+    textarea {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 12px;
+      color: var(--text-main);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    .status-msg {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      text-align: center;
+      color: #5eead4;
+      min-height: 22px;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      margin-top: 10px;
+      background: rgba(148, 163, 184, 0.16);
+      color: var(--text-main);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .distance-reminder {
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(45, 212, 191, 0.18);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    @media (max-width: 600px) {
+      .hud-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .arena-board {
+        min-height: 310px;
+        padding: 12px;
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stars-layer" id="starsLayer"></div>
+
+  <div class="app-container">
+    <header class="top-bar">
+      <a href="index.html" class="btn-back">← Portal</a>
+      <div class="title-group">
+        <h1>Foco Estático</h1>
+        <p>Ejercicio 2 · Agudeza Visual Estática y Discriminación</p>
+      </div>
+      <div class="patient-pill" id="patientDisplay">Paciente: Invitado</div>
+    </header>
+
+    <!-- PANTALLA 1: INSTRUCCIONES Y MODO -->
+    <section class="card" id="setupScreen">
+      <h2 class="setup-title">Encuentra el estímulo intruso</h2>
+      <p class="setup-desc">
+        Observa todos los optotipos en pantalla y toca rápidamente el único que tiene una orientación o detalle diferente.
+      </p>
+
+      <div class="mode-grid">
+        <div class="mode-card selected" id="modeFreeBtn" onclick="selectMode('libre')">
+          <h3>⏱️ Modo Libre (Precisión)</h3>
+          <p>El cronómetro mide tu tiempo de reacción en cada ronda sin límite ni presión de reloj. Pierdes vida solo si tocas un distractor.</p>
+        </div>
+        <div class="mode-card" id="modeTimedBtn" onclick="selectMode('cronometrado')">
+          <h3>⚡ Modo Cronometrado</h3>
+          <p>Tienes tiempo límite por ronda que se ajusta según el nivel. Pierdes una vida si tocas mal o si se agota el tiempo.</p>
+        </div>
+      </div>
+
+      <div id="timedConfigBox" style="background: rgba(30, 41, 59, 0.65); border: 1px solid rgba(45, 212, 191, 0.25); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+          <label for="timedSecondsInput" style="font-size:0.92rem; font-weight:700; color:#5eead4;">
+            ⏱️ Tiempo base por ronda en Modo Cronometrado (segundos):
+          </label>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input type="number" id="timedSecondsInput" min="5" max="120" step="1" value="18"
+              style="width:76px; padding:8px 10px; border-radius:10px; border:1px solid rgba(45,212,191,0.45); background:#090d1f; color:#fff; font-weight:800; font-size:1rem; text-align:center;" />
+            <span style="font-size:0.85rem; color:#94a3b8;">seg</span>
+          </div>
+        </div>
+        <input type="range" id="timedSecondsSlider" min="5" max="60" step="1" value="18" style="width:100%; margin-top:10px; accent-color:#14b8a6;" />
+      </div>
+
+      <div style="display:flex; justify-content:center; margin-bottom:16px;">
+        <button type="button" class="btn-back" id="audioToggleBtn" onclick="toggleArcadeAudio()">🎵 Música Arcade: Activada</button>
+      </div>
+
+      <div class="rules-list">
+        <div>❤️ <strong>3 vidas disponibles:</strong> Cada error táctil (o tiempo agotado en modo cronometrado) descuenta 1 vida.</div>
+        <div>📈 <strong>Niveles infinitos:</strong> Comienza en dificultad intermedia (Anillos de Landolt, E direccionales y figuras partidas) y reduce progresivamente su tamaño angular.</div>
+        <div>📏 <strong>Escala calibrada:</strong> Usa la calibración guardada en el portal para mantener el tamaño físico real a 40 cm.</div>
+      </div>
+
+      <button class="btn-primary" onclick="startGame()">Comenzar Ejercicio</button>
+    </section>
+
+    <!-- PANTALLA 2: TABLERO DE JUEGO -->
+    <section class="card hidden" id="gameScreen">
+      <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+        <button type="button" class="btn-back" id="hudAudioBtn" onclick="toggleArcadeAudio()">🎵 Sonido ON</button>
+      </div>
+      <div class="hud-bar">
+        <div class="hud-box">
+          <span class="hud-label">Nivel</span>
+          <span class="hud-value" id="hudLevel">1</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">Vidas</span>
+          <span class="hud-value lives-hearts" id="hudLives">❤️❤️❤️</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label" id="hudTimerLabel">Tiempo</span>
+          <span class="hud-value" id="hudTimer">0.0 s</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">Aciertos</span>
+          <span class="hud-value" id="hudHits">0</span>
+        </div>
+      </div>
+
+      <div class="timer-track hidden" id="timerTrack">
+        <div class="timer-fill" id="timerFill"></div>
+      </div>
+
+      <div class="stimulus-prompt" id="stimulusPrompt">Toca el optotipo diferente</div>
+
+      <div class="arena-board" id="arenaBoard"></div>
+    </section>
+
+    <!-- PANTALLA 3: RESULTADOS Y REGISTRO -->
+    <section class="card hidden" id="endScreen">
+      <h2 class="setup-title">Sesión Finalizada</h2>
+      <p class="setup-desc" id="endSubtitle">Has completado el entrenamiento de agudeza visual estática.</p>
+
+      <div class="summary-stats">
+        <div class="stat-box">
+          <span class="hud-label">Nivel Alcanzado</span>
+          <strong id="finalLevel">1</strong>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Aciertos Totales</span>
+          <strong id="finalHits">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Tiempo Promedio</span>
+          <strong id="finalAvgTime">0.0 s</strong>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Modalidad</span>
+          <strong id="finalMode">Libre</strong>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>¿Cómo sentiste la nitidez y exigencia visual?</label>
+        <div class="perception-options" id="perceptionGroup">
+          <button type="button" class="perc-btn" onclick="selectPerception(this, 'Nítido y cómodo')">Nítido y cómodo</button>
+          <button type="button" class="perc-btn" onclick="selectPerception(this, 'Esfuerzo moderado')">Esfuerzo moderado</button>
+          <button type="button" class="perc-btn" onclick="selectPerception(this, 'Borroso / Fatiga')">Borroso / Fatiga</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="obsInput">Observaciones clínicas o del paciente (opcional)</label>
+        <textarea id="obsInput" placeholder="Ej. Sin corrección óptica, leve lagrimeo en niveles altos..."></textarea>
+      </div>
+
+      <button class="btn-primary" id="saveBtn" onclick="saveSessionRecord()">Guardar Registro de Sesión</button>
+      <div class="status-msg" id="saveStatus"></div>
+
+      <button class="btn-secondary" onclick="resetToSetup()">Volver a Jugar / Cambiar Modo</button>
+    </section>
+
+    <div class="distance-reminder">
+      👁️ Recuerda mantener la pantalla a <strong>40 cm de distancia</strong> de tus ojos durante toda la sesión.
+    </div>
+  </div>
+
+  <script>
+    const TERAPIA_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwn2s_otWmwmb8YCGZAeGgG9smMUvjZzHuMHvxWc08URXfBRBLWi3vOLAwPHknab3jj/exec";
+
+    // Fondo estrellado
+    const starsLayer = document.getElementById('starsLayer');
+    for (let i = 0; i < 55; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      const size = (Math.random() * 2.5 + 1).toFixed(1);
+      s.style.width = size + 'px';
+      s.style.height = size + 'px';
+      s.style.left = (Math.random() * 100) + '%';
+      s.style.top = (Math.random() * 100) + '%';
+      s.style.animationDelay = (Math.random() * 3.5).toFixed(2) + 's';
+      starsLayer.appendChild(s);
+    }
+
+    // Cargar paciente y escala calibrada desde localStorage del portal
+    const savedPatient = localStorage.getItem('paciente_nombre') || localStorage.getItem('terapia_paciente') || 'Paciente sin nombre';
+    const pxPerMm = parseFloat(localStorage.getItem('px_per_mm') || localStorage.getItem('terapia_px_mm')) || 3.3;
+    document.getElementById('patientDisplay').textContent = 'Paciente: ' + savedPatient;
+
+    let selectedMode = 'libre';
+    let level = 1;
+    let lives = 3;
+    let hits = 0;
+    let roundStartTime = 0;
+    let timerInterval = null;
+    let reactionTimes = [];
+    let selectedPerception = '';
+    let roundLocked = false;
+
+    (function bindFocoTimeControls() {
+      const inp = document.getElementById('timedSecondsInput');
+      const sld = document.getElementById('timedSecondsSlider');
+      if (!inp || !sld) return;
+      inp.addEventListener('input', () => {
+        const v = Math.max(5, Math.min(120, parseFloat(inp.value) || 18));
+        customTimedSeconds = v;
+        sld.value = String(Math.min(60, v));
+      });
+      sld.addEventListener('input', () => {
+        const v = parseFloat(sld.value) || 18;
+        customTimedSeconds = v;
+        inp.value = String(v);
+      });
+    })();
+
+    function selectMode(mode) {
+      selectedMode = mode;
+      document.getElementById('modeFreeBtn').classList.toggle('selected', mode === 'libre');
+      document.getElementById('modeTimedBtn').classList.toggle('selected', mode === 'cronometrado');
+    }
+
+
+    // --- MÚSICA Y EFECTOS ARCADE (Web Audio API) ---
+    let audioCtx = null;
+    let musicEnabled = true;
+    let bgmTimer = null;
+    let noteStep = 0;
+
+    // Secuencia melódica tipo arcade suave / chiptune (frecuencias en Hz)
+    const arcadeNotes = [
+      523.25, 659.25, 783.99, 659.25,
+      587.33, 783.99, 880.00, 783.99,
+      659.25, 783.99, 1046.50, 783.99,
+      587.33, 659.25, 783.99, 587.33
+    ];
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq, duration = 0.12, type = 'triangle', gainPeak = 0.045) {
+      if (!musicEnabled) return;
+      ensureAudioCtx();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function playHitSfx() {
+      playTone(659.25, 0.08, 'square', 0.035);
+      setTimeout(() => playTone(987.77, 0.12, 'square', 0.035), 65);
+    }
+
+    function playErrorSfx() {
+      playTone(220, 0.14, 'sawtooth', 0.045);
+      setTimeout(() => playTone(164.81, 0.18, 'sawtooth', 0.045), 95);
+    }
+
+    function startArcadeBGM() {
+      stopArcadeBGM();
+      if (!musicEnabled) return;
+      ensureAudioCtx();
+      noteStep = 0;
+      bgmTimer = setInterval(() => {
+        if (!musicEnabled || document.getElementById('gameScreen').classList.contains('hidden')) return;
+        const freq = arcadeNotes[noteStep % arcadeNotes.length];
+        playTone(freq, 0.14, 'triangle', 0.028);
+        noteStep++;
+      }, 240);
+    }
+
+    function stopArcadeBGM() {
+      if (bgmTimer) {
+        clearInterval(bgmTimer);
+        bgmTimer = null;
+      }
+    }
+
+    function toggleArcadeAudio() {
+      musicEnabled = !musicEnabled;
+      const label = musicEnabled ? '🎵 Música Arcade: Activada' : '🔇 Música Arcade: Silenciada';
+      const hudLabel = musicEnabled ? '🎵 Sonido ON' : '🔇 Silencio';
+      const btn1 = document.getElementById('audioToggleBtn');
+      const btn2 = document.getElementById('hudAudioBtn');
+      if (btn1) btn1.textContent = label;
+      if (btn2) btn2.textContent = hudLabel;
+
+      if (musicEnabled) {
+        ensureAudioCtx();
+        if (!document.getElementById('gameScreen').classList.contains('hidden')) {
+          startArcadeBGM();
+        }
+        playTone(587.33, 0.09, 'triangle', 0.04);
+      } else {
+        stopArcadeBGM();
+      }
+    }
+
+    function startGame() {
+      level = 1;
+      lives = 3;
+      hits = 0;
+      reactionTimes = [];
+      selectedPerception = '';
+      document.querySelectorAll('.perc-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('obsInput').value = '';
+      document.getElementById('saveStatus').textContent = '';
+
+      document.getElementById('setupScreen').classList.add('hidden');
+      document.getElementById('endScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+
+      const timerTrack = document.getElementById('timerTrack');
+      if (selectedMode === 'cronometrado') {
+        timerTrack.classList.remove('hidden');
+        document.getElementById('hudTimerLabel').textContent = 'Restante';
+      } else {
+        timerTrack.classList.add('hidden');
+        document.getElementById('hudTimerLabel').textContent = 'Tiempo';
+      }
+
+      updateHUD();
+      startArcadeBGM();
+      buildRound();
+    }
+
+    function updateHUD() {
+      document.getElementById('hudLevel').textContent = level;
+      document.getElementById('hudHits').textContent = hits;
+      const hearts = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+      document.getElementById('hudLives').textContent = hearts;
+    }
+
+    let customTimedSeconds = 18;
+
+    function getCustomTimedBase() {
+      const inp = document.getElementById('timedSecondsInput');
+      const val = inp ? parseFloat(inp.value) : customTimedSeconds;
+      const clamped = Number.isFinite(val) ? Math.max(5, Math.min(120, val)) : 18;
+      customTimedSeconds = clamped;
+      return clamped;
+    }
+
+    function getRoundTimeLimit(lvl) {
+      const base = getCustomTimedBase();
+      // Escala suavemente a partir del tiempo elegido por el usuario, con piso generoso
+      const minFloor = Math.max(5, Math.round(base * 0.45));
+      return Math.max(minFloor, base - (lvl - 1) * 0.35);
+    }
+
+    function startRoundTimer() {
+      clearInterval(timerInterval);
+      roundStartTime = performance.now();
+      const limitSec = getRoundTimeLimit(level);
+      const timerFill = document.getElementById('timerFill');
+      const hudTimer = document.getElementById('hudTimer');
+
+      timerInterval = setInterval(() => {
+        if (roundLocked) return;
+        const elapsed = (performance.now() - roundStartTime) / 1000;
+
+        if (selectedMode === 'libre') {
+          hudTimer.textContent = elapsed.toFixed(1) + ' s';
+        } else {
+          const remaining = Math.max(0, limitSec - elapsed);
+          hudTimer.textContent = remaining.toFixed(1) + ' s';
+          const pct = (remaining / limitSec) * 100;
+          timerFill.style.width = pct + '%';
+          if (pct < 30) {
+            timerFill.style.background = '#f43f5e';
+          } else if (pct < 55) {
+            timerFill.style.background = '#f59e0b';
+          } else {
+            timerFill.style.background = 'linear-gradient(90deg, #14b8a6, #2dd4bf)';
+          }
+
+          if (remaining <= 0) {
+            clearInterval(timerInterval);
+            handleMistake('¡Tiempo agotado!');
+          }
+        }
+      }, 60);
+    }
+
+    // Generador SVG de optotipos clínicos (Landolt C, E direccional, Hexágono partido, Cuadrado con punto excéntrico)
+    function createOptotypeSVG(type, angleDeg, sizePx, strokeColor) {
+      const sw = Math.max(1.6, sizePx * 0.18);
+      if (type === 'landolt') {
+        const r = (sizePx - sw) / 2;
+        const cx = sizePx / 2;
+        const cy = sizePx / 2;
+        const circumference = 2 * Math.PI * r;
+        const gap = circumference * 0.2;
+        const dash = circumference - gap;
+        return `
+          <svg width="${sizePx}" height="${sizePx}" viewBox="0 0 ${sizePx} ${sizePx}" style="transform: rotate(${angleDeg}deg); display:block;">
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${strokeColor}" stroke-width="${sw}"
+              stroke-dasharray="${dash} ${gap}" stroke-dashoffset="${gap / 2}" stroke-linecap="butt" />
+          </svg>
+        `;
+      } else if (type === 'tumblingE') {
+        const pad = sizePx * 0.12;
+        const w = sizePx - pad * 2;
+        const bar = w / 5;
+        return `
+          <svg width="${sizePx}" height="${sizePx}" viewBox="0 0 ${sizePx} ${sizePx}" style="transform: rotate(${angleDeg}deg); display:block;">
+            <rect x="${pad}" y="${pad}" width="${bar}" height="${w}" fill="${strokeColor}" />
+            <rect x="${pad}" y="${pad}" width="${w}" height="${bar}" fill="${strokeColor}" />
+            <rect x="${pad}" y="${pad + 2 * bar}" width="${w * 0.85}" height="${bar}" fill="${strokeColor}" />
+            <rect x="${pad}" y="${pad + 4 * bar}" width="${w}" height="${bar}" fill="${strokeColor}" />
+          </svg>
+        `;
+      } else if (type === 'splitSquare') {
+        const pad = sw;
+        const s = sizePx - pad * 2;
+        const half = sizePx / 2;
+        const gapSize = s * 0.28;
+        return `
+          <svg width="${sizePx}" height="${sizePx}" viewBox="0 0 ${sizePx} ${sizePx}" style="transform: rotate(${angleDeg}deg); display:block;">
+            <path d="M ${pad} ${pad} L ${pad + s} ${pad} L ${pad + s} ${half - gapSize / 2}
+                     M ${pad + s} ${half + gapSize / 2} L ${pad + s} ${pad + s} L ${pad} ${pad + s} Z"
+                  fill="none" stroke="${strokeColor}" stroke-width="${sw}" stroke-linecap="square" />
+          </svg>
+        `;
+      } else {
+        // Anillo con muesca interna (Vernier / detalle fino)
+        const r = (sizePx - sw) / 2;
+        const cx = sizePx / 2;
+        const cy = sizePx / 2;
+        return `
+          <svg width="${sizePx}" height="${sizePx}" viewBox="0 0 ${sizePx} ${sizePx}" style="transform: rotate(${angleDeg}deg); display:block;">
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${strokeColor}" stroke-width="${sw * 0.85}" />
+            <line x1="${cx}" y1="${cy}" x2="${cx + r}" y2="${cy}" stroke="${strokeColor}" stroke-width="${sw * 0.85}" />
+          </svg>
+        `;
+      }
+    }
+
+    function buildRound() {
+      roundLocked = false;
+      const arena = document.getElementById('arenaBoard');
+      arena.innerHTML = '';
+
+      // Cuadrículas progresivas: 3x3 (9), 4x4 (16), 5x5 (25), 6x6 (36), 7x7 (49)
+      let cols = 3;
+      if (level >= 2 && level < 4) { cols = 4; }
+      else if (level >= 4 && level < 7) { cols = 5; }
+      else if (level >= 7 && level < 11) { cols = 6; }
+      else if (level >= 11) { cols = 7; }
+      const count = cols * cols;
+
+      // Progresión desde nivel intermedio (nivel 1) hacia umbral fino
+      // Tamaño físico en mm (parte en 9.5 mm y baja hasta 2.4 mm en niveles altos)
+      const physicalMm = Math.max(2.4, 9.5 - (level - 1) * 0.38);
+      const maxCellPx = cols >= 7 ? 38 : cols === 6 ? 46 : cols === 5 ? 56 : 68;
+      const stimulusPx = Math.max(12, Math.min(maxCellPx, Math.round(physicalMm * pxPerMm)));
+
+      arena.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+
+      const types = ['landolt', 'tumblingE', 'splitSquare', 'radialTick'];
+      const chosenType = types[(level - 1) % types.length];
+
+      // Orientaciones: 4 cardinales al inicio, 8 (incluyendo diagonales 45°) desde nivel 4
+      const angles = level < 4 ? [0, 90, 180, 270] : [0, 45, 90, 135, 180, 225, 270, 315];
+      const baseAngle = angles[Math.floor(Math.random() * angles.length)];
+
+      // En niveles altos (>= 7), el intruso puede diferir por solo 45° o 90° para mayor exigencia
+      let diffPool = angles.filter(a => a !== baseAngle);
+      if (level >= 7) {
+        const subtle = diffPool.filter(a => Math.abs(a - baseAngle) === 45 || Math.abs(a - baseAngle) === 315 || Math.abs(a - baseAngle) === 90);
+        if (subtle.length > 0) diffPool = subtle;
+      }
+      const intruderAngle = diffPool[Math.floor(Math.random() * diffPool.length)];
+      const intruderIndex = Math.floor(Math.random() * count);
+
+      const labels = {
+        landolt: 'Anillo de Landolt · Encuentra la abertura distinta',
+        tumblingE: 'Optotipo E · Encuentra la E orientada diferente',
+        splitSquare: 'Contorno Partido · Encuentra el lado abierto distinto',
+        radialTick: 'Radio Fino · Encuentra el trazo en otra dirección'
+      };
+      document.getElementById('stimulusPrompt').textContent = `${labels[chosenType]} (${physicalMm.toFixed(1)} mm)`;
+
+      // Contraste ligeramente más desafiante en niveles avanzados (>12)
+      const strokeColor = level > 12 ? '#cbd5e1' : '#f1f5f9';
+
+      for (let i = 0; i < count; i++) {
+        const isIntruder = (i === intruderIndex);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'optotype-btn';
+        btn.innerHTML = createOptotypeSVG(chosenType, isIntruder ? intruderAngle : baseAngle, stimulusPx, strokeColor);
+        btn.onclick = () => {
+          if (roundLocked) return;
+          if (isIntruder) {
+            handleSuccess();
+          } else {
+            handleMistake('Distractor seleccionado');
+          }
+        };
+        arena.appendChild(btn);
+      }
+
+      startRoundTimer();
+    }
+
+    function flashArena(cls) {
+      const arena = document.getElementById('arenaBoard');
+      arena.classList.remove('flash-ok', 'flash-err');
+      void arena.offsetWidth;
+      arena.classList.add(cls);
+      setTimeout(() => arena.classList.remove(cls), 260);
+    }
+
+    function handleSuccess() {
+      roundLocked = true;
+      clearInterval(timerInterval);
+      const elapsed = (performance.now() - roundStartTime) / 1000;
+      reactionTimes.push(elapsed);
+
+      hits++;
+      level++;
+      playHitSfx();
+      updateHUD();
+      flashArena('flash-ok');
+
+      setTimeout(() => {
+        buildRound();
+      }, 240);
+    }
+
+    function handleMistake(reason) {
+      roundLocked = true;
+      clearInterval(timerInterval);
+      lives--;
+      playErrorSfx();
+      updateHUD();
+      flashArena('flash-err');
+
+      if (lives <= 0) {
+        endGame();
+      } else {
+        document.getElementById('stimulusPrompt').textContent = `⚠️ ${reason} · Nuevo patrón · Te quedan ${lives} ${lives === 1 ? 'vida' : 'vidas'}`;
+        setTimeout(() => {
+          buildRound();
+        }, 220);
+      }
+    }
+
+    function endGame() {
+      clearInterval(timerInterval);
+      stopArcadeBGM();
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('endScreen').classList.remove('hidden');
+
+      const avg = reactionTimes.length > 0
+        ? (reactionTimes.reduce((a, b) => a + b, 0) / reactionTimes.length).toFixed(2) + ' s'
+        : '—';
+
+      document.getElementById('finalLevel').textContent = level;
+      document.getElementById('finalHits').textContent = hits;
+      document.getElementById('finalAvgTime').textContent = avg;
+      document.getElementById('finalMode').textContent = selectedMode === 'cronometrado' ? 'Cronometrado' : 'Libre';
+    }
+
+    function selectPerception(btn, text) {
+      selectedPerception = text;
+      document.querySelectorAll('.perc-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function resetToSetup() {
+      clearInterval(timerInterval);
+      stopArcadeBGM();
+      document.getElementById('endScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('setupScreen').classList.remove('hidden');
+    }
+
+    async function saveSessionRecord() {
+      const statusEl = document.getElementById('saveStatus');
+      const saveBtn = document.getElementById('saveBtn');
+      const avgNum = reactionTimes.length > 0
+        ? Number((reactionTimes.reduce((a, b) => a + b, 0) / reactionTimes.length).toFixed(2))
+        : 0;
+
+      const payload = {
+        fecha: new Date().toLocaleString('es-CL'),
+        paciente: savedPatient,
+        ejercicio: 'Ejercicio 2 - Foco Estático (' + (selectedMode === 'cronometrado' ? 'Cronometrado' : 'Libre') + ')',
+        nivel: level,
+        puntaje: hits + ' aciertos (Prom: ' + avgNum + 's)',
+        percepcion: selectedPerception || 'Sin especificar',
+        observaciones: document.getElementById('obsInput').value.trim()
+      };
+
+      // Respaldo local igual que en el portal
+      const localHistory = JSON.parse(localStorage.getItem('terapia_registros') || '[]');
+      localHistory.push(payload);
+      localStorage.setItem('terapia_registros', JSON.stringify(localHistory));
+
+      if (!TERAPIA_WEBHOOK_URL) {
+        statusEl.textContent = '✅ Registro guardado localmente en este dispositivo.';
+        return;
+      }
+
+      saveBtn.disabled = true;
+      statusEl.textContent = '⏳ Enviando registro a la planilla...';
+
+      try {
+        await fetch(TERAPIA_WEBHOOK_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        statusEl.textContent = '✅ Registro enviado correctamente.';
+      } catch (err) {
+        statusEl.textContent = '⚠️ Guardado en el dispositivo, pero hubo un error de red al enviar.';
+      } finally {
+        saveBtn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

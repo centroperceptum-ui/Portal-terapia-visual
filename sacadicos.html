@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Movimientos Sacádicos · Ejercicio 7</title>
+  <style>
+    :root {
+      --bg-deep: #070b19;
+      --bg-card: rgba(15, 23, 42, 0.9);
+      --border-subtle: rgba(45, 212, 191, 0.24);
+      --accent: #14b8a6;
+      --accent-glow: rgba(20, 184, 166, 0.35);
+      --danger: #f43f5e;
+      --warning: #f59e0b;
+      --ok: #10b981;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 15%, #111c3d 0%, var(--bg-deep) 75%);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+      overflow-x: hidden;
+      transition: background 0.15s ease;
+    }
+
+    body.screen-red-alert {
+      background: radial-gradient(circle at 50% 30%, #7f1d1d 0%, #3b0712 75%) !important;
+    }
+
+    .stars-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .star {
+      position: absolute;
+      background: #ffffff;
+      border-radius: 50%;
+      opacity: 0.5;
+      animation: twinkle 3.5s infinite ease-in-out;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; transform: scale(0.9); }
+      50% { opacity: 0.85; transform: scale(1.15); }
+    }
+
+    .red-overlay-banner {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      background: #e11d48;
+      color: #ffffff;
+      border: 2px solid #fecdd3;
+      border-radius: 14px;
+      padding: 12px 22px;
+      font-weight: 800;
+      font-size: 1rem;
+      box-shadow: 0 10px 30px rgba(225, 29, 72, 0.65);
+      text-align: center;
+      display: none;
+    }
+
+    .app-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1040px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header.top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 12px 18px;
+      backdrop-filter: blur(10px);
+    }
+
+    .btn-back {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-main);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .title-group {
+      text-align: center;
+      flex: 1;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      color: #2dd4bf;
+    }
+
+    .title-group p {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .patient-pill {
+      font-size: 0.85rem;
+      background: rgba(20, 184, 166, 0.14);
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      color: #5eead4;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .hidden { display: none !important; }
+
+    .setup-title {
+      margin: 0 0 8px;
+      font-size: 1.2rem;
+      color: #2dd4bf;
+      text-align: center;
+    }
+
+    .setup-desc {
+      margin: 0 0 18px;
+      font-size: 0.94rem;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .mode-card {
+      background: rgba(30, 41, 59, 0.72);
+      border: 2px solid rgba(148, 163, 184, 0.22);
+      border-radius: 16px;
+      padding: 15px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.12s ease;
+    }
+
+    .mode-card.selected {
+      border-color: var(--accent);
+      background: rgba(20, 184, 166, 0.14);
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+
+    .mode-card h3 {
+      margin: 0 0 6px;
+      font-size: 1.02rem;
+      color: var(--text-main);
+    }
+
+    .mode-card p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .config-panel {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(45, 212, 191, 0.25);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .choice-pill {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .choice-pill.active {
+      background: rgba(20, 184, 166, 0.22);
+      border-color: var(--accent);
+      color: #5eead4;
+    }
+
+    .mic-status-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: rgba(9, 13, 31, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    .mic-badge {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+
+    .btn-mic {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #042f2e;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 20px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 20px var(--accent-glow);
+    }
+
+    .hud-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .hud-box {
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .hud-value {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .lives-hearts {
+      color: var(--danger);
+      letter-spacing: 2px;
+    }
+
+    .pace-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(30, 41, 59, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .pace-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #14b8a6, #38bdf8);
+      transition: width 0.06s linear;
+    }
+
+    .voice-monitor {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 12px;
+      padding: 9px 14px;
+      margin-bottom: 10px;
+      font-size: 0.88rem;
+    }
+
+    .saccade-arena {
+      position: relative;
+      width: 100%;
+      min-height: 470px;
+      background: rgba(7, 12, 28, 0.94);
+      border: 2px solid rgba(45, 212, 191, 0.28);
+      border-radius: 18px;
+      padding: 14px 10px;
+      overflow: hidden;
+      transition: border-color 0.14s, background 0.14s;
+    }
+
+    .saccade-arena.error-flash {
+      border-color: #f43f5e !important;
+      background: rgba(127, 29, 29, 0.45) !important;
+    }
+
+    /* Modalidad Horizontal: Cartilla de Hart de esquina a esquina bajando línea a línea */
+    .hart-edge-grid {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      min-height: 440px;
+    }
+
+    .hart-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      padding: 0 4px;
+    }
+
+    .stim-node {
+      min-width: 58px;
+      height: 58px;
+      padding: 0 10px;
+      border-radius: 14px;
+      border: 2px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      font-size: 1.45rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.12s, box-shadow 0.12s;
+    }
+
+    .stim-node.active-target {
+      border-color: #fbbf24;
+      background: rgba(245, 158, 11, 0.22);
+      box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.24), 0 0 18px rgba(251, 191, 36, 0.5);
+      transform: scale(1.08);
+    }
+
+    .stim-node.done-ok {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      opacity: 0.72;
+    }
+
+    .stim-node.multi-pos {
+      position: absolute;
+      transform: translate(-50%, -50%);
+    }
+
+    .stim-node.multi-pos.active-target {
+      transform: translate(-50%, -50%) scale(1.1);
+    }
+
+    .feedback-strip {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #5eead4;
+      min-height: 22px;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .stat-box {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-box strong {
+      display: block;
+      font-size: 1.35rem;
+      color: #2dd4bf;
+      margin-top: 4px;
+    }
+
+    .perception-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .perc-btn {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .perc-btn.active {
+      background: rgba(20, 184, 166, 0.22);
+      border-color: var(--accent);
+      color: #5eead4;
+      font-weight: 700;
+    }
+
+    textarea {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 12px;
+      color: var(--text-main);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      min-height: 70px;
+      margin-top: 6px;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      margin-top: 10px;
+      background: rgba(148, 163, 184, 0.16);
+      color: var(--text-main);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .distance-reminder {
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(45, 212, 191, 0.18);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    @media (max-width: 640px) {
+      .hud-bar { grid-template-columns: repeat(2, 1fr); }
+      .stim-node { min-width: 50px; height: 50px; font-size: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stars-layer" id="starsLayer"></div>
+  <div class="red-overlay-banner" id="redAlertBanner">⚠️ ERROR DE LECTURA O RITMO — REINICIANDO CON OTRO TIPO</div>
+
+  <div class="app-container">
+    <header class="top-bar">
+      <a href="index.html" class="btn-back">← Portal</a>
+      <div class="title-group">
+        <h1>Movimientos Sacádicos</h1>
+        <p>Ejercicio 7 · Cartilla de Hart de Bordes y Saltos Multidireccionales</p>
+      </div>
+      <div class="patient-pill" id="patientDisplay">Paciente: Invitado</div>
+    </header>
+
+    <section class="card" id="setupScreen">
+      <h2 class="setup-title">Lectura en voz alta y saltos sacádicos al ritmo</h2>
+      <p class="setup-desc">
+        Lee en voz alta cada estímulo iluminado siguiendo el ritmo (o tócalo como respaldo). Si te equivocas o pierdes el ritmo, salta un <strong>aviso rojo</strong> y la ronda reinicia con <strong>otro tipo de estímulo</strong>.
+      </p>
+
+      <div class="mode-grid">
+        <div class="mode-card selected" id="spatialHartBtn" onclick="selectSpatialMode('hart')">
+          <h3>↔️ Horizontal (Cartilla de Hart de Bordes)</h3>
+          <p>Dos columnas de esquina a esquina (extremo izquierdo y extremo derecho) bajando línea por línea en zigzag amplio.</p>
+        </div>
+        <div class="mode-card" id="spatialMultiBtn" onclick="selectSpatialMode('multidireccional')">
+          <h3>🧭 Multidireccional</h3>
+          <p>Estímulos distribuidos en distintas direcciones y amplitudes dentro del tablero para entrenar saltos sacádicos oblicuos y radiales.</p>
+        </div>
+      </div>
+
+      <div class="config-panel">
+        <div>
+          <strong style="font-size:0.88rem; color:#5eead4; display:block; margin-bottom:6px;">🔤 Contenido de los estímulos:</strong>
+          <div class="pill-row" id="stimTypeGroup">
+            <button type="button" class="choice-pill active" onclick="selectStimType(this, 'mixto')">🎲 Mezcla Total (1–20 + Letras + Figuras)</button>
+            <button type="button" class="choice-pill" onclick="selectStimType(this, 'numeros')">🔢 Números (1 al 20)</button>
+            <button type="button" class="choice-pill" onclick="selectStimType(this, 'letras')">🔤 Letras</button>
+            <button type="button" class="choice-pill" onclick="selectStimType(this, 'figuras')">⭐ Figuras</button>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <label for="paceSecInput" style="font-size:0.88rem; font-weight:700; color:#5eead4;">
+            ⏱️ Ritmo base por salto (segundos máximos por estímulo):
+          </label>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input type="number" id="paceSecInput" min="1.2" max="6" step="0.2" value="3.2"
+              style="width:74px; padding:7px 8px; border-radius:10px; border:1px solid rgba(45,212,191,0.45); background:#090d1f; color:#fff; font-weight:800; text-align:center;" />
+            <span style="font-size:0.84rem; color:#94a3b8;">seg / salto</span>
+          </div>
+        </div>
+
+        <div class="mic-status-box">
+          <span class="mic-badge" id="micStatusText">🎙️ Micrófono: Listo para solicitar permiso</span>
+          <button type="button" class="btn-mic" onclick="requestMicPermission()">Solicitar permiso de micrófono</button>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="startGame()">Comenzar Ejercicio Sacádico</button>
+    </section>
+
+    <section class="card hidden" id="gameScreen">
+      <div class="hud-bar">
+        <div class="hud-box">
+          <span class="hud-label">Nivel</span>
+          <span class="hud-value" id="hudLevel">1</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">Vidas</span>
+          <span class="hud-value lives-hearts" id="hudLives">❤️❤️❤️</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">Ritmo Salto</span>
+          <span class="hud-value" id="hudPace">3.2 s</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">Aciertos</span>
+          <span class="hud-value" id="hudHits">0</span>
+        </div>
+      </div>
+
+      <div class="pace-track">
+        <div class="pace-fill" id="paceFill"></div>
+      </div>
+
+      <div class="voice-monitor">
+        <span>🎙️ <strong id="liveMicState" style="color:#38bdf8;">Escuchando voz...</strong> · Escuchado: <em id="heardTranscript" style="color:#fde68a;">—</em></span>
+        <span style="color:#94a3b8; font-size:0.8rem;">Tipo actual: <strong id="currentCategoryBadge" style="color:#5eead4;">Mixto</strong></span>
+      </div>
+
+      <div class="saccade-arena" id="saccadeArena"></div>
+
+      <div class="feedback-strip" id="feedbackStrip">Di en voz alta (o toca) el estímulo iluminado en dorado</div>
+    </section>
+
+    <section class="card hidden" id="endScreen">
+      <h2 class="setup-title">Sesión Sacádica Finalizada</h2>
+      <p class="setup-desc" id="endSubtitle">Resumen del entrenamiento de movimientos sacádicos.</p>
+
+      <div class="summary-stats">
+        <div class="stat-box">
+          <span class="hud-label">Nivel Alcanzado</span>
+          <strong id="finalLevel">1</strong>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Saltos Acertados</span>
+          <strong id="finalHits">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Tiempo Promedio</span>
+          <strong id="finalAvgTime">0.0 s</strong>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Errores</span>
+          <strong id="finalErrors">0</strong>
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label style="font-size:0.9rem; font-weight:600;">¿Cómo sentiste los saltos sacádicos y el ritmo?</label>
+        <div class="perception-options">
+          <button type="button" class="perc-btn" onclick="selectPerception(this, 'Saltos precisos al ritmo')">Saltos precisos al ritmo</button>
+          <button type="button" class="perc-btn" onclick="selectPerception(this, 'Pérdida de línea / regresión')">Pérdida de línea / regresión</button>
+          <button type="button" class="perc-btn" onclick="selectPerception(this, 'Fatiga ocular / ritmo exigente')">Fatiga ocular / ritmo exigente</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label for="obsInput" style="font-size:0.9rem; font-weight:600;">Observaciones clínicas (opcional)</label>
+        <textarea id="obsInput" placeholder="Ej. Buen seguimiento horizontal en cartilla de Hart, leve hipometría en saltos oblicuos..."></textarea>
+      </div>
+
+      <button class="btn-primary" id="saveBtn" onclick="saveSessionRecord()">Guardar Registro de Sesión</button>
+      <div class="feedback-strip" id="saveStatus" style="margin-top:8px;"></div>
+
+      <button class="btn-secondary" onclick="resetToSetup()">Volver a Configurar</button>
+    </section>
+
+    <div class="distance-reminder">
+      👁️ Recuerda mantener la pantalla a <strong>40 cm de distancia</strong> de tus ojos durante toda la sesión.
+    </div>
+  </div>
+
+  <script>
+    const TERAPIA_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwn2s_otWmwmb8YCGZAeGgG9smMUvjZzHuMHvxWc08URXfBRBLWi3vOLAwPHknab3jj/exec";
+
+    const starsLayer = document.getElementById('starsLayer');
+    for (let i = 0; i < 50; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      const size = (Math.random() * 2.5 + 1).toFixed(1);
+      s.style.width = size + 'px';
+      s.style.height = size + 'px';
+      s.style.left = (Math.random() * 100) + '%';
+      s.style.top = (Math.random() * 100) + '%';
+      s.style.animationDelay = (Math.random() * 3.5).toFixed(2) + 's';
+      starsLayer.appendChild(s);
+    }
+
+    const savedPatient = localStorage.getItem('tv_paciente_nombre') || localStorage.getItem('paciente_nombre') || 'Paciente sin nombre';
+    document.getElementById('patientDisplay').textContent = 'Paciente: ' + savedPatient;
+
+    let spatialMode = 'hart'; // 'hart' | 'multidireccional'
+    let preferredStimType = 'mixto'; // 'mixto' | 'numeros' | 'letras' | 'figuras'
+    let activeCategory = 'mixto';
+
+    let level = 1;
+    let lives = 3;
+    let hitsCount = 0;
+    let errorCount = 0;
+    let jumpTimes = [];
+    let selectedPerception = '';
+
+    let sequenceItems = [];
+    let currentIndex = 0;
+    let gameActive = false;
+    let jumpStartedAt = 0;
+    let currentJumpLimitMs = 3200;
+    let paceTimerId = null;
+    let errorLockUntil = 0;
+
+    // Diccionario de estímulos (1-20, Letras claras y Figuras)
+    const NUMBER_WORDS = {
+      1: ['1', 'uno', 'un'],
+      2: ['2', 'dos'],
+      3: ['3', 'tres'],
+      4: ['4', 'cuatro'],
+      5: ['5', 'cinco'],
+      6: ['6', 'seis'],
+      7: ['7', 'siete'],
+      8: ['8', 'ocho'],
+      9: ['9', 'nueve'],
+      10: ['10', 'diez'],
+      11: ['11', 'once'],
+      12: ['12', 'doce'],
+      13: ['13', 'trece'],
+      14: ['14', 'catorce'],
+      15: ['15', 'quince'],
+      16: ['16', 'dieciseis', 'dieciséis'],
+      17: ['17', 'diecisiete'],
+      18: ['18', 'dieciocho'],
+      19: ['19', 'diecinueve'],
+      20: ['20', 'veinte']
+    };
+
+    const LETTER_ITEMS = [
+      { display: 'A', aliases: ['a', 'ha'] },
+      { display: 'E', aliases: ['e', 'eh'] },
+      { display: 'I', aliases: ['i', 'y'] },
+      { display: 'O', aliases: ['o', 'oh'] },
+      { display: 'U', aliases: ['u'] },
+      { display: 'M', aliases: ['m', 'eme'] },
+      { display: 'P', aliases: ['p', 'pe'] },
+      { display: 'S', aliases: ['s', 'ese'] },
+      { display: 'T', aliases: ['t', 'te'] },
+      { display: 'L', aliases: ['l', 'ele'] },
+      { display: 'R', aliases: ['r', 'erre'] },
+      { display: 'K', aliases: ['k', 'ka', 'ca'] }
+    ];
+
+    const SHAPE_ITEMS = [
+      { display: '⭐', label: 'Estrella', aliases: ['estrella'] },
+      { display: '⚪', label: 'Círculo', aliases: ['circulo', 'círculo', 'redondo', 'pelota'] },
+      { display: '🔺', label: 'Triángulo', aliases: ['triangulo', 'triángulo'] },
+      { display: '🟦', label: 'Cuadrado', aliases: ['cuadrado', 'cuadro'] },
+      { display: '❤️', label: 'Corazón', aliases: ['corazon', 'corazón'] }
+    ];
+
+    function selectSpatialMode(mode) {
+      spatialMode = mode;
+      document.getElementById('spatialHartBtn').classList.toggle('selected', mode === 'hart');
+      document.getElementById('spatialMultiBtn').classList.toggle('selected', mode === 'multidireccional');
+    }
+
+    function selectStimType(btn, type) {
+      preferredStimType = type;
+      activeCategory = type;
+      document.querySelectorAll('#stimTypeGroup .choice-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    // Audio feedback simple
+    let audioCtx = null;
+    function beep(freq, dur = 0.08, type = 'triangle') {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur + 0.01);
+      } catch (e) {}
+    }
+
+    // Reconocimiento de voz Web Speech API + permiso explícito
+    let recognition = null;
+    let micPermissionGranted = false;
+
+    async function requestMicPermission() {
+      const statusEl = document.getElementById('micStatusText');
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach(t => t.stop());
+          micPermissionGranted = true;
+          statusEl.textContent = '✅ Permiso de micrófono concedido';
+          statusEl.style.color = '#10b981';
+        } else {
+          statusEl.textContent = '⚠️ Navegador sin acceso directo a micrófono (usa modo táctil)';
+        }
+      } catch (err) {
+        micPermissionGranted = false;
+        statusEl.textContent = '⚠️ Permiso denegado o sin micrófono (puedes tocar los estímulos)';
+        statusEl.style.color = '#f59e0b';
+      }
+    }
+
+    function initSpeechRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const liveState = document.getElementById('liveMicState');
+      if (!SpeechRec) {
+        liveState.textContent = 'Voz no soportada aquí (usa toque)';
+        liveState.style.color = '#f59e0b';
+        return;
+      }
+
+      recognition = new SpeechRec();
+      recognition.lang = 'es-CL';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 3;
+
+      recognition.onstart = () => {
+        liveState.textContent = 'Micrófono activo · Habla al ritmo';
+        liveState.style.color = '#10b981';
+      };
+
+      recognition.onresult = (event) => {
+        if (!gameActive) return;
+        const last = event.results[event.results.length - 1];
+        const transcripts = [];
+        for (let i = 0; i < last.length; i++) {
+          transcripts.push(last[i].transcript.trim().toLowerCase());
+        }
+        const primary = transcripts[0] || '';
+        document.getElementById('heardTranscript').textContent = primary || '—';
+
+        evaluateSpokenInput(transcripts, last.isFinal);
+      };
+
+      recognition.onerror = (e) => {
+        if (e.error === 'not-allowed') {
+          liveState.textContent = 'Micrófono bloqueado (usa toque)';
+          liveState.style.color = '#f43f5e';
+        }
+      };
+
+      recognition.onend = () => {
+        if (gameActive && recognition) {
+          try { recognition.start(); } catch (e) {}
+        }
+      };
+
+      try { recognition.start(); } catch (e) {}
+    }
+
+    function stopSpeechRecognition() {
+      if (recognition) {
+        try { recognition.onend = null; recognition.stop(); } catch (e) {}
+        recognition = null;
+      }
+    }
+
+    function normalizeText(str) {
+      return str
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .trim();
+    }
+
+    function evaluateSpokenInput(transcripts, isFinal) {
+      if (!gameActive || currentIndex >= sequenceItems.length) return;
+      const target = sequenceItems[currentIndex];
+      const tokens = transcripts
+        .map(t => normalizeText(t).split(/\s+/))
+        .flat()
+        .filter(Boolean);
+
+      if (!tokens.length) return;
+      const lastToken = tokens[tokens.length - 1];
+
+      // Si coincide con cualquiera de los alias esperados, acierta de inmediato
+      const matched = tokens.some(tok => target.aliases.includes(tok));
+      if (matched) {
+        document.getElementById('heardTranscript').textContent = '✓ ' + (transcripts[0] || target.spokenLabel);
+        advanceSaccadeStep();
+        return;
+      }
+
+      // Solo dispara error por voz cuando el resultado es final y dijo otro estímulo distinto
+      if (isFinal && lastToken.length >= 1) {
+        triggerRedErrorAndRestart(`Dijiste "${transcripts[0]}", tocaba "${target.spokenLabel}"`);
+      }
+    }
+
+    function buildRandomStimulus(cat) {
+      const chosenCat = cat === 'mixto'
+        ? ['numeros', 'letras', 'figuras'][Math.floor(Math.random() * 3)]
+        : cat;
+
+      if (chosenCat === 'numeros') {
+        const n = Math.floor(Math.random() * 20) + 1;
+        return {
+          display: String(n),
+          spokenLabel: String(n),
+          aliases: NUMBER_WORDS[n].map(normalizeText)
+        };
+      }
+      if (chosenCat === 'letras') {
+        const item = LETTER_ITEMS[Math.floor(Math.random() * LETTER_ITEMS.length)];
+        return {
+          display: item.display,
+          spokenLabel: item.display,
+          aliases: item.aliases.map(normalizeText)
+        };
+      }
+      const shp = SHAPE_ITEMS[Math.floor(Math.random() * SHAPE_ITEMS.length)];
+      return {
+        display: shp.display,
+        spokenLabel: shp.label,
+        aliases: shp.aliases.map(normalizeText)
+      };
+    }
+
+    function rotateCategoryAfterError(currentCat) {
+      const order = ['numeros', 'letras', 'figuras', 'mixto'];
+      const idx = order.indexOf(currentCat);
+      return order[(idx + 1) % order.length];
+    }
+
+    function getCategoryTitle(cat) {
+      const map = {
+        mixto: 'Mezcla Total (1–20 + Letras + Figuras)',
+        numeros: 'Números (1 al 20)',
+        letras: 'Letras',
+        figuras: 'Figuras'
+      };
+      return map[cat] || 'Mixto';
+    }
+
+    function buildRound() {
+      if (!gameActive) return;
+      clearInterval(paceTimerId);
+      sequenceItems = [];
+      currentIndex = 0;
+
+      const arena = document.getElementById('saccadeArena');
+      arena.innerHTML = '';
+      arena.classList.remove('error-flash');
+
+      document.getElementById('currentCategoryBadge').textContent = getCategoryTitle(activeCategory);
+
+      const basePaceSec = Math.max(1.2, Math.min(6, parseFloat(document.getElementById('paceSecInput').value) || 3.2));
+      const adjustedPaceSec = Math.max(1.0, basePaceSec - (level - 1) * 0.14);
+      currentJumpLimitMs = adjustedPaceSec * 1000;
+      document.getElementById('hudPace').textContent = adjustedPaceSec.toFixed(1) + ' s';
+
+      if (spatialMode === 'hart') {
+        // Cartilla de Hart de esquina a esquina bajando línea por línea (5 a 8 filas según nivel)
+        const rows = Math.min(8, 5 + Math.floor((level - 1) / 2));
+        const grid = document.createElement('div');
+        grid.className = 'hart-edge-grid';
+
+        let idxCounter = 0;
+        for (let r = 0; r < rows; r++) {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'hart-row';
+
+          ['left', 'right'].forEach(() => {
+            const stim = buildRandomStimulus(activeCategory);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'stim-node';
+            btn.textContent = stim.display;
+            const myIdx = idxCounter++;
+            btn.onclick = () => handleManualTap(myIdx);
+            rowEl.appendChild(btn);
+
+            sequenceItems.push({ ...stim, el: btn });
+          });
+
+          grid.appendChild(rowEl);
+        }
+        arena.appendChild(grid);
+      } else {
+        // Modalidad Multidireccional: puntos distribuidos en toda la arena
+        const total = Math.min(14, 7 + level);
+        const w = arena.clientWidth || 720;
+        const h = arena.clientHeight || 470;
+        const padX = 52;
+        const padY = 48;
+        const placed = [];
+
+        for (let i = 0; i < total; i++) {
+          let x = padX + Math.random() * Math.max(80, w - padX * 2);
+          let y = padY + Math.random() * Math.max(80, h - padY * 2);
+          let tries = 0;
+          while (tries < 50) {
+            const tooClose = placed.some(p => Math.hypot(p.x - x, p.y - y) < 74);
+            if (!tooClose) break;
+            x = padX + Math.random() * Math.max(80, w - padX * 2);
+            y = padY + Math.random() * Math.max(80, h - padY * 2);
+            tries++;
+          }
+          placed.push({ x, y });
+
+          const stim = buildRandomStimulus(activeCategory);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'stim-node multi-pos';
+          btn.style.left = x + 'px';
+          btn.style.top = y + 'px';
+          btn.textContent = stim.display;
+          btn.onclick = () => handleManualTap(i);
+          arena.appendChild(btn);
+
+          sequenceItems.push({ ...stim, el: btn });
+        }
+      }
+
+      highlightCurrentNode();
+    }
+
+    function highlightCurrentNode() {
+      if (!gameActive || currentIndex >= sequenceItems.length) return;
+      sequenceItems.forEach((item, idx) => {
+        item.el.classList.toggle('active-target', idx === currentIndex);
+        if (idx < currentIndex) item.el.classList.add('done-ok');
+      });
+
+      const current = sequenceItems[currentIndex];
+      document.getElementById('feedbackStrip').textContent =
+        `Paso ${currentIndex + 1}/${sequenceItems.length} · Di "${current.spokenLabel}" al ritmo`;
+
+      jumpStartedAt = performance.now();
+      startPaceCountdown();
+    }
+
+    function startPaceCountdown() {
+      clearInterval(paceTimerId);
+      const fill = document.getElementById('paceFill');
+      paceTimerId = setInterval(() => {
+        if (!gameActive) return;
+        const elapsed = performance.now() - jumpStartedAt;
+        const pct = Math.max(0, 100 - (elapsed / currentJumpLimitMs) * 100);
+        fill.style.width = pct + '%';
+
+        if (elapsed >= currentJumpLimitMs) {
+          clearInterval(paceTimerId);
+          triggerRedErrorAndRestart('¡Fuera de ritmo! Se acabó el tiempo del salto');
+        }
+      }, 45);
+    }
+
+    function handleManualTap(idx) {
+      if (!gameActive) return;
+      if (idx === currentIndex) {
+        advanceSaccadeStep();
+      } else if (idx > currentIndex) {
+        triggerRedErrorAndRestart('Saltaste un estímulo fuera de orden');
+      }
+    }
+
+    function advanceSaccadeStep() {
+      if (!gameActive) return;
+      clearInterval(paceTimerId);
+      const dtSec = (performance.now() - jumpStartedAt) / 1000;
+      jumpTimes.push(dtSec);
+      hitsCount++;
+      beep(740, 0.06, 'triangle');
+
+      sequenceItems[currentIndex].el.classList.remove('active-target');
+      sequenceItems[currentIndex].el.classList.add('done-ok');
+      currentIndex++;
+      updateHUD();
+
+      if (currentIndex >= sequenceItems.length) {
+        level++;
+        updateHUD();
+        document.getElementById('feedbackStrip').textContent = `⚡ ¡Cartilla completada! Subes al Nivel ${level}`;
+        setTimeout(() => {
+          if (gameActive) buildRound();
+        }, 420);
+      } else {
+        highlightCurrentNode();
+      }
+    }
+
+    function triggerRedErrorAndRestart(reason) {
+      if (!gameActive) return;
+      const now = performance.now();
+      if (now < errorLockUntil) return;
+      errorLockUntil = now + 900;
+
+      clearInterval(paceTimerId);
+      errorCount++;
+      lives = Math.max(0, lives - 1);
+      updateHUD();
+
+      beep(190, 0.2, 'sawtooth');
+      document.body.classList.add('screen-red-alert');
+      document.getElementById('saccadeArena').classList.add('error-flash');
+
+      const banner = document.getElementById('redAlertBanner');
+      activeCategory = rotateCategoryAfterError(activeCategory);
+      banner.textContent = `⚠️ ${reason} · Reiniciando con ${getCategoryTitle(activeCategory)}`;
+      banner.style.display = 'block';
+
+      if (lives <= 0) {
+        setTimeout(() => {
+          document.body.classList.remove('screen-red-alert');
+          banner.style.display = 'none';
+          endGame('Te quedaste sin las 3 vidas.');
+        }, 850);
+        return;
+      }
+
+      setTimeout(() => {
+        document.body.classList.remove('screen-red-alert');
+        banner.style.display = 'none';
+        if (gameActive) buildRound();
+      }, 950);
+    }
+
+    function updateHUD() {
+      document.getElementById('hudLevel').textContent = level;
+      document.getElementById('hudHits').textContent = hitsCount;
+      document.getElementById('hudLives').textContent =
+        '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+    }
+
+    async function startGame() {
+      if (!micPermissionGranted) {
+        await requestMicPermission();
+      }
+
+      level = 1;
+      lives = 3;
+      hitsCount = 0;
+      errorCount = 0;
+      jumpTimes = [];
+      selectedPerception = '';
+      activeCategory = preferredStimType;
+      gameActive = true;
+
+      document.getElementById('setupScreen').classList.add('hidden');
+      document.getElementById('endScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+
+      updateHUD();
+      initSpeechRecognition();
+      buildRound();
+    }
+
+    function endGame(reasonText) {
+      gameActive = false;
+      clearInterval(paceTimerId);
+      stopSpeechRecognition();
+
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('endScreen').classList.remove('hidden');
+      if (reasonText) document.getElementById('endSubtitle').textContent = reasonText;
+
+      const avg = jumpTimes.length
+        ? (jumpTimes.reduce((a, b) => a + b, 0) / jumpTimes.length).toFixed(2) + ' s'
+        : '—';
+
+      document.getElementById('finalLevel').textContent = level;
+      document.getElementById('finalHits').textContent = hitsCount;
+      document.getElementById('finalAvgTime').textContent = avg;
+      document.getElementById('finalErrors').textContent = errorCount;
+    }
+
+    function selectPerception(btn, text) {
+      selectedPerception = text;
+      document.querySelectorAll('.perc-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function resetToSetup() {
+      gameActive = false;
+      clearInterval(paceTimerId);
+      stopSpeechRecognition();
+      document.getElementById('endScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('setupScreen').classList.remove('hidden');
+    }
+
+    async function saveSessionRecord() {
+      const statusEl = document.getElementById('saveStatus');
+      const saveBtn = document.getElementById('saveBtn');
+      const avgNum = jumpTimes.length
+        ? Number((jumpTimes.reduce((a, b) => a + b, 0) / jumpTimes.length).toFixed(2))
+        : 0;
+
+      const payload = {
+        fecha: new Date().toLocaleString('es-CL'),
+        paciente: savedPatient,
+        ejercicio: 'Ejercicio 7 - Movimientos Sacádicos (' + (spatialMode === 'hart' ? 'Hart Bordes' : 'Multidireccional') + ')',
+        nivel: level,
+        puntaje: `Saltos:${hitsCount} · Prom:${avgNum}s · Err:${errorCount}`,
+        percepcion: selectedPerception || 'Sin especificar',
+        observaciones: document.getElementById('obsInput').value.trim()
+      };
+
+      const localHistory = JSON.parse(localStorage.getItem('terapia_registros') || '[]');
+      localHistory.push(payload);
+      localStorage.setItem('terapia_registros', JSON.stringify(localHistory));
+
+      saveBtn.disabled = true;
+      statusEl.textContent = '⏳ Enviando registro...';
+      try {
+        await fetch(TERAPIA_WEBHOOK_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        statusEl.textContent = '✅ Registro guardado correctamente.';
+      } catch (e) {
+        statusEl.textContent = '⚠️ Guardado en el dispositivo (sin conexión a la nube).';
+      } finally {
+        saveBtn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

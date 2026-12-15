@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Radar Estelar - Terapia Visual</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 20%, #16214a 0%, #090d1f 55%, #040611 100%);
+      color: #f8fafc;
+      transition: filter 0.15s ease;
+    }
+    body.flash-error {
+      filter: hue-rotate(-25deg) saturate(2.2);
+      box-shadow: inset 0 0 0 14px rgba(239, 68, 68, 0.9);
+    }
+    body.flash-success {
+      box-shadow: inset 0 0 0 10px rgba(20, 184, 166, 0.65);
+    }
+
+    #starsLayer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+    }
+    .star {
+      position: absolute; border-radius: 50%; background: #ffffff;
+      opacity: 0.55; animation: twinkle 3.5s infinite ease-in-out;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.9); }
+      50% { opacity: 0.85; transform: scale(1.2); }
+    }
+
+    .top-bar {
+      height: 78px;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 12px; gap: 8px; z-index: 10; position: relative;
+    }
+    .left-controls {
+      display: flex; align-items: center; gap: 6px;
+    }
+    .btn-back, .btn-music {
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      padding: 9px 11px; font-weight: 700; font-size: 0.86rem; color: #f1f5f9;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-back:active, .btn-music:active { transform: scale(0.96); }
+    .btn-music.active {
+      background: rgba(15, 118, 110, 0.85);
+      border-color: #2dd4bf;
+      color: #ffffff;
+    }
+
+    .target-banner {
+      display: flex; align-items: center; gap: 10px;
+      background: linear-gradient(135deg, #0f766e, #0d9488);
+      color: white; padding: 7px 16px;
+      border-radius: 50px; box-shadow: 0 4px 16px rgba(20, 184, 166, 0.35);
+      max-width: 58%; border: 1px solid rgba(255,255,255,0.22);
+    }
+    .target-banner .loupe { font-size: 1.35rem; flex-shrink: 0; }
+    .target-info { display: flex; flex-direction: column; line-height: 1.15; }
+    .target-banner .label { font-size: 0.82rem; font-weight: 600; opacity: 0.96; }
+    .target-banner .sub-label { font-size: 0.72rem; color: #ccfbf1; font-weight: 600; }
+    .target-banner .target-value {
+      font-size: 1.6rem; font-weight: 900; background: #ffffff; color: #0f766e;
+      min-width: 42px; height: 42px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 8px; flex-shrink: 0;
+    }
+
+    .stats {
+      display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.88rem;
+    }
+    .lives { font-size: 1.1rem; letter-spacing: 1px; white-space: nowrap; }
+    .score-box {
+      background: rgba(30, 41, 59, 0.92); padding: 6px 10px; border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.3); color: #f8fafc; white-space: nowrap;
+    }
+
+    #board {
+      position: relative; width: 100%; height: calc(100% - 78px);
+      overflow: hidden; z-index: 2;
+    }
+    .item-circle {
+      position: absolute; border-radius: 50%;
+      background: rgba(248, 250, 252, 0.96);
+      border: 2.5px solid #38bdf8;
+      color: #090d1f; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      transition: transform 0.08s, background-color 0.12s, border-color 0.12s;
+    }
+    .item-circle:active {
+      transform: scale(0.9);
+      background: #bae6fd;
+    }
+    .item-circle.found {
+      background: #14b8a6;
+      color: #ffffff;
+      border-color: #99f6e4;
+      transform: scale(0.95);
+      pointer-events: none;
+    }
+
+    .overlay {
+      position: fixed; inset: 0; background: rgba(4, 6, 17, 0.88);
+      backdrop-filter: blur(5px);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 18px;
+    }
+    .overlay.active { display: flex; }
+    .modal {
+      background: #ffffff; color: #0f172a; border-radius: 20px; padding: 24px;
+      max-width: 490px; width: 100%; text-align: left;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      max-height: 92vh; overflow-y: auto;
+    }
+    .modal h2 { margin: 0 0 10px; color: #0f766e; font-size: 1.5rem; text-align: center; }
+    .modal.gameover h2 { color: #dc2626; }
+    .modal p { color: #334155; margin: 8px 0; font-size: 0.95rem; line-height: 1.45; }
+    .method-list {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px;
+      padding: 14px 16px; margin: 14px 0; font-size: 0.92rem; color: #1e293b;
+    }
+    .method-list li { margin-bottom: 8px; }
+    .method-list li:last-child { margin-bottom: 0; }
+    .badge-warn {
+      background: #fef3c7; color: #92400e; padding: 10px 14px; border-radius: 10px;
+      font-size: 0.88rem; font-weight: 600; text-align: center; margin-top: 10px;
+    }
+    .modal .final-stat {
+      font-size: 1.15rem; font-weight: 800; color: #0f766e;
+      margin: 12px 0; text-align: center;
+    }
+    .feedback-box {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 14px;
+      padding: 12px; margin-top: 12px; text-align: left;
+    }
+    .feedback-label {
+      display: block; font-size: 0.84rem; font-weight: 700; color: #334155; margin-bottom: 6px;
+    }
+    .feeling-pills {
+      display: flex; gap: 8px; margin-bottom: 10px;
+    }
+    .feeling-btn {
+      flex: 1; padding: 8px 6px; border-radius: 10px; border: 1px solid #cbd5e1;
+      background: #ffffff; color: #1e293b; font-size: 0.84rem; font-weight: 700; cursor: pointer;
+    }
+    .feeling-btn.selected {
+      background: #0f766e; color: #ffffff; border-color: #0f766e;
+    }
+    .obs-input {
+      width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid #cbd5e1;
+      font-size: 0.88rem; color: #0f172a; user-select: text; margin-bottom: 8px;
+    }
+    .btn-save-log {
+      width: 100%; padding: 10px; border-radius: 10px; border: none;
+      background: #1e293b; color: #ffffff; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+    }
+    .save-msg {
+      margin-top: 6px; font-size: 0.82rem; font-weight: 700; color: #0f766e; text-align: center; min-height: 1.1em;
+    }
+    .modal-btns { display: flex; gap: 12px; margin-top: 16px; }
+    .modal-btns button, .modal-btns a {
+      flex: 1; padding: 14px; border-radius: 12px; font-weight: 700; font-size: 1rem;
+      border: none; cursor: pointer; text-decoration: none; text-align: center;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-portal { background: #e2e8f0; color: #1e293b; }
+    .btn-retry { background: #0f766e; color: white; }
+    .btn-menu-modal { background: #e2e8f0; color: #334155; }
+    .gameover-center { text-align: center; }
+  </style>
+</head>
+<body>
+
+  <div id="starsLayer"></div>
+
+  <div class="top-bar">
+    <div class="left-controls">
+      <button type="button" class="btn-back" onclick="openIntro()">← Menú</button>
+      <button type="button" class="btn-music" id="musicBtn" onclick="toggleMusic()">🎵 Música</button>
+    </div>
+
+    <div class="target-banner">
+      <span class="loupe">🔍</span>
+      <div class="target-info">
+        <span class="label" id="targetLabel">Busca este símbolo:</span>
+        <span class="sub-label" id="targetSub">Objetivo único (1 a 50 y letras)</span>
+      </div>
+      <span class="target-value" id="targetDisplay">-</span>
+    </div>
+
+    <div class="stats">
+      <div class="score-box">Nv.<span id="levelDisplay">1</span> | <span id="scoreDisplay">0</span></div>
+      <div class="lives" id="livesDisplay">❤️❤️❤️</div>
+    </div>
+  </div>
+
+  <div id="board"></div>
+
+  <!-- Modal de Introducción Metodológica -->
+  <div class="overlay active" id="introOverlay">
+    <div class="modal">
+      <h2>Radar Estelar · Metodología</h2>
+      <p>Este ejercicio entrena <strong>movimientos sacádicos</strong>, <strong>rastreo visual</strong>, <strong>enfoque</strong>, <strong>discriminación de información</strong> y <strong>atención visual</strong> sobre un fondo espacial de alta concentración.</p>
+      <ul class="method-list">
+        <li><strong>Niveles 1 al 9:</strong> Observa la lupa superior y toca lo más rápido posible el número (1 al 50) o letra indicada. Cada acierto reorganiza el tablero aleatoriamente.</li>
+        <li><strong>Nivel 10 en adelante:</strong> Aparecen rondas de búsqueda múltiple (hasta <strong>4 objetivos</strong> a la vez), por ejemplo: <em>toca todos los que contengan el número 2</em>.</li>
+        <li><strong>Errores y vidas:</strong> Tienes <strong>3 vidas</strong>. Si presionas un estímulo incorrecto, habrá efecto visual de error con sonido y perderás una vida.</li>
+      </ul>
+      <div class="badge-warn">
+        👁️ Mantén la pantalla a <strong>40 cm de distancia</strong> de tus ojos y trabaja con comodidad.
+      </div>
+      <div class="modal-btns">
+        <a href="index.html" class="btn-portal">Portal Principal</a>
+        <button type="button" class="btn-retry" onclick="startGame()">Comenzar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Fin de Partida -->
+  <div class="overlay" id="gameOverOverlay">
+    <div class="modal gameover gameover-center">
+      <h2>¡Fin del Entrenamiento!</h2>
+      <p>Se agotaron las 3 vidas.</p>
+      <div class="final-stat">
+        Aciertos totales: <span id="finalScore">0</span><br>
+        Nivel alcanzado: <span id="finalLevel">1</span><br>
+        <span style="font-size:0.95rem; color:#64748b; font-weight:600;">Tiempo medio por acierto: <span id="avgTime">0.00</span> s</span>
+      </div>
+
+      <div class="feedback-box">
+        <span class="feedback-label">¿Cómo te resultó este ejercicio?</span>
+        <div class="feeling-pills">
+          <button type="button" class="feeling-btn" data-val="Muy fácil" onclick="selectFeeling(this)">Muy fácil</button>
+          <button type="button" class="feeling-btn" data-val="Adecuado" onclick="selectFeeling(this)">Adecuado</button>
+          <button type="button" class="feeling-btn" data-val="Difícil" onclick="selectFeeling(this)">Difícil</button>
+        </div>
+        <input type="text" id="obsInput" class="obs-input" placeholder="Observación opcional (ej. me cansé en números chicos)...">
+        <button type="button" class="btn-save-log" onclick="saveGameResult()">Guardar registro de la ronda</button>
+        <div class="save-msg" id="saveMsg"></div>
+      </div>
+
+      <div class="modal-btns">
+        <button type="button" class="btn-menu-modal" onclick="openIntro()">Menú</button>
+        <button type="button" class="btn-retry" onclick="startGame()">Jugar de nuevo</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TERAPIA_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwn2s_otWmwmb8YCGZAeGgG9smMUvjZzHuMHvxWc08URXfBRBLWi3vOLAwPHknab3jj/exec"; // Opcional: pega aquí la URL de tu Google Apps Script cuando quieras envío remoto automático
+
+    const LETTERS = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','Ñ','O','P','R','S','T','U','V','X','Y','Z'];
+    const NUMBERS = Array.from({ length: 50 }, (_, i) => String(i + 1));
+    const ALL_ITEMS = [...LETTERS, ...NUMBERS];
+    const DIGITS_FOR_MULTI = ['0','1','2','3','4','5','6','7','8','9'];
+
+    let lives = 3;
+    let score = 0;
+    let level = 1;
+    let isMultiMode = false;
+    let targetDigit = '';
+    let singleTarget = '';
+    let remainingTargetsCount = 0;
+    let roundStartTime = 0;
+    let reactionTimes = [];
+    let isLocked = true;
+    let selectedFeeling = '';
+    let resultSavedForRound = false;
+
+    const board = document.getElementById('board');
+    const starsLayer = document.getElementById('starsLayer');
+    const targetLabel = document.getElementById('targetLabel');
+    const targetSub = document.getElementById('targetSub');
+    const targetDisplay = document.getElementById('targetDisplay');
+    const livesDisplay = document.getElementById('livesDisplay');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const levelDisplay = document.getElementById('levelDisplay');
+    const introOverlay = document.getElementById('introOverlay');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const musicBtn = document.getElementById('musicBtn');
+
+    for (let i = 0; i < 55; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      const size = (Math.random() * 2.5 + 1).toFixed(1);
+      s.style.width = size + 'px';
+      s.style.height = size + 'px';
+      s.style.left = (Math.random() * 100) + '%';
+      s.style.top = (Math.random() * 100) + '%';
+      s.style.animationDelay = (Math.random() * 3.5).toFixed(2) + 's';
+      starsLayer.appendChild(s);
+    }
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let musicInterval = null;
+    let musicEnabled = false;
+    let stepIndex = 0;
+
+    const arcadeNotes = [
+      261.63, 329.63, 392.00, 523.25,
+      392.00, 329.63, 293.66, 392.00,
+      349.23, 440.00, 523.25, 440.00,
+      392.00, 329.63, 293.66, 261.63
+    ];
+
+    function playArcadeStep() {
+      if (!musicEnabled || audioCtx.state === 'suspended') return;
+      const freq = arcadeNotes[stepIndex % arcadeNotes.length];
+      stepIndex++;
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+      gain.gain.setValueAtTime(0.045, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.19);
+    }
+
+    function toggleMusic() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      musicEnabled = !musicEnabled;
+
+      if (musicEnabled) {
+        musicBtn.classList.add('active');
+        musicBtn.textContent = '🎵 ON';
+        stepIndex = 0;
+        playArcadeStep();
+        musicInterval = setInterval(playArcadeStep, 220);
+      } else {
+        musicBtn.classList.remove('active');
+        musicBtn.textContent = '🎵 Música';
+        clearInterval(musicInterval);
+        musicInterval = null;
+      }
+    }
+
+    function playSound(type) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      const now = audioCtx.currentTime;
+      if (type === 'success') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(580, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } else {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.linearRampToValueAtTime(110, now + 0.28);
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      }
+    }
+
+    function getCircleSizePx() {
+      const pxPerMm = parseFloat(localStorage.getItem('tv_px_per_mm'));
+      if (pxPerMm && pxPerMm > 1) {
+        return Math.max(38, Math.min(58, Math.round(pxPerMm * 10.5)));
+      }
+      return window.innerWidth < 600 ? 40 : 48;
+    }
+
+    function updateTargetBanner() {
+      if (!isMultiMode) {
+        targetLabel.textContent = 'Busca este símbolo:';
+        targetSub.textContent = 'Objetivo único (1 a 50 y letras)';
+        targetDisplay.textContent = singleTarget;
+      } else {
+        targetLabel.textContent = `Toca todos con el dígito ${targetDigit}:`;
+        targetSub.textContent = `Faltan ${remainingTargetsCount} en pantalla`;
+        targetDisplay.textContent = targetDigit;
+      }
+    }
+
+    function renderBoard() {
+      board.innerHTML = '';
+      isLocked = false;
+
+      const boardW = board.clientWidth;
+      const boardH = board.clientHeight;
+      const circleSize = getCircleSizePx();
+      const fontSize = Math.round(circleSize * 0.42);
+
+      const tightSpacing = circleSize + 5;
+      const maxCapacity = Math.floor((boardW * boardH) / (tightSpacing * tightSpacing * 1.35));
+      const desiredCount = Math.min(75, 36 + level * 2);
+      const itemCount = Math.max(20, Math.min(maxCapacity, desiredCount));
+
+      isMultiMode = level >= 10 && (level % 2 === 0 || Math.random() < 0.65);
+
+      let selectedItems = [];
+
+      if (isMultiMode) {
+        const shuffledDigits = [...DIGITS_FOR_MULTI].sort(() => Math.random() - 0.5);
+        let chosenDigit = '2';
+        let matchingNumbers = [];
+
+        for (const d of shuffledDigits) {
+          const matches = NUMBERS.filter(num => num.includes(d)).sort(() => Math.random() - 0.5);
+          if (matches.length >= 2) {
+            chosenDigit = d;
+            matchingNumbers = matches.slice(0, Math.min(4, matches.length));
+            break;
+          }
+        }
+
+        targetDigit = chosenDigit;
+        remainingTargetsCount = matchingNumbers.length;
+
+        const nonMatchingPool = ALL_ITEMS.filter(item => !item.includes(targetDigit)).sort(() => Math.random() - 0.5);
+        const distractors = nonMatchingPool.slice(0, Math.max(0, itemCount - matchingNumbers.length));
+        selectedItems = [...matchingNumbers, ...distractors].sort(() => Math.random() - 0.5);
+      } else {
+        const shuffledPool = [...ALL_ITEMS].sort(() => Math.random() - 0.5);
+        selectedItems = shuffledPool.slice(0, itemCount);
+        singleTarget = selectedItems[Math.floor(Math.random() * selectedItems.length)];
+        remainingTargetsCount = 1;
+      }
+
+      updateTargetBanner();
+
+      const placed = [];
+      const padding = 8;
+      const minDistance = circleSize + 5;
+
+      selectedItems.forEach(symbol => {
+        let x, y, valid;
+        let attempts = 0;
+
+        do {
+          valid = true;
+          x = padding + Math.random() * Math.max(10, boardW - circleSize - padding * 2);
+          y = padding + Math.random() * Math.max(10, boardH - circleSize - padding * 2);
+
+          for (const p of placed) {
+            if (Math.hypot(p.x - x, p.y - y) < minDistance) {
+              valid = false;
+              break;
+            }
+          }
+          attempts++;
+        } while (!valid && attempts < 300);
+
+        if (valid) {
+          placed.push({ x, y });
+          const el = document.createElement('div');
+          el.className = 'item-circle';
+          el.style.width = circleSize + 'px';
+          el.style.height = circleSize + 'px';
+          el.style.fontSize = (symbol.length > 1 ? Math.round(fontSize * 0.85) : fontSize) + 'px';
+          el.style.left = x + 'px';
+          el.style.top = y + 'px';
+          el.textContent = symbol;
+
+          el.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            handleSelection(symbol, el);
+          });
+
+          board.appendChild(el);
+        }
+      });
+
+      roundStartTime = performance.now();
+    }
+
+    function handleSelection(symbol, element) {
+      if (isLocked || lives <= 0) return;
+
+      const isMatch = isMultiMode
+        ? symbol.includes(targetDigit)
+        : symbol === singleTarget;
+
+      if (isMatch) {
+        const elapsed = (performance.now() - roundStartTime) / 1000;
+        reactionTimes.push(elapsed);
+
+        playSound('success');
+        score++;
+        level = Math.floor(score / 3) + 1;
+        scoreDisplay.textContent = score;
+        levelDisplay.textContent = level;
+
+        if (isMultiMode) {
+          remainingTargetsCount--;
+          element.classList.add('found');
+
+          if (remainingTargetsCount > 0) {
+            updateTargetBanner();
+            roundStartTime = performance.now();
+            return;
+          }
+        }
+
+        isLocked = true;
+        document.body.classList.add('flash-success');
+        setTimeout(() => {
+          document.body.classList.remove('flash-success');
+          renderBoard();
+        }, 150);
+
+      } else {
+        playSound('error');
+        lives--;
+        updateLivesUI();
+
+        document.body.classList.add('flash-error');
+        setTimeout(() => {
+          document.body.classList.remove('flash-error');
+        }, 320);
+
+        if (lives <= 0) {
+          endGame();
+        }
+      }
+    }
+
+    function updateLivesUI() {
+      livesDisplay.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(3 - Math.max(0, lives));
+    }
+
+    function selectFeeling(btn) {
+      document.querySelectorAll('.feeling-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedFeeling = btn.dataset.val;
+    }
+
+    async function enviarRegistroTerapia(payload) {
+      const record = {
+        fecha: new Date().toLocaleString('es-CL'),
+        paciente: (localStorage.getItem('tv_paciente_nombre') || 'Sin nombre').trim(),
+        juego: payload.juego || 'Radar Estelar',
+        nivel: payload.nivel ?? '-',
+        parametros: payload.parametros || '',
+        percepcion: payload.percepcion || '',
+        observacion: payload.observacion || ''
+      };
+
+      const current = JSON.parse(localStorage.getItem('tv_registros_sesion') || '[]');
+      current.unshift(record);
+      localStorage.setItem('tv_registros_sesion', JSON.stringify(current.slice(0, 40)));
+
+      if (TERAPIA_WEBHOOK_URL) {
+        try {
+          await fetch(TERAPIA_WEBHOOK_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(record)
+          });
+        } catch (e) {}
+      }
+      return record;
+    }
+
+    async function saveGameResult() {
+      if (resultSavedForRound) {
+        document.getElementById('saveMsg').textContent = '✓ Este resultado ya quedó guardado.';
+        return;
+      }
+      const avg = reactionTimes.length
+        ? (reactionTimes.reduce((a, b) => a + b, 0) / reactionTimes.length).toFixed(2)
+        : '0.00';
+      const obs = document.getElementById('obsInput').value.trim();
+
+      await enviarRegistroTerapia({
+        juego: 'Radar Estelar',
+        nivel: level,
+        parametros: `Aciertos: ${score} · Promedio: ${avg}s`,
+        percepcion: selectedFeeling,
+        observacion: obs
+      });
+
+      resultSavedForRound = true;
+      document.getElementById('saveMsg').textContent = '✓ Guardado en el historial de la sesión.';
+    }
+
+    function openIntro() {
+      isLocked = true;
+      board.innerHTML = '';
+      gameOverOverlay.classList.remove('active');
+      introOverlay.classList.add('active');
+    }
+
+    function endGame() {
+      isLocked = true;
+      selectedFeeling = '';
+      resultSavedForRound = false;
+      document.querySelectorAll('.feeling-btn').forEach(b => b.classList.remove('selected'));
+      document.getElementById('obsInput').value = '';
+      document.getElementById('saveMsg').textContent = '';
+
+      document.getElementById('finalScore').textContent = score;
+      document.getElementById('finalLevel').textContent = level;
+      const avg = reactionTimes.length
+        ? (reactionTimes.reduce((a, b) => a + b, 0) / reactionTimes.length).toFixed(2)
+        : '0.00';
+      document.getElementById('avgTime').textContent = avg;
+      gameOverOverlay.classList.add('active');
+    }
+
+    function startGame() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      lives = 3;
+      score = 0;
+      level = 1;
+      reactionTimes = [];
+      updateLivesUI();
+      scoreDisplay.textContent = '0';
+      levelDisplay.textContent = '1';
+      introOverlay.classList.remove('active');
+      gameOverOverlay.classList.remove('active');
+      renderBoard();
+    }
+
+    window.addEventListener('resize', () => {
+      if (!isLocked && lives > 0 && !introOverlay.classList.contains('active') && !gameOverOverlay.classList.contains('active')) {
+        renderBoard();
+      }
+    });
+  </script>
+</body>
+</html>

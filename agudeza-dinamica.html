@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Agudeza Dinámica · Ejercicio 3</title>
+  <style>
+    :root {
+      --bg-deep: #070b19;
+      --bg-card: rgba(15, 23, 42, 0.88);
+      --border-subtle: rgba(45, 212, 191, 0.22);
+      --accent: #14b8a6;
+      --accent-hover: #0d9488;
+      --accent-glow: rgba(20, 184, 166, 0.35);
+      --danger: #f43f5e;
+      --warning: #f59e0b;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 15%, #111c3d 0%, var(--bg-deep) 75%);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    .stars-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .star {
+      position: absolute;
+      background: #ffffff;
+      border-radius: 50%;
+      opacity: 0.55;
+      animation: twinkle 3.5s infinite ease-in-out;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; transform: scale(0.9); }
+      50% { opacity: 0.85; transform: scale(1.15); }
+    }
+
+    .app-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 840px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header.top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 12px 18px;
+      backdrop-filter: blur(10px);
+    }
+
+    .btn-back {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-main);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-back:hover {
+      background: rgba(148, 163, 184, 0.25);
+    }
+
+    .title-group {
+      text-align: center;
+      flex: 1;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      color: #2dd4bf;
+      letter-spacing: 0.3px;
+    }
+
+    .title-group p {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .patient-pill {
+      font-size: 0.85rem;
+      background: rgba(20, 184, 166, 0.14);
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      color: #5eead4;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(10px);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .setup-title {
+      margin: 0 0 8px;
+      font-size: 1.2rem;
+      color: #2dd4bf;
+      text-align: center;
+    }
+
+    .setup-desc {
+      margin: 0 0 18px;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .mode-card {
+      background: rgba(30, 41, 59, 0.72);
+      border: 2px solid rgba(148, 163, 184, 0.22);
+      border-radius: 16px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+
+    .mode-card.selected {
+      border-color: var(--accent);
+      background: rgba(20, 184, 166, 0.14);
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+
+    .mode-card h3 {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+      color: var(--text-main);
+    }
+
+    .mode-card p {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .rules-list {
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #042f2e;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 20px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.2s;
+      box-shadow: 0 6px 20px var(--accent-glow);
+    }
+
+    .btn-primary:hover {
+      background: #2dd4bf;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .hud-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .hud-box {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .hud-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .hud-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .lives-hearts {
+      color: var(--danger);
+      letter-spacing: 2px;
+      font-size: 1.15rem;
+    }
+
+    .timer-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(30, 41, 59, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #14b8a6, #2dd4bf);
+      transition: width 0.08s linear, background 0.25s;
+    }
+
+    .seq-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(45, 212, 191, 0.25);
+      border-radius: 14px;
+      padding: 10px 16px;
+      margin-bottom: 12px;
+    }
+
+    .target-pill {
+      background: rgba(20, 184, 166, 0.2);
+      border: 1px solid #2dd4bf;
+      color: #5eead4;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.98rem;
+    }
+
+    .stimulus-prompt {
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .arena-board {
+      position: relative;
+      width: 100%;
+      min-height: 360px;
+      background: rgba(7, 12, 28, 0.85);
+      border: 1px solid rgba(45, 212, 191, 0.25);
+      border-radius: 18px;
+      padding: 16px;
+      display: grid;
+      place-items: center;
+      gap: 10px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .arena-board.flash-ok {
+      border-color: #10b981;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.35);
+    }
+
+    .arena-board.flash-err {
+      border-color: var(--danger);
+      box-shadow: 0 0 24px rgba(244, 63, 94, 0.4);
+    }
+
+    .arena-board.flash-shift {
+      border-color: var(--warning);
+      box-shadow: 0 0 26px rgba(245, 158, 11, 0.45);
+    }
+
+    .tile-btn {
+      background: rgba(30, 41, 59, 0.52);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 12px;
+      width: 100%;
+      min-height: 46px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 4px;
+      color: #f8fafc;
+      font-weight: 800;
+      touch-action: manipulation;
+      transition: transform 0.04s, background 0.05s, border-color 0.05s, opacity 0.08s;
+    }
+
+    .tile-btn:hover {
+      background: rgba(45, 212, 191, 0.14);
+      border-color: rgba(45, 212, 191, 0.4);
+    }
+
+    .tile-btn:active {
+      transform: scale(0.92);
+    }
+
+    .tile-btn.completed-num {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .tile-btn.shifted-in {
+      animation: popInShift 0.26s ease-out;
+      border-color: rgba(245, 158, 11, 0.65);
+    }
+
+    @keyframes popInShift {
+      0% { transform: scale(0.75); }
+      70% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .stat-box {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-box strong {
+      display: block;
+      font-size: 1.35rem;
+      color: #2dd4bf;
+      margin-top: 4px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #e2e8f0;
+    }
+
+    .perception-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+    }
+
+    .perc-btn {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .perc-btn.active {
+      background: rgba(20, 184, 166, 0.22);
+      border-color: var(--accent);
+      color: #5eead4;
+      font-weight: 700;
+    }
+
+    textarea {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 12px;
+      color: var(--text-main);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    .status-msg {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      text-align: center;
+      color: #5eead4;
+      min-height: 22px;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      margin-top: 10px;
+      background: rgba(148, 163, 184, 0.16);
+      color: var(--text-main);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .distance-reminder {
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(45, 212, 191, 0.18);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    @media (max-width: 600px) {
+      .hud-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .arena-board {
+        min-height: 310px;
+        padding: 10px;
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stars-layer" id="starsLayer"></div>
+
+  <div class="app-container">
+    <header class="top-bar">
+      <a href="index.html" class="btn-back">← Portal</a>
+      <div class="title-group">
+        <h1>Agudeza Dinámica</h1>
+        <p>Ejercicio 3 · Secuencias Numéricas Rápidas y Reubicación Dinámica</p>
+      </div>
+      <div class="patient-pill" id="patientDisplay">Paciente: Invitado</div>
+    </header>
+
+    <section class="card" id="setupScreen">
+      <h2 class="setup-title">Toca la secuencia numérica lo más rápido posible</h2>
+      <p class="setup-desc">
+        Busca y presiona los números en orden ascendente (1, 2, 3...) entre distractores de letras y figuras. En niveles avanzados, ¡los números pendientes pueden cambiar de lugar de golpe si vas avanzando bien!
+      </p>
+
+      <div class="mode-grid">
+        <div class="mode-card selected" id="modeFreeBtn" onclick="selectMode('libre')">
+          <h3>⏱️ Modo Libre (Precisión)</h3>
+          <p>Mide tu velocidad de reacción por cada número y secuencia completa sin límite de reloj. Pierdes vida si tocas un distractor o el número equivocado.</p>
+        </div>
+        <div class="mode-card" id="modeTimedBtn" onclick="selectMode('cronometrado')">
+          <h3>⚡ Modo Cronometrado</h3>
+          <p>Tienes tiempo límite para completar la secuencia del nivel. Pierdes una vida si tocas mal o se agota el tiempo.</p>
+        </div>
+      </div>
+
+      <div id="timedConfigBox" style="background: rgba(30, 41, 59, 0.65); border: 1px solid rgba(45, 212, 191, 0.25); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+          <label for="timedSecondsInput" style="font-size:0.92rem; font-weight:700; color:#5eead4;">
+            ⏱️ Tiempo base por secuencia en Modo Cronometrado (segundos):
+          </label>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input type="number" id="timedSecondsInput" min="6" max="180" step="1" value="25"
+              style="width:76px; padding:8px 10px; border-radius:10px; border:1px solid rgba(45,212,191,0.45); background:#090d1f; color:#fff; font-weight:800; font-size:1rem; text-align:center;" />
+            <span style="font-size:0.85rem; color:#94a3b8;">seg</span>
+          </div>
+        </div>
+        <input type="range" id="timedSecondsSlider" min="6" max="90" step="1" value="25" style="width:100%; margin-top:10px; accent-color:#14b8a6;" />
+      </div>
+
+      <div style="display:flex; justify-content:center; margin-bottom:16px;">
+        <button type="button" class="btn-back" id="audioToggleBtn" onclick="toggleArcadeAudio()">🎵 Música Arcade: Activada</button>
+      </div>
+
+      <div class="rules-list">
+        <div>🔢 <strong>Secuencias progresivas:</strong> Comienza en secuencias cortas (por ejemplo 1 a 6 o 1 a 8) y sube hasta secuencias de 15 o más números.</div>
+        <div>🔀 <strong>Cambio dinámico de posición:</strong> Desde niveles intermedios/altos, cuando llevas un buen ritmo, los números restantes cambian de casilla de sorpresa para exigir reacción inmediata.</div>
+        <div>🔤 <strong>Distractores visuales:</strong> Letras y optotipos/figuras ocupan el resto de la cuadrícula para entrenar discriminación y rastreo rápido.</div>
+      </div>
+
+      <button class="btn-primary" onclick="startGame()">Comenzar Ejercicio</button>
+    </section>
+
+    <section class="card hidden" id="gameScreen">
+      <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+        <button type="button" class="btn-back" id="hudAudioBtn" onclick="toggleArcadeAudio()">🎵 Sonido ON</button>
+      </div>
+
+      <div class="hud-bar">
+        <div class="hud-box">
+          <span class="hud-label">Nivel</span>
+          <span class="hud-value" id="hudLevel">1</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">Vidas</span>
+          <span class="hud-value lives-hearts" id="hudLives">❤️❤️❤️</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label" id="hudTimerLabel">Tiempo</span>
+          <span class="hud-value" id="hudTimer">0.0 s</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">Secuencias</span>
+          <span class="hud-value" id="hudSeqs">0</span>
+        </div>
+      </div>
+
+      <div class="timer-track hidden" id="timerTrack">
+        <div class="timer-fill" id="timerFill"></div>
+      </div>
+
+      <div class="seq-banner">
+        <span class="target-pill" id="targetPill">Buscar: 1</span>
+        <span class="stimulus-prompt" id="stimulusPrompt">Secuencia 1 a 6 · Distractores: letras y figuras</span>
+      </div>
+
+      <div class="arena-board" id="arenaBoard"></div>
+    </section>
+
+    <section class="card hidden" id="endScreen">
+      <h2 class="setup-title">Sesión Finalizada</h2>
+      <p class="setup-desc">Resumen del entrenamiento de agudeza visual dinámica.</p>
+
+      <div class="summary-stats">
+        <div class="stat-box">
+          <span class="hud-label">Nivel Alcanzado</span>
+          <strong id="finalLevel">1</strong>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Secuencias Completadas</span>
+          <strong id="finalSeqs">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Reacción Promedio</span>
+          <strong id="finalAvgTime">0.0 s</strong>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Reubicaciones</span>
+          <strong id="finalShifts">0</strong>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>¿Cómo sentiste la rapidez, rastreo y cambios de posición?</label>
+        <div class="perception-options" id="perceptionGroup">
+          <button type="button" class="perc-btn" onclick="selectPerception(this, 'Fluido y preciso')">Fluido y preciso</button>
+          <button type="button" class="perc-btn" onclick="selectPerception(this, 'Exigente en reubicaciones')">Exigente en reubicaciones</button>
+          <button type="button" class="perc-btn" onclick="selectPerception(this, 'Fatiga / Salto de línea')">Fatiga / Salto de línea</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="obsInput">Observaciones clínicas o del paciente (opcional)</label>
+        <textarea id="obsInput" placeholder="Ej. Buena respuesta tras reubicación de números, leve duda en distractores..."></textarea>
+      </div>
+
+      <button class="btn-primary" id="saveBtn" onclick="saveSessionRecord()">Guardar Registro de Sesión</button>
+      <div class="status-msg" id="saveStatus"></div>
+
+      <button class="btn-secondary" onclick="resetToSetup()">Volver a Jugar / Cambiar Modo</button>
+    </section>
+
+    <div class="distance-reminder">
+      👁️ Recuerda mantener la pantalla a <strong>40 cm de distancia</strong> de tus ojos durante toda la sesión.
+    </div>
+  </div>
+
+  <script>
+    const TERAPIA_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwn2s_otWmwmb8YCGZAeGgG9smMUvjZzHuMHvxWc08URXfBRBLWi3vOLAwPHknab3jj/exec";
+
+    const starsLayer = document.getElementById('starsLayer');
+    for (let i = 0; i < 55; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      const size = (Math.random() * 2.5 + 1).toFixed(1);
+      s.style.width = size + 'px';
+      s.style.height = size + 'px';
+      s.style.left = (Math.random() * 100) + '%';
+      s.style.top = (Math.random() * 100) + '%';
+      s.style.animationDelay = (Math.random() * 3.5).toFixed(2) + 's';
+      starsLayer.appendChild(s);
+    }
+
+    const savedPatient = localStorage.getItem('tv_paciente_nombre') || localStorage.getItem('paciente_nombre') || localStorage.getItem('terapia_paciente') || 'Paciente sin nombre';
+    const pxPerMm = parseFloat(localStorage.getItem('px_per_mm') || localStorage.getItem('tv_px_per_mm') || localStorage.getItem('terapia_px_mm')) || 3.3;
+    document.getElementById('patientDisplay').textContent = 'Paciente: ' + savedPatient;
+
+    let selectedMode = 'libre';
+    let level = 1;
+    let lives = 3;
+    let completedSeqs = 0;
+    let shiftCount = 0;
+    let nextExpected = 1;
+    let seqMax = 6;
+    let boardCells = [];
+    let stepStartTime = 0;
+    let seqStartTime = 0;
+    let timerInterval = null;
+    let stepReactionTimes = [];
+    let selectedPerception = '';
+    let roundLocked = false;
+
+    (function bindDynTimeControls() {
+      const inp = document.getElementById('timedSecondsInput');
+      const sld = document.getElementById('timedSecondsSlider');
+      if (!inp || !sld) return;
+      inp.addEventListener('input', () => {
+        const v = Math.max(6, Math.min(180, parseFloat(inp.value) || 25));
+        customTimedSeconds = v;
+        sld.value = String(Math.min(90, v));
+      });
+      sld.addEventListener('input', () => {
+        const v = parseFloat(sld.value) || 25;
+        customTimedSeconds = v;
+        inp.value = String(v);
+      });
+    })();
+
+    function selectMode(mode) {
+      selectedMode = mode;
+      document.getElementById('modeFreeBtn').classList.toggle('selected', mode === 'libre');
+      document.getElementById('modeTimedBtn').classList.toggle('selected', mode === 'cronometrado');
+    }
+
+    // --- MÚSICA Y EFECTOS ARCADE (Web Audio API) ---
+    let audioCtx = null;
+    let musicEnabled = true;
+    let bgmTimer = null;
+    let noteStep = 0;
+
+    const arcadeNotes = [
+      523.25, 659.25, 783.99, 659.25,
+      587.33, 783.99, 880.00, 783.99,
+      659.25, 783.99, 1046.50, 783.99,
+      587.33, 659.25, 783.99, 587.33
+    ];
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq, duration = 0.11, type = 'triangle', gainPeak = 0.042) {
+      if (!musicEnabled) return;
+      ensureAudioCtx();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function playStepSfx() {
+      playTone(587.33 + Math.min(400, nextExpected * 25), 0.07, 'square', 0.03);
+    }
+
+    function playSeqDoneSfx() {
+      playTone(659.25, 0.08, 'square', 0.035);
+      setTimeout(() => playTone(880.00, 0.09, 'square', 0.035), 70);
+      setTimeout(() => playTone(1046.50, 0.14, 'square', 0.035), 140);
+    }
+
+    function playShiftSfx() {
+      playTone(440, 0.07, 'triangle', 0.045);
+      setTimeout(() => playTone(622.25, 0.09, 'triangle', 0.045), 65);
+    }
+
+    function playErrorSfx() {
+      playTone(220, 0.14, 'sawtooth', 0.045);
+      setTimeout(() => playTone(164.81, 0.18, 'sawtooth', 0.045), 95);
+    }
+
+    function startArcadeBGM() {
+      stopArcadeBGM();
+      if (!musicEnabled) return;
+      ensureAudioCtx();
+      noteStep = 0;
+      bgmTimer = setInterval(() => {
+        if (!musicEnabled || document.getElementById('gameScreen').classList.contains('hidden')) return;
+        const freq = arcadeNotes[noteStep % arcadeNotes.length];
+        playTone(freq, 0.13, 'triangle', 0.026);
+        noteStep++;
+      }, 230);
+    }
+
+    function stopArcadeBGM() {
+      if (bgmTimer) {
+        clearInterval(bgmTimer);
+        bgmTimer = null;
+      }
+    }
+
+    function toggleArcadeAudio() {
+      musicEnabled = !musicEnabled;
+      const label = musicEnabled ? '🎵 Música Arcade: Activada' : '🔇 Música Arcade: Silenciada';
+      const hudLabel = musicEnabled ? '🎵 Sonido ON' : '🔇 Silencio';
+      const btn1 = document.getElementById('audioToggleBtn');
+      const btn2 = document.getElementById('hudAudioBtn');
+      if (btn1) btn1.textContent = label;
+      if (btn2) btn2.textContent = hudLabel;
+
+      if (musicEnabled) {
+        ensureAudioCtx();
+        if (!document.getElementById('gameScreen').classList.contains('hidden')) {
+          startArcadeBGM();
+        }
+        playTone(587.33, 0.09, 'triangle', 0.04);
+      } else {
+        stopArcadeBGM();
+      }
+    }
+
+    function startGame() {
+      level = 1;
+      lives = 3;
+      completedSeqs = 0;
+      shiftCount = 0;
+      stepReactionTimes = [];
+      selectedPerception = '';
+      document.querySelectorAll('.perc-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('obsInput').value = '';
+      document.getElementById('saveStatus').textContent = '';
+
+      document.getElementById('setupScreen').classList.add('hidden');
+      document.getElementById('endScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+
+      const timerTrack = document.getElementById('timerTrack');
+      if (selectedMode === 'cronometrado') {
+        timerTrack.classList.remove('hidden');
+        document.getElementById('hudTimerLabel').textContent = 'Restante';
+      } else {
+        timerTrack.classList.add('hidden');
+        document.getElementById('hudTimerLabel').textContent = 'Tiempo';
+      }
+
+      updateHUD();
+      startArcadeBGM();
+      buildSequenceRound(true);
+    }
+
+    function updateHUD() {
+      document.getElementById('hudLevel').textContent = level;
+      document.getElementById('hudSeqs').textContent = completedSeqs;
+      const hearts = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+      document.getElementById('hudLives').textContent = hearts;
+      document.getElementById('targetPill').textContent = `Buscar: ${nextExpected} / ${seqMax}`;
+    }
+
+    let customTimedSeconds = 25;
+
+    function getCustomTimedBase() {
+      const inp = document.getElementById('timedSecondsInput');
+      const val = inp ? parseFloat(inp.value) : customTimedSeconds;
+      const clamped = Number.isFinite(val) ? Math.max(6, Math.min(180, val)) : 25;
+      customTimedSeconds = clamped;
+      return clamped;
+    }
+
+    function getSequenceTimeLimit(lvl, maxNum) {
+      const base = getCustomTimedBase();
+      // Ajusta proporcionalmente al largo de secuencia y nivel, con piso cómodo
+      const scaled = base * (maxNum / 6) - (lvl - 1) * 0.35;
+      const floorSec = Math.max(8, Math.round(base * 0.5));
+      return Math.max(floorSec, scaled);
+    }
+
+    function startSequenceTimer() {
+      clearInterval(timerInterval);
+      seqStartTime = performance.now();
+      stepStartTime = performance.now();
+      const limitSec = getSequenceTimeLimit(level, seqMax);
+      const timerFill = document.getElementById('timerFill');
+      const hudTimer = document.getElementById('hudTimer');
+
+      timerInterval = setInterval(() => {
+        if (roundLocked) return;
+        const elapsed = (performance.now() - seqStartTime) / 1000;
+
+        if (selectedMode === 'libre') {
+          hudTimer.textContent = elapsed.toFixed(1) + ' s';
+        } else {
+          const remaining = Math.max(0, limitSec - elapsed);
+          hudTimer.textContent = remaining.toFixed(1) + ' s';
+          const pct = (remaining / limitSec) * 100;
+          timerFill.style.width = pct + '%';
+          if (pct < 30) timerFill.style.background = '#f43f5e';
+          else if (pct < 55) timerFill.style.background = '#f59e0b';
+          else timerFill.style.background = 'linear-gradient(90deg, #14b8a6, #2dd4bf)';
+
+          if (remaining <= 0) {
+            clearInterval(timerInterval);
+            handleMistake('¡Tiempo agotado en la secuencia!');
+          }
+        }
+      }, 60);
+    }
+
+    function createShapeSVG(shapeName, sizePx, color) {
+      const s = Math.max(12, sizePx);
+      if (shapeName === 'circle') {
+        return `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="${color}" stroke-width="2.4"/></svg>`;
+      }
+      if (shapeName === 'triangle') {
+        return `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><polygon points="12,4 21,20 3,20" fill="none" stroke="${color}" stroke-width="2.4"/></svg>`;
+      }
+      if (shapeName === 'diamond') {
+        return `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><polygon points="12,3 21,12 12,21 3,12" fill="none" stroke="${color}" stroke-width="2.4"/></svg>`;
+      }
+      return `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><line x1="5" y1="5" x2="19" y2="19" stroke="${color}" stroke-width="2.4"/><line x1="19" y1="5" x2="5" y2="19" stroke="${color}" stroke-width="2.4"/></svg>`;
+    }
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getGridConfig(lvl) {
+      // Secuencia sube desde 6 hasta 15 números; cuadrícula sube de 4x4 (16) a 5x5 (25) y 6x6 (36)
+      const seqLength = Math.min(15, 5 + lvl);
+      let cols = 4;
+      if (lvl >= 3 && lvl < 7) cols = 5;
+      else if (lvl >= 7) cols = 6;
+      const totalCells = cols * cols;
+      return { seqLength, cols, totalCells };
+    }
+
+    function buildDistractorPool(neededCount, fontPx) {
+      const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ'.split('');
+      const shapes = ['circle', 'triangle', 'diamond', 'cross'];
+      const distractors = [];
+
+      for (let i = 0; i < neededCount; i++) {
+        if (i % 2 === 0) {
+          const ch = letters[Math.floor(Math.random() * letters.length)];
+          distractors.push({
+            kind: 'distractor',
+            label: ch,
+            html: `<span style="font-size:${fontPx}px; color:#94a3b8; font-weight:700;">${ch}</span>`
+          });
+        } else {
+          const sh = shapes[Math.floor(Math.random() * shapes.length)];
+          distractors.push({
+            kind: 'distractor',
+            label: sh,
+            html: createShapeSVG(sh, Math.round(fontPx * 0.92), '#64748b')
+          });
+        }
+      }
+      return shuffleArray(distractors);
+    }
+
+    function buildSequenceRound(resetTimer = true) {
+      roundLocked = false;
+      nextExpected = 1;
+      const cfg = getGridConfig(level);
+      seqMax = cfg.seqLength;
+
+      const physicalMm = Math.max(3.2, 8.8 - (level - 1) * 0.28);
+      const maxFontPx = cfg.cols >= 6 ? 20 : cfg.cols === 5 ? 24 : 28;
+      const fontPx = Math.max(13, Math.min(maxFontPx, Math.round(physicalMm * pxPerMm)));
+
+      const items = [];
+      for (let n = 1; n <= seqMax; n++) {
+        items.push({
+          kind: 'number',
+          num: n,
+          done: false,
+          html: `<span style="font-size:${fontPx}px; color:#f8fafc; font-weight:800;">${n}</span>`
+        });
+      }
+
+      const distractors = buildDistractorPool(cfg.totalCells - seqMax, fontPx);
+      boardCells = shuffleArray([...items, ...distractors]);
+
+      document.getElementById('stimulusPrompt').textContent =
+        `Secuencia 1 a ${seqMax} · ${cfg.cols}×${cfg.cols} · Distractores: letras y figuras (${physicalMm.toFixed(1)} mm)`;
+
+      renderBoard(cfg.cols, false);
+      updateHUD();
+      if (resetTimer) startSequenceTimer();
+    }
+
+    function relocateRemainingNumbers() {
+      // Reubica aleatoriamente los números que aún faltan por tocar (y refresca distractores) sin perder los ya completados
+      const cfg = getGridConfig(level);
+      const physicalMm = Math.max(3.2, 8.8 - (level - 1) * 0.28);
+      const maxFontPx = cfg.cols >= 6 ? 20 : cfg.cols === 5 ? 24 : 28;
+      const fontPx = Math.max(13, Math.min(maxFontPx, Math.round(physicalMm * pxPerMm)));
+
+      const remainingNumbers = [];
+      for (let n = nextExpected; n <= seqMax; n++) {
+        remainingNumbers.push({
+          kind: 'number',
+          num: n,
+          done: false,
+          shifted: true,
+          html: `<span style="font-size:${fontPx}px; color:#fde68a; font-weight:800;">${n}</span>`
+        });
+      }
+
+      const distractors = buildDistractorPool(cfg.totalCells - remainingNumbers.length, fontPx).map(d => ({
+        ...d,
+        shifted: true
+      }));
+
+      boardCells = shuffleArray([...remainingNumbers, ...distractors]);
+      shiftCount++;
+      playShiftSfx();
+      flashArena('flash-shift');
+
+      document.getElementById('stimulusPrompt').textContent =
+        `⚡ ¡Cambio de posición! Busca el ${nextExpected} entre letras y figuras`;
+
+      renderBoard(cfg.cols, true);
+    }
+
+    function renderBoard(cols, highlightShift) {
+      const arena = document.getElementById('arenaBoard');
+      arena.innerHTML = '';
+      arena.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+
+      boardCells.forEach((cell) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tile-btn';
+        if (highlightShift && cell.shifted) {
+          btn.classList.add('shifted-in');
+        }
+        btn.innerHTML = cell.html;
+
+        btn.onclick = () => {
+          if (roundLocked) return;
+          if (cell.kind === 'number' && cell.num === nextExpected) {
+            handleNumberHit(btn, cell);
+          } else {
+            handleMistake(cell.kind === 'number' ? `Tocaste el ${cell.num} (tocaba el ${nextExpected})` : 'Tocaste un distractor');
+          }
+        };
+
+        arena.appendChild(btn);
+      });
+    }
+
+    function handleNumberHit(btn, cell) {
+      const stepElapsed = (performance.now() - stepStartTime) / 1000;
+      stepReactionTimes.push(stepElapsed);
+      stepStartTime = performance.now();
+
+      cell.done = true;
+      btn.classList.add('completed-num');
+      btn.innerHTML = `<span style="font-size:0.95rem; font-weight:800;">✓ ${cell.num}</span>`;
+
+      if (nextExpected >= seqMax) {
+        roundLocked = true;
+        clearInterval(timerInterval);
+        completedSeqs++;
+        level++;
+        playSeqDoneSfx();
+        flashArena('flash-ok');
+        updateHUD();
+
+        buildSequenceRound(true);
+        return;
+      }
+
+      nextExpected++;
+      playStepSfx();
+      updateHUD();
+
+      // A partir de nivel 2, si el jugador lleva buen ritmo (respuesta rápida <= 1.35s) y quedan al menos 2 números, reubica de sorpresa
+      const remainingCount = seqMax - nextExpected + 1;
+      const shouldShift = level >= 2 && remainingCount >= 2 && stepElapsed <= 1.35 && Math.random() < 0.48;
+      if (shouldShift) {
+        relocateRemainingNumbers();
+      }
+    }
+
+    function flashArena(cls) {
+      const arena = document.getElementById('arenaBoard');
+      arena.classList.remove('flash-ok', 'flash-err', 'flash-shift');
+      void arena.offsetWidth;
+      arena.classList.add(cls);
+      setTimeout(() => arena.classList.remove(cls), 280);
+    }
+
+    function handleMistake(reason) {
+      roundLocked = true;
+      clearInterval(timerInterval);
+      lives--;
+      playErrorSfx();
+      updateHUD();
+      flashArena('flash-err');
+
+      if (lives <= 0) {
+        endGame();
+      } else {
+        document.getElementById('stimulusPrompt').textContent =
+          `⚠️ ${reason} · Nueva disposición · Te quedan ${lives} ${lives === 1 ? 'vida' : 'vidas'}`;
+        setTimeout(() => {
+          buildSequenceRound(true);
+        }, 200);
+      }
+    }
+
+    function endGame() {
+      clearInterval(timerInterval);
+      stopArcadeBGM();
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('endScreen').classList.remove('hidden');
+
+      const avg = stepReactionTimes.length > 0
+        ? (stepReactionTimes.reduce((a, b) => a + b, 0) / stepReactionTimes.length).toFixed(2) + ' s'
+        : '—';
+
+      document.getElementById('finalLevel').textContent = level;
+      document.getElementById('finalSeqs').textContent = completedSeqs;
+      document.getElementById('finalAvgTime').textContent = avg;
+      document.getElementById('finalShifts').textContent = shiftCount;
+    }
+
+    function selectPerception(btn, text) {
+      selectedPerception = text;
+      document.querySelectorAll('.perc-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function resetToSetup() {
+      clearInterval(timerInterval);
+      stopArcadeBGM();
+      document.getElementById('endScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('setupScreen').classList.remove('hidden');
+    }
+
+    async function saveSessionRecord() {
+      const statusEl = document.getElementById('saveStatus');
+      const saveBtn = document.getElementById('saveBtn');
+      const avgNum = stepReactionTimes.length > 0
+        ? Number((stepReactionTimes.reduce((a, b) => a + b, 0) / stepReactionTimes.length).toFixed(2))
+        : 0;
+
+      const payload = {
+        fecha: new Date().toLocaleString('es-CL'),
+        paciente: savedPatient,
+        ejercicio: 'Ejercicio 3 - Agudeza Dinámica (' + (selectedMode === 'cronometrado' ? 'Cronometrado' : 'Libre') + ')',
+        nivel: level,
+        puntaje: completedSeqs + ' secuencias · Prom: ' + avgNum + 's · Cambios: ' + shiftCount,
+        percepcion: selectedPerception || 'Sin especificar',
+        observaciones: document.getElementById('obsInput').value.trim()
+      };
+
+      const localHistory = JSON.parse(localStorage.getItem('terapia_registros') || '[]');
+      localHistory.push(payload);
+      localStorage.setItem('terapia_registros', JSON.stringify(localHistory));
+
+      if (!TERAPIA_WEBHOOK_URL) {
+        statusEl.textContent = '✅ Registro guardado localmente en este dispositivo.';
+        return;
+      }
+
+      saveBtn.disabled = true;
+      statusEl.textContent = '⏳ Enviando registro a la planilla...';
+
+      try {
+        await fetch(TERAPIA_WEBHOOK_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        statusEl.textContent = '✅ Registro enviado correctamente.';
+      } catch (err) {
+        statusEl.textContent = '⚠️ Guardado en el dispositivo, pero hubo un error de red al enviar.';
+      } finally {
+        saveBtn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
