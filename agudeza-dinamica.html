@@ -97,6 +97,28 @@
       background: rgba(148, 163, 184, 0.25);
     }
 
+    .btn-pause {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn-pause:hover {
+      background: rgba(245, 158, 11, 0.26);
+    }
+
+    .btn-pause.paused-state {
+      background: rgba(20, 184, 166, 0.22);
+      color: #5eead4;
+      border-color: var(--accent);
+    }
+
     .title-group {
       text-align: center;
       flex: 1;
@@ -304,6 +326,11 @@
       font-weight: 600;
     }
 
+    .arena-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
     .arena-board {
       position: relative;
       width: 100%;
@@ -315,7 +342,51 @@
       display: grid;
       place-items: center;
       gap: 10px;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      transition: border-color 0.2s, box-shadow 0.2s, filter 0.2s;
+    }
+
+    .arena-board.blurred {
+      filter: blur(5px);
+      pointer-events: none;
+    }
+
+    .pause-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 11, 25, 0.82);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+      text-align: center;
+      z-index: 20;
+      backdrop-filter: blur(4px);
+    }
+
+    .pause-overlay h3 {
+      margin: 0;
+      font-size: 1.45rem;
+      color: #fde68a;
+    }
+
+    .pause-overlay p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      max-width: 360px;
+      line-height: 1.45;
+    }
+
+    .pause-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 340px;
     }
 
     .arena-board.flash-ok {
@@ -551,7 +622,8 @@
     </section>
 
     <section class="card hidden" id="gameScreen">
-      <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+      <div style="display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-bottom:8px;">
+        <button type="button" class="btn-pause" id="pauseBtn" onclick="togglePause()">⏸ Pausa</button>
         <button type="button" class="btn-back" id="hudAudioBtn" onclick="toggleArcadeAudio()">🎵 Sonido ON</button>
       </div>
 
@@ -583,7 +655,17 @@
         <span class="stimulus-prompt" id="stimulusPrompt">Secuencia 1 a 6 · Distractores: letras y figuras</span>
       </div>
 
-      <div class="arena-board" id="arenaBoard"></div>
+      <div class="arena-wrapper">
+        <div class="arena-board" id="arenaBoard"></div>
+        <div class="pause-overlay hidden" id="pauseOverlay">
+          <h3>⏸ Ejercicio en Pausa</h3>
+          <p>El tiempo de la secuencia está detenido. Descansa la vista o ajusta la distancia de 40 cm y continúa cuando estés listo.</p>
+          <div class="pause-actions">
+            <button type="button" class="btn-primary" onclick="togglePause()">▶ Reanudar</button>
+            <button type="button" class="btn-secondary" style="margin-top:0;" onclick="resetToSetup()">Reiniciar / Configurar</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="card hidden" id="endScreen">
@@ -664,6 +746,8 @@
     let boardCells = [];
     let stepStartTime = 0;
     let seqStartTime = 0;
+    let pausedAtTime = 0;
+    let isPaused = false;
     let timerInterval = null;
     let stepReactionTimes = [];
     let selectedPerception = '';
@@ -715,7 +799,7 @@
     }
 
     function playTone(freq, duration = 0.11, type = 'triangle', gainPeak = 0.042) {
-      if (!musicEnabled) return;
+      if (!musicEnabled || isPaused) return;
       ensureAudioCtx();
       if (!audioCtx) return;
 
@@ -757,11 +841,11 @@
 
     function startArcadeBGM() {
       stopArcadeBGM();
-      if (!musicEnabled) return;
+      if (!musicEnabled || isPaused) return;
       ensureAudioCtx();
       noteStep = 0;
       bgmTimer = setInterval(() => {
-        if (!musicEnabled || document.getElementById('gameScreen').classList.contains('hidden')) return;
+        if (!musicEnabled || isPaused || document.getElementById('gameScreen').classList.contains('hidden')) return;
         const freq = arcadeNotes[noteStep % arcadeNotes.length];
         playTone(freq, 0.13, 'triangle', 0.026);
         noteStep++;
@@ -786,7 +870,7 @@
 
       if (musicEnabled) {
         ensureAudioCtx();
-        if (!document.getElementById('gameScreen').classList.contains('hidden')) {
+        if (!isPaused && !document.getElementById('gameScreen').classList.contains('hidden')) {
           startArcadeBGM();
         }
         playTone(587.33, 0.09, 'triangle', 0.04);
@@ -795,6 +879,45 @@
       }
     }
 
+    function setPausedState(pause) {
+      if (document.getElementById('gameScreen').classList.contains('hidden')) return;
+      const overlay = document.getElementById('pauseOverlay');
+      const board = document.getElementById('arenaBoard');
+      const pauseBtn = document.getElementById('pauseBtn');
+
+      if (pause && !isPaused) {
+        isPaused = true;
+        pausedAtTime = performance.now();
+        stopArcadeBGM();
+        overlay.classList.remove('hidden');
+        board.classList.add('blurred');
+        pauseBtn.textContent = '▶ Reanudar';
+        pauseBtn.classList.add('paused-state');
+      } else if (!pause && isPaused) {
+        const deltaPaused = performance.now() - pausedAtTime;
+        seqStartTime += deltaPaused;
+        stepStartTime += deltaPaused;
+        isPaused = false;
+        overlay.classList.add('hidden');
+        board.classList.remove('blurred');
+        pauseBtn.textContent = '⏸ Pausa';
+        pauseBtn.classList.remove('paused-state');
+        if (musicEnabled) startArcadeBGM();
+      }
+    }
+
+    function togglePause() {
+      setPausedState(!isPaused);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('gameScreen').classList.contains('hidden')) return;
+      if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+        e.preventDefault();
+        togglePause();
+      }
+    });
+
     function startGame() {
       level = 1;
       lives = 3;
@@ -802,6 +925,13 @@
       shiftCount = 0;
       stepReactionTimes = [];
       selectedPerception = '';
+      isPaused = false;
+      document.getElementById('pauseOverlay').classList.add('hidden');
+      document.getElementById('arenaBoard').classList.remove('blurred');
+      const pauseBtn = document.getElementById('pauseBtn');
+      pauseBtn.textContent = '⏸ Pausa';
+      pauseBtn.classList.remove('paused-state');
+
       document.querySelectorAll('.perc-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('obsInput').value = '';
       document.getElementById('saveStatus').textContent = '';
@@ -844,7 +974,6 @@
 
     function getSequenceTimeLimit(lvl, maxNum) {
       const base = getCustomTimedBase();
-      // Ajusta proporcionalmente al largo de secuencia y nivel, con piso cómodo
       const scaled = base * (maxNum / 6) - (lvl - 1) * 0.35;
       const floorSec = Math.max(8, Math.round(base * 0.5));
       return Math.max(floorSec, scaled);
@@ -859,7 +988,7 @@
       const hudTimer = document.getElementById('hudTimer');
 
       timerInterval = setInterval(() => {
-        if (roundLocked) return;
+        if (roundLocked || isPaused) return;
         const elapsed = (performance.now() - seqStartTime) / 1000;
 
         if (selectedMode === 'libre') {
@@ -905,7 +1034,6 @@
     }
 
     function getGridConfig(lvl) {
-      // Secuencia sube desde 6 hasta 15 números; cuadrícula sube de 4x4 (16) a 5x5 (25) y 6x6 (36)
       const seqLength = Math.min(15, 5 + lvl);
       let cols = 4;
       if (lvl >= 3 && lvl < 7) cols = 5;
@@ -971,7 +1099,6 @@
     }
 
     function relocateRemainingNumbers() {
-      // Reubica aleatoriamente los números que aún faltan por tocar (y refresca distractores) sin perder los ya completados
       const cfg = getGridConfig(level);
       const physicalMm = Math.max(3.2, 8.8 - (level - 1) * 0.28);
       const maxFontPx = cfg.cols >= 6 ? 20 : cfg.cols === 5 ? 24 : 28;
@@ -1019,7 +1146,7 @@
         btn.innerHTML = cell.html;
 
         btn.onclick = () => {
-          if (roundLocked) return;
+          if (roundLocked || isPaused) return;
           if (cell.kind === 'number' && cell.num === nextExpected) {
             handleNumberHit(btn, cell);
           } else {
@@ -1057,7 +1184,6 @@
       playStepSfx();
       updateHUD();
 
-      // A partir de nivel 2, si el jugador lleva buen ritmo (respuesta rápida <= 1.35s) y quedan al menos 2 números, reubica de sorpresa
       const remainingCount = seqMax - nextExpected + 1;
       const shouldShift = level >= 2 && remainingCount >= 2 && stepElapsed <= 1.35 && Math.random() < 0.48;
       if (shouldShift) {
@@ -1087,12 +1213,15 @@
         document.getElementById('stimulusPrompt').textContent =
           `⚠️ ${reason} · Nueva disposición · Te quedan ${lives} ${lives === 1 ? 'vida' : 'vidas'}`;
         setTimeout(() => {
-          buildSequenceRound(true);
+          if (!document.getElementById('gameScreen').classList.contains('hidden')) {
+            buildSequenceRound(true);
+          }
         }, 200);
       }
     }
 
     function endGame() {
+      isPaused = false;
       clearInterval(timerInterval);
       stopArcadeBGM();
       document.getElementById('gameScreen').classList.add('hidden');
@@ -1115,8 +1244,11 @@
     }
 
     function resetToSetup() {
+      isPaused = false;
       clearInterval(timerInterval);
       stopArcadeBGM();
+      document.getElementById('pauseOverlay').classList.add('hidden');
+      document.getElementById('arenaBoard').classList.remove('blurred');
       document.getElementById('endScreen').classList.add('hidden');
       document.getElementById('gameScreen').classList.add('hidden');
       document.getElementById('setupScreen').classList.remove('hidden');
