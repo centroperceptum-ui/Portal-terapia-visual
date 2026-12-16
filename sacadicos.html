@@ -103,35 +103,45 @@
       backdrop-filter: blur(10px);
     }
 
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .btn-back, .btn-utility {
+    .btn-back {
       background: rgba(148, 163, 184, 0.14);
       color: var(--text-main);
-      border: 1px solid rgba(148, 163, 184, 0.28);
+      border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 10px;
-      padding: 8px 13px;
-      font-size: 0.88rem;
-      font-weight: 700;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
       text-decoration: none;
       cursor: pointer;
     }
 
-    .btn-utility.active-music {
-      background: rgba(20, 184, 166, 0.22);
-      border-color: var(--accent);
-      color: #5eead4;
+    .btn-back:hover {
+      background: rgba(148, 163, 184, 0.25);
     }
 
     .btn-pause {
-      background: rgba(245, 158, 11, 0.18);
-      border-color: rgba(251, 191, 36, 0.5);
+      background: rgba(245, 158, 11, 0.16);
       color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-pause.paused-state {
+      background: rgba(20, 184, 166, 0.24);
+      border-color: #2dd4bf;
+      color: #5eead4;
+    }
+
+    .hud-controls {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
     }
 
     .title-group {
@@ -256,6 +266,35 @@
       color: #5eead4;
     }
 
+    .mic-status-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: rgba(9, 13, 31, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    .mic-badge {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+
+    .btn-mic {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     .btn-primary {
       width: 100%;
       background: var(--accent);
@@ -318,30 +357,44 @@
       transition: width 0.06s linear;
     }
 
-    .session-strip {
+    .voice-monitor {
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 8px;
       background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(45, 212, 191, 0.24);
+      border: 1px solid rgba(56, 189, 248, 0.3);
       border-radius: 12px;
       padding: 9px 14px;
       margin-bottom: 10px;
       font-size: 0.88rem;
     }
 
+    .arena-shell {
+      position: relative;
+      width: 100%;
+      min-height: 470px;
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
     .saccade-arena {
       position: relative;
       width: 100%;
+      height: 100%;
       min-height: 470px;
       background: rgba(7, 12, 28, 0.94);
       border: 2px solid rgba(45, 212, 191, 0.28);
       border-radius: 18px;
       padding: 14px 10px;
       overflow: hidden;
-      transition: border-color 0.14s, background 0.14s;
+      transition: border-color 0.14s, background 0.14s, filter 0.2s;
+    }
+
+    .saccade-arena.blurred {
+      filter: blur(6px);
+      pointer-events: none;
     }
 
     .saccade-arena.error-flash {
@@ -349,32 +402,67 @@
       background: rgba(127, 29, 29, 0.45) !important;
     }
 
-    .pause-modal {
+    .pause-overlay {
       position: absolute;
       inset: 0;
-      background: rgba(7, 11, 25, 0.88);
-      backdrop-filter: blur(5px);
-      display: flex;
+      background: rgba(7, 12, 28, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 14px;
-      z-index: 25;
+      gap: 12px;
       padding: 20px;
       text-align: center;
+      z-index: 20;
     }
 
-    .pause-modal h3 {
+    .pause-overlay.active {
+      display: flex;
+    }
+
+    .pause-overlay h3 {
       margin: 0;
-      font-size: 1.5rem;
+      font-size: 1.35rem;
       color: #fde68a;
     }
 
-    .pause-modal p {
+    .pause-overlay p {
       margin: 0;
-      color: var(--text-muted);
-      max-width: 360px;
-      font-size: 0.94rem;
+      font-size: 0.92rem;
+      color: #cbd5e1;
+      max-width: 340px;
+      line-height: 1.45;
+    }
+
+    .pause-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .pause-resume-btn {
+      background: var(--accent);
+      color: #042f2e;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .pause-setup-btn {
+      background: rgba(30, 41, 59, 0.92);
+      color: var(--text-main);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .hart-edge-grid {
@@ -533,7 +621,7 @@
 </head>
 <body>
   <div class="stars-layer" id="starsLayer"></div>
-  <div class="red-overlay-banner" id="redAlertBanner">⚠️ ERROR DE SALTO O RITMO — REINICIANDO CON OTRO TIPO</div>
+  <div class="red-overlay-banner" id="redAlertBanner">⚠️ ERROR DE LECTURA O RITMO — REINICIANDO CON OTRO TIPO</div>
 
   <div class="app-container">
     <header class="top-bar">
@@ -542,16 +630,13 @@
         <h1>Movimientos Sacádicos</h1>
         <p>Ejercicio 7 · Cartilla de Hart de Bordes y Saltos Multidireccionales</p>
       </div>
-      <div class="top-actions">
-        <button type="button" class="btn-utility active-music" id="musicToggleBtn" onclick="toggleMusic()">🎵 Música: ON</button>
-        <div class="patient-pill" id="patientDisplay">Paciente: Invitado</div>
-      </div>
+      <div class="patient-pill" id="patientDisplay">Paciente: Invitado</div>
     </header>
 
     <section class="card" id="setupScreen">
-      <h2 class="setup-title">Saltos sacádicos al ritmo</h2>
+      <h2 class="setup-title">Lectura en voz alta y saltos sacádicos al ritmo</h2>
       <p class="setup-desc">
-        Sigue y toca cada estímulo iluminado en dorado dentro del tiempo del ritmo (puedes leerlo en voz alta como apoyo visual). Si te equivocas o se acaba el ritmo, salta un <strong>aviso rojo</strong> y la ronda reinicia con <strong>otro tipo de estímulo</strong>.
+        Lee en voz alta cada estímulo iluminado siguiendo el ritmo (o tócalo como respaldo). Si te equivocas o pierdes el ritmo, salta un <strong>aviso rojo</strong> y la ronda reinicia con <strong>otro tipo de estímulo</strong>.
       </p>
 
       <div class="mode-grid">
@@ -581,10 +666,15 @@
             ⏱️ Ritmo base por salto (segundos máximos por estímulo):
           </label>
           <div style="display:flex; align-items:center; gap:8px;">
-            <input type="number" id="paceSecInput" min="1.0" max="8" step="0.2" value="3.0"
+            <input type="number" id="paceSecInput" min="1.2" max="6" step="0.2" value="3.2"
               style="width:74px; padding:7px 8px; border-radius:10px; border:1px solid rgba(45,212,191,0.45); background:#090d1f; color:#fff; font-weight:800; text-align:center;" />
             <span style="font-size:0.84rem; color:#94a3b8;">seg / salto</span>
           </div>
+        </div>
+
+        <div class="mic-status-box">
+          <span class="mic-badge" id="micStatusText">🎙️ Micrófono: Listo para solicitar permiso</span>
+          <button type="button" class="btn-mic" onclick="requestMicPermission()">Solicitar permiso de micrófono</button>
         </div>
       </div>
 
@@ -592,6 +682,10 @@
     </section>
 
     <section class="card hidden" id="gameScreen">
+      <div class="hud-controls">
+        <button type="button" class="btn-pause" id="pauseBtn" onclick="togglePause()">⏸ Pausa</button>
+      </div>
+
       <div class="hud-bar">
         <div class="hud-box">
           <span class="hud-label">Nivel</span>
@@ -603,7 +697,7 @@
         </div>
         <div class="hud-box">
           <span class="hud-label">Ritmo Salto</span>
-          <span class="hud-value" id="hudPace">3.0 s</span>
+          <span class="hud-value" id="hudPace">3.2 s</span>
         </div>
         <div class="hud-box">
           <span class="hud-label">Aciertos</span>
@@ -615,24 +709,24 @@
         <div class="pace-fill" id="paceFill"></div>
       </div>
 
-      <div class="session-strip">
-        <span>Tipo actual: <strong id="currentCategoryBadge" style="color:#5eead4;">Mixto</strong></span>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="btn-utility btn-pause" id="pauseBtn" onclick="togglePause()">⏸ Pausa</button>
+      <div class="voice-monitor">
+        <span>🎙️ <strong id="liveMicState" style="color:#38bdf8;">Escuchando voz...</strong> · Escuchado: <em id="heardTranscript" style="color:#fde68a;">—</em></span>
+        <span style="color:#94a3b8; font-size:0.8rem;">Tipo actual: <strong id="currentCategoryBadge" style="color:#5eead4;">Mixto</strong></span>
+      </div>
+
+      <div class="arena-shell">
+        <div class="saccade-arena" id="saccadeArena"></div>
+        <div class="pause-overlay" id="pauseOverlay">
+          <h3>⏸ Ejercicio en Pausa</h3>
+          <p>El ritmo del salto y el reconocimiento de voz están detenidos. Mantén la distancia de 40 cm y reanuda cuando estés listo.</p>
+          <div class="pause-actions">
+            <button type="button" class="pause-resume-btn" onclick="togglePause()">▶ Reanudar</button>
+            <button type="button" class="pause-setup-btn" onclick="resetToSetup()">Cambiar ajustes</button>
+          </div>
         </div>
       </div>
 
-      <div class="saccade-arena" id="saccadeArena">
-        <div class="pause-modal hidden" id="pauseModal">
-          <h3>⏸ Juego en Pausa</h3>
-          <p>Descansa la mirada o ajusta la distancia de 40 cm. El tiempo del salto está detenido.</p>
-          <button type="button" class="btn-primary" style="max-width:240px;" onclick="togglePause()">▶ Reanudar</button>
-          <button type="button" class="btn-secondary" style="max-width:240px;" onclick="resetToSetup()">Cambiar Configuración</button>
-        </div>
-        <div id="arenaContent"></div>
-      </div>
-
-      <div class="feedback-strip" id="feedbackStrip">Toca el estímulo iluminado en dorado antes de que se agote el ritmo</div>
+      <div class="feedback-strip" id="feedbackStrip">Di en voz alta (o toca) el estímulo iluminado en dorado</div>
     </section>
 
     <section class="card hidden" id="endScreen">
@@ -718,73 +812,58 @@
     let gameActive = false;
     let isPaused = false;
     let jumpStartedAt = 0;
-    let pausedElapsedMs = 0;
-    let currentJumpLimitMs = 3000;
+    let jumpPausedAccumMs = 0;
+    let pauseStartedAt = 0;
+    let currentJumpLimitMs = 3200;
     let paceTimerId = null;
     let errorLockUntil = 0;
+    let lastProcessedUtteranceKey = '';
 
-    const LETTERS = ['A', 'E', 'I', 'O', 'U', 'M', 'P', 'S', 'T', 'L', 'R', 'K'];
-    const SHAPES = ['⭐', '⚪', '🔺', '🟦', '❤️'];
+    const NUMBER_WORDS = {
+      1: ['1', 'uno', 'un'],
+      2: ['2', 'dos'],
+      3: ['3', 'tres'],
+      4: ['4', 'cuatro'],
+      5: ['5', 'cinco'],
+      6: ['6', 'seis'],
+      7: ['7', 'siete'],
+      8: ['8', 'ocho'],
+      9: ['9', 'nueve'],
+      10: ['10', 'diez'],
+      11: ['11', 'once'],
+      12: ['12', 'doce'],
+      13: ['13', 'trece'],
+      14: ['14', 'catorce'],
+      15: ['15', 'quince'],
+      16: ['16', 'dieciseis', 'dieciséis'],
+      17: ['17', 'diecisiete'],
+      18: ['18', 'dieciocho'],
+      19: ['19', 'diecinueve'],
+      20: ['20', 'veinte']
+    };
 
-    // Audio + Música ambiental suave con Web Audio API
-    let audioCtx = null;
-    let musicEnabled = true;
-    let musicTimerId = null;
-    let musicStep = 0;
-    const MELODY_NOTES = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 392.00];
+    const LETTER_ITEMS = [
+      { display: 'A', aliases: ['a', 'ha'] },
+      { display: 'E', aliases: ['e', 'eh'] },
+      { display: 'I', aliases: ['i', 'y'] },
+      { display: 'O', aliases: ['o', 'oh'] },
+      { display: 'U', aliases: ['u'] },
+      { display: 'M', aliases: ['m', 'eme'] },
+      { display: 'P', aliases: ['p', 'pe'] },
+      { display: 'S', aliases: ['s', 'ese'] },
+      { display: 'T', aliases: ['t', 'te'] },
+      { display: 'L', aliases: ['l', 'ele'] },
+      { display: 'R', aliases: ['r', 'erre'] },
+      { display: 'K', aliases: ['k', 'ka', 'ca'] }
+    ];
 
-    function ensureAudio() {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
-    }
-
-    function beep(freq, dur = 0.08, type = 'triangle', vol = 0.035) {
-      try {
-        ensureAudio();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + dur + 0.01);
-      } catch (e) {}
-    }
-
-    function startMusicLoop() {
-      stopMusicLoop();
-      if (!musicEnabled || !gameActive || isPaused) return;
-      musicTimerId = setInterval(() => {
-        if (!musicEnabled || !gameActive || isPaused) return;
-        const freq = MELODY_NOTES[musicStep % MELODY_NOTES.length];
-        musicStep++;
-        beep(freq, 0.16, 'sine', 0.014);
-      }, 420);
-    }
-
-    function stopMusicLoop() {
-      clearInterval(musicTimerId);
-      musicTimerId = null;
-    }
-
-    function toggleMusic() {
-      musicEnabled = !musicEnabled;
-      const btn = document.getElementById('musicToggleBtn');
-      btn.textContent = musicEnabled ? '🎵 Música: ON' : '🔇 Música: OFF';
-      btn.classList.toggle('active-music', musicEnabled);
-      if (musicEnabled && gameActive && !isPaused) {
-        startMusicLoop();
-      } else {
-        stopMusicLoop();
-      }
-    }
+    const SHAPE_ITEMS = [
+      { display: '⭐', label: 'Estrella', aliases: ['estrella'] },
+      { display: '⚪', label: 'Círculo', aliases: ['circulo', 'círculo', 'redondo', 'pelota'] },
+      { display: '🔺', label: 'Triángulo', aliases: ['triangulo', 'triángulo'] },
+      { display: '🟦', label: 'Cuadrado', aliases: ['cuadrado', 'cuadro'] },
+      { display: '❤️', label: 'Corazón', aliases: ['corazon', 'corazón'] }
+    ];
 
     function selectSpatialMode(mode) {
       spatialMode = mode;
@@ -799,6 +878,199 @@
       btn.classList.add('active');
     }
 
+    let audioCtx = null;
+    function beep(freq, dur = 0.08, type = 'triangle') {
+      if (isPaused) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur + 0.01);
+      } catch (e) {}
+    }
+
+    let recognition = null;
+    let micPermissionGranted = false;
+
+    async function requestMicPermission() {
+      const statusEl = document.getElementById('micStatusText');
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach(t => t.stop());
+          micPermissionGranted = true;
+          statusEl.textContent = '✅ Permiso de micrófono concedido';
+          statusEl.style.color = '#10b981';
+        } else {
+          statusEl.textContent = '⚠️ Navegador sin acceso directo a micrófono (usa modo táctil)';
+        }
+      } catch (err) {
+        micPermissionGranted = false;
+        statusEl.textContent = '⚠️ Permiso denegado o sin micrófono (puedes tocar los estímulos)';
+        statusEl.style.color = '#f59e0b';
+      }
+    }
+
+    function initSpeechRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const liveState = document.getElementById('liveMicState');
+      if (!SpeechRec) {
+        liveState.textContent = 'Voz no soportada aquí (usa toque)';
+        liveState.style.color = '#f59e0b';
+        return;
+      }
+
+      stopSpeechRecognition();
+      recognition = new SpeechRec();
+      recognition.lang = 'es-CL';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 3;
+
+      recognition.onstart = () => {
+        if (!gameActive) return;
+        liveState.textContent = isPaused ? 'En pausa' : 'Micrófono activo · Habla al ritmo';
+        liveState.style.color = isPaused ? '#fde68a' : '#10b981';
+      };
+
+      recognition.onresult = (event) => {
+        if (!gameActive || isPaused) return;
+        const resultIndex = event.results.length - 1;
+        const last = event.results[resultIndex];
+        const transcripts = [];
+        for (let i = 0; i < last.length; i++) {
+          transcripts.push(last[i].transcript.trim().toLowerCase());
+        }
+        const primary = transcripts[0] || '';
+        document.getElementById('heardTranscript').textContent = primary || '—';
+
+        const utteranceKey = `${resultIndex}:${normalizeText(primary)}`;
+        if (last.isFinal && utteranceKey === lastProcessedUtteranceKey) return;
+
+        evaluateSpokenInput(transcripts, last.isFinal, utteranceKey);
+      };
+
+      recognition.onerror = (e) => {
+        if (e.error === 'not-allowed') {
+          liveState.textContent = 'Micrófono bloqueado (usa toque)';
+          liveState.style.color = '#f43f5e';
+        }
+      };
+
+      recognition.onend = () => {
+        if (gameActive && !isPaused && recognition) {
+          try { recognition.start(); } catch (e) {}
+        }
+      };
+
+      try { recognition.start(); } catch (e) {}
+    }
+
+    function stopSpeechRecognition() {
+      if (recognition) {
+        try { recognition.onend = null; recognition.stop(); } catch (e) {}
+        recognition = null;
+      }
+    }
+
+    function normalizeText(str) {
+      return str
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .trim();
+    }
+
+    function evaluateSpokenInput(transcripts, isFinal, utteranceKey) {
+      if (!gameActive || isPaused || currentIndex >= sequenceItems.length) return;
+      const target = sequenceItems[currentIndex];
+      const tokens = transcripts
+        .map(t => normalizeText(t).split(/\s+/))
+        .flat()
+        .filter(Boolean);
+
+      if (!tokens.length) return;
+      const lastToken = tokens[tokens.length - 1];
+
+      const matched = tokens.some(tok => target.aliases.includes(tok));
+      if (matched) {
+        if (isFinal) lastProcessedUtteranceKey = utteranceKey;
+        document.getElementById('heardTranscript').textContent = '✓ ' + (transcripts[0] || target.spokenLabel);
+        advanceSaccadeStep();
+        return;
+      }
+
+      if (isFinal && lastToken.length >= 1) {
+        lastProcessedUtteranceKey = utteranceKey;
+        triggerRedErrorAndRestart(`Dijiste "${transcripts[0]}", tocaba "${target.spokenLabel}"`);
+      }
+    }
+
+    function setPausedState(pause) {
+      if (!gameActive) return;
+      const pauseOverlay = document.getElementById('pauseOverlay');
+      const arena = document.getElementById('saccadeArena');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const liveState = document.getElementById('liveMicState');
+
+      if (pause && !isPaused) {
+        isPaused = true;
+        pauseStartedAt = performance.now();
+        clearInterval(paceTimerId);
+        pauseOverlay.classList.add('active');
+        arena.classList.add('blurred');
+        pauseBtn.textContent = '▶ Reanudar';
+        pauseBtn.classList.add('paused-state');
+        liveState.textContent = 'En pausa';
+        liveState.style.color = '#fde68a';
+        stopSpeechRecognition();
+      } else if (!pause && isPaused) {
+        const now = performance.now();
+        jumpPausedAccumMs += Math.max(0, now - pauseStartedAt);
+        isPaused = false;
+        pauseOverlay.classList.remove('active');
+        arena.classList.remove('blurred');
+        pauseBtn.textContent = '⏸ Pausa';
+        pauseBtn.classList.remove('paused-state');
+        initSpeechRecognition();
+        startPaceCountdown();
+      }
+    }
+
+    function clearPauseState() {
+      isPaused = false;
+      pauseStartedAt = 0;
+      jumpPausedAccumMs = 0;
+      lastProcessedUtteranceKey = '';
+      document.getElementById('pauseOverlay')?.classList.remove('active');
+      document.getElementById('saccadeArena')?.classList.remove('blurred');
+      const pauseBtn = document.getElementById('pauseBtn');
+      if (pauseBtn) {
+        pauseBtn.textContent = '⏸ Pausa';
+        pauseBtn.classList.remove('paused-state');
+      }
+    }
+
+    function togglePause() {
+      setPausedState(!isPaused);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && gameActive) {
+        e.preventDefault();
+        togglePause();
+      }
+    });
+
     function buildRandomStimulus(cat) {
       const chosenCat = cat === 'mixto'
         ? ['numeros', 'letras', 'figuras'][Math.floor(Math.random() * 3)]
@@ -806,12 +1078,26 @@
 
       if (chosenCat === 'numeros') {
         const n = Math.floor(Math.random() * 20) + 1;
-        return { display: String(n) };
+        return {
+          display: String(n),
+          spokenLabel: String(n),
+          aliases: NUMBER_WORDS[n].map(normalizeText)
+        };
       }
       if (chosenCat === 'letras') {
-        return { display: LETTERS[Math.floor(Math.random() * LETTERS.length)] };
+        const item = LETTER_ITEMS[Math.floor(Math.random() * LETTER_ITEMS.length)];
+        return {
+          display: item.display,
+          spokenLabel: item.display,
+          aliases: item.aliases.map(normalizeText)
+        };
       }
-      return { display: SHAPES[Math.floor(Math.random() * SHAPES.length)] };
+      const shp = SHAPE_ITEMS[Math.floor(Math.random() * SHAPE_ITEMS.length)];
+      return {
+        display: shp.display,
+        spokenLabel: shp.label,
+        aliases: shp.aliases.map(normalizeText)
+      };
     }
 
     function rotateCategoryAfterError(currentCat) {
@@ -831,21 +1117,20 @@
     }
 
     function buildRound() {
-      if (!gameActive) return;
+      if (!gameActive || isPaused) return;
       clearInterval(paceTimerId);
       sequenceItems = [];
       currentIndex = 0;
-      pausedElapsedMs = 0;
+      lastProcessedUtteranceKey = '';
 
       const arena = document.getElementById('saccadeArena');
-      const arenaContent = document.getElementById('arenaContent');
-      arenaContent.innerHTML = '';
+      arena.innerHTML = '';
       arena.classList.remove('error-flash');
 
       document.getElementById('currentCategoryBadge').textContent = getCategoryTitle(activeCategory);
 
-      const basePaceSec = Math.max(1.0, Math.min(8, parseFloat(document.getElementById('paceSecInput').value) || 3.0));
-      const adjustedPaceSec = Math.max(0.9, basePaceSec - (level - 1) * 0.12);
+      const basePaceSec = Math.max(1.2, Math.min(6, parseFloat(document.getElementById('paceSecInput').value) || 3.2));
+      const adjustedPaceSec = Math.max(1.0, basePaceSec - (level - 1) * 0.14);
       currentJumpLimitMs = adjustedPaceSec * 1000;
       document.getElementById('hudPace').textContent = adjustedPaceSec.toFixed(1) + ' s';
 
@@ -866,7 +1151,7 @@
             btn.className = 'stim-node';
             btn.textContent = stim.display;
             const myIdx = idxCounter++;
-            btn.onclick = () => handleTap(myIdx);
+            btn.onclick = () => handleManualTap(myIdx);
             rowEl.appendChild(btn);
 
             sequenceItems.push({ ...stim, el: btn });
@@ -874,7 +1159,7 @@
 
           grid.appendChild(rowEl);
         }
-        arenaContent.appendChild(grid);
+        arena.appendChild(grid);
       } else {
         const total = Math.min(14, 7 + level);
         const w = arena.clientWidth || 720;
@@ -903,8 +1188,8 @@
           btn.style.left = x + 'px';
           btn.style.top = y + 'px';
           btn.textContent = stim.display;
-          btn.onclick = () => handleTap(i);
-          arenaContent.appendChild(btn);
+          btn.onclick = () => handleManualTap(i);
+          arena.appendChild(btn);
 
           sequenceItems.push({ ...stim, el: btn });
         }
@@ -914,17 +1199,18 @@
     }
 
     function highlightCurrentNode() {
-      if (!gameActive || currentIndex >= sequenceItems.length) return;
+      if (!gameActive || isPaused || currentIndex >= sequenceItems.length) return;
       sequenceItems.forEach((item, idx) => {
         item.el.classList.toggle('active-target', idx === currentIndex);
         if (idx < currentIndex) item.el.classList.add('done-ok');
       });
 
+      const current = sequenceItems[currentIndex];
       document.getElementById('feedbackStrip').textContent =
-        `Paso ${currentIndex + 1}/${sequenceItems.length} · Toca "${sequenceItems[currentIndex].display}" al ritmo`;
+        `Paso ${currentIndex + 1}/${sequenceItems.length} · Di "${current.spokenLabel}" al ritmo`;
 
-      pausedElapsedMs = 0;
       jumpStartedAt = performance.now();
+      jumpPausedAccumMs = 0;
       startPaceCountdown();
     }
 
@@ -933,7 +1219,7 @@
       const fill = document.getElementById('paceFill');
       paceTimerId = setInterval(() => {
         if (!gameActive || isPaused) return;
-        const elapsed = pausedElapsedMs + (performance.now() - jumpStartedAt);
+        const elapsed = Math.max(0, performance.now() - jumpStartedAt - jumpPausedAccumMs);
         const pct = Math.max(0, 100 - (elapsed / currentJumpLimitMs) * 100);
         fill.style.width = pct + '%';
 
@@ -944,29 +1230,7 @@
       }, 45);
     }
 
-    function togglePause() {
-      if (!gameActive) return;
-      const pauseModal = document.getElementById('pauseModal');
-      const pauseBtn = document.getElementById('pauseBtn');
-
-      if (!isPaused) {
-        isPaused = true;
-        pausedElapsedMs += performance.now() - jumpStartedAt;
-        clearInterval(paceTimerId);
-        stopMusicLoop();
-        pauseModal.classList.remove('hidden');
-        pauseBtn.textContent = '▶ Reanudar';
-      } else {
-        isPaused = false;
-        jumpStartedAt = performance.now();
-        pauseModal.classList.add('hidden');
-        pauseBtn.textContent = '⏸ Pausa';
-        startPaceCountdown();
-        if (musicEnabled) startMusicLoop();
-      }
-    }
-
-    function handleTap(idx) {
+    function handleManualTap(idx) {
       if (!gameActive || isPaused) return;
       if (idx === currentIndex) {
         advanceSaccadeStep();
@@ -976,12 +1240,12 @@
     }
 
     function advanceSaccadeStep() {
-      if (!gameActive) return;
+      if (!gameActive || isPaused) return;
       clearInterval(paceTimerId);
-      const totalElapsedSec = (pausedElapsedMs + (performance.now() - jumpStartedAt)) / 1000;
-      jumpTimes.push(totalElapsedSec);
+      const dtSec = Math.max(0, (performance.now() - jumpStartedAt - jumpPausedAccumMs) / 1000);
+      jumpTimes.push(dtSec);
       hitsCount++;
-      beep(740, 0.06, 'triangle', 0.035);
+      beep(740, 0.06, 'triangle');
 
       sequenceItems[currentIndex].el.classList.remove('active-target');
       sequenceItems[currentIndex].el.classList.add('done-ok');
@@ -1004,14 +1268,14 @@
       if (!gameActive || isPaused) return;
       const now = performance.now();
       if (now < errorLockUntil) return;
-      errorLockUntil = now + 950;
+      errorLockUntil = now + 900;
 
       clearInterval(paceTimerId);
       errorCount++;
       lives = Math.max(0, lives - 1);
       updateHUD();
 
-      beep(190, 0.2, 'sawtooth', 0.045);
+      beep(190, 0.2, 'sawtooth');
       document.body.classList.add('screen-red-alert');
       document.getElementById('saccadeArena').classList.add('error-flash');
 
@@ -1032,7 +1296,7 @@
       setTimeout(() => {
         document.body.classList.remove('screen-red-alert');
         banner.style.display = 'none';
-        if (gameActive) buildRound();
+        if (gameActive && !isPaused) buildRound();
       }, 950);
     }
 
@@ -1044,6 +1308,8 @@
     }
 
     function startGame() {
+      clearPauseState();
+      errorLockUntil = 0;
       level = 1;
       lives = 3;
       hitsCount = 0;
@@ -1051,26 +1317,22 @@
       jumpTimes = [];
       selectedPerception = '';
       activeCategory = preferredStimType;
-      errorLockUntil = 0;
-      isPaused = false;
       gameActive = true;
 
-      document.getElementById('pauseModal').classList.add('hidden');
-      document.getElementById('pauseBtn').textContent = '⏸ Pausa';
       document.getElementById('setupScreen').classList.add('hidden');
       document.getElementById('endScreen').classList.add('hidden');
       document.getElementById('gameScreen').classList.remove('hidden');
 
       updateHUD();
+      initSpeechRecognition();
       buildRound();
-      if (musicEnabled) startMusicLoop();
     }
 
     function endGame(reasonText) {
       gameActive = false;
-      isPaused = false;
+      clearPauseState();
       clearInterval(paceTimerId);
-      stopMusicLoop();
+      stopSpeechRecognition();
 
       document.getElementById('gameScreen').classList.add('hidden');
       document.getElementById('endScreen').classList.remove('hidden');
@@ -1094,10 +1356,9 @@
 
     function resetToSetup() {
       gameActive = false;
-      isPaused = false;
+      clearPauseState();
       clearInterval(paceTimerId);
-      stopMusicLoop();
-      document.getElementById('pauseModal').classList.add('hidden');
+      stopSpeechRecognition();
       document.getElementById('endScreen').classList.add('hidden');
       document.getElementById('gameScreen').classList.add('hidden');
       document.getElementById('setupScreen').classList.remove('hidden');
