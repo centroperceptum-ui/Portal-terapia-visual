@@ -44,18 +44,28 @@
     .left-controls {
       display: flex; align-items: center; gap: 6px;
     }
-    .btn-back, .btn-music {
+    .btn-back, .btn-music, .btn-pause {
       background: rgba(30, 41, 59, 0.95);
       border: 1px solid rgba(148, 163, 184, 0.35);
       border-radius: 10px;
       padding: 9px 11px; font-weight: 700; font-size: 0.86rem; color: #f1f5f9;
       cursor: pointer; white-space: nowrap;
     }
-    .btn-back:active, .btn-music:active { transform: scale(0.96); }
+    .btn-back:active, .btn-music:active, .btn-pause:active { transform: scale(0.96); }
     .btn-music.active {
       background: rgba(15, 118, 110, 0.85);
       border-color: #2dd4bf;
       color: #ffffff;
+    }
+    .btn-pause {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(251, 191, 36, 0.5);
+      color: #fde68a;
+    }
+    .btn-pause.paused-state {
+      background: rgba(20, 184, 166, 0.25);
+      border-color: #2dd4bf;
+      color: #5eead4;
     }
 
     .target-banner {
@@ -63,7 +73,7 @@
       background: linear-gradient(135deg, #0f766e, #0d9488);
       color: white; padding: 7px 16px;
       border-radius: 50px; box-shadow: 0 4px 16px rgba(20, 184, 166, 0.35);
-      max-width: 58%; border: 1px solid rgba(255,255,255,0.22);
+      max-width: 54%; border: 1px solid rgba(255,255,255,0.22);
     }
     .target-banner .loupe { font-size: 1.35rem; flex-shrink: 0; }
     .target-info { display: flex; flex-direction: column; line-height: 1.15; }
@@ -85,10 +95,47 @@
       border: 1px solid rgba(148, 163, 184, 0.3); color: #f8fafc; white-space: nowrap;
     }
 
-    #board {
+    .board-wrapper {
       position: relative; width: 100%; height: calc(100% - 78px);
       overflow: hidden; z-index: 2;
     }
+    #board {
+      position: relative; width: 100%; height: 100%;
+      overflow: hidden; transition: filter 0.2s ease;
+    }
+    #board.blurred {
+      filter: blur(6px);
+      pointer-events: none;
+    }
+    .pause-overlay {
+      position: absolute; inset: 0;
+      background: rgba(4, 6, 17, 0.82);
+      backdrop-filter: blur(4px);
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 14px; padding: 20px; text-align: center; z-index: 25;
+    }
+    .pause-overlay.active { display: flex; }
+    .pause-overlay h3 {
+      margin: 0; font-size: 1.5rem; color: #fde68a;
+    }
+    .pause-overlay p {
+      margin: 0; color: #cbd5e1; font-size: 0.95rem; max-width: 360px; line-height: 1.45;
+    }
+    .pause-actions {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+      width: 100%; max-width: 340px;
+    }
+    .pause-btn-resume {
+      flex: 1; padding: 12px 16px; border-radius: 12px; border: none;
+      background: #14b8a6; color: #042f2e; font-weight: 800; font-size: 0.98rem; cursor: pointer;
+    }
+    .pause-btn-menu {
+      flex: 1; padding: 12px 16px; border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.95); color: #f8fafc; font-weight: 700; font-size: 0.95rem; cursor: pointer;
+    }
+
     .item-circle {
       position: absolute; border-radius: 50%;
       background: rgba(248, 250, 252, 0.96);
@@ -186,6 +233,7 @@
   <div class="top-bar">
     <div class="left-controls">
       <button type="button" class="btn-back" onclick="openIntro()">← Menú</button>
+      <button type="button" class="btn-pause" id="pauseBtn" onclick="togglePause()">⏸ Pausa</button>
       <button type="button" class="btn-music" id="musicBtn" onclick="toggleMusic()">🎵 Música</button>
     </div>
 
@@ -204,7 +252,17 @@
     </div>
   </div>
 
-  <div id="board"></div>
+  <div class="board-wrapper">
+    <div id="board"></div>
+    <div class="pause-overlay" id="pauseOverlay">
+      <h3>⏸ Ejercicio en Pausa</h3>
+      <p>El tiempo de reacción de la ronda está detenido. Mantén la distancia de 40 cm y reanuda cuando quieras.</p>
+      <div class="pause-actions">
+        <button type="button" class="pause-btn-resume" onclick="togglePause()">▶ Reanudar</button>
+        <button type="button" class="pause-btn-menu" onclick="openIntro()">Menú</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal de Introducción Metodológica -->
   <div class="overlay active" id="introOverlay">
@@ -272,8 +330,11 @@
     let singleTarget = '';
     let remainingTargetsCount = 0;
     let roundStartTime = 0;
+    let pausedAccumulatedMs = 0;
+    let pauseStartedAt = 0;
     let reactionTimes = [];
     let isLocked = true;
+    let isPaused = false;
     let selectedFeeling = '';
     let resultSavedForRound = false;
 
@@ -287,6 +348,8 @@
     const levelDisplay = document.getElementById('levelDisplay');
     const introOverlay = document.getElementById('introOverlay');
     const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const pauseOverlay = document.getElementById('pauseOverlay');
+    const pauseBtn = document.getElementById('pauseBtn');
     const musicBtn = document.getElementById('musicBtn');
 
     for (let i = 0; i < 55; i++) {
@@ -314,7 +377,7 @@
     ];
 
     function playArcadeStep() {
-      if (!musicEnabled || audioCtx.state === 'suspended') return;
+      if (!musicEnabled || isPaused || audioCtx.state === 'suspended') return;
       const freq = arcadeNotes[stepIndex % arcadeNotes.length];
       stepIndex++;
 
@@ -340,7 +403,8 @@
         musicBtn.classList.add('active');
         musicBtn.textContent = '🎵 ON';
         stepIndex = 0;
-        playArcadeStep();
+        if (!isPaused) playArcadeStep();
+        clearInterval(musicInterval);
         musicInterval = setInterval(playArcadeStep, 220);
       } else {
         musicBtn.classList.remove('active');
@@ -351,6 +415,7 @@
     }
 
     function playSound(type) {
+      if (isPaused) return;
       if (audioCtx.state === 'suspended') audioCtx.resume();
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -376,6 +441,52 @@
         osc.stop(now + 0.3);
       }
     }
+
+    function canPauseGame() {
+      return !isLocked && lives > 0 && !introOverlay.classList.contains('active') && !gameOverOverlay.classList.contains('active');
+    }
+
+    function setPausedState(pause) {
+      if (pause && !isPaused) {
+        if (!canPauseGame()) return;
+        isPaused = true;
+        pauseStartedAt = performance.now();
+        pauseOverlay.classList.add('active');
+        board.classList.add('blurred');
+        pauseBtn.textContent = '▶ Reanudar';
+        pauseBtn.classList.add('paused-state');
+      } else if (!pause && isPaused) {
+        isPaused = false;
+        pausedAccumulatedMs += (performance.now() - pauseStartedAt);
+        pauseOverlay.classList.remove('active');
+        board.classList.remove('blurred');
+        pauseBtn.textContent = '⏸ Pausa';
+        pauseBtn.classList.remove('paused-state');
+      }
+    }
+
+    function clearPauseState() {
+      isPaused = false;
+      pausedAccumulatedMs = 0;
+      pauseStartedAt = 0;
+      pauseOverlay.classList.remove('active');
+      board.classList.remove('blurred');
+      pauseBtn.textContent = '⏸ Pausa';
+      pauseBtn.classList.remove('paused-state');
+    }
+
+    function togglePause() {
+      setPausedState(!isPaused);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+        if (isPaused || canPauseGame()) {
+          e.preventDefault();
+          togglePause();
+        }
+      }
+    });
 
     function getCircleSizePx() {
       const pxPerMm = parseFloat(localStorage.getItem('tv_px_per_mm'));
@@ -487,17 +598,19 @@
       });
 
       roundStartTime = performance.now();
+      pausedAccumulatedMs = 0;
+      pauseStartedAt = 0;
     }
 
     function handleSelection(symbol, element) {
-      if (isLocked || lives <= 0) return;
+      if (isLocked || isPaused || lives <= 0) return;
 
       const isMatch = isMultiMode
         ? symbol.includes(targetDigit)
         : symbol === singleTarget;
 
       if (isMatch) {
-        const elapsed = (performance.now() - roundStartTime) / 1000;
+        const elapsed = Math.max(0, (performance.now() - roundStartTime - pausedAccumulatedMs) / 1000);
         reactionTimes.push(elapsed);
 
         playSound('success');
@@ -513,6 +626,8 @@
           if (remainingTargetsCount > 0) {
             updateTargetBanner();
             roundStartTime = performance.now();
+            pausedAccumulatedMs = 0;
+            pauseStartedAt = 0;
             return;
           }
         }
@@ -601,6 +716,7 @@
     }
 
     function openIntro() {
+      clearPauseState();
       isLocked = true;
       board.innerHTML = '';
       gameOverOverlay.classList.remove('active');
@@ -608,6 +724,7 @@
     }
 
     function endGame() {
+      clearPauseState();
       isLocked = true;
       selectedFeeling = '';
       resultSavedForRound = false;
@@ -625,6 +742,7 @@
     }
 
     function startGame() {
+      clearPauseState();
       if (audioCtx.state === 'suspended') audioCtx.resume();
       lives = 3;
       score = 0;
@@ -639,7 +757,7 @@
     }
 
     window.addEventListener('resize', () => {
-      if (!isLocked && lives > 0 && !introOverlay.classList.contains('active') && !gameOverOverlay.classList.contains('active')) {
+      if (!isLocked && !isPaused && lives > 0 && !introOverlay.classList.contains('active') && !gameOverOverlay.classList.contains('active')) {
         renderBoard();
       }
     });
