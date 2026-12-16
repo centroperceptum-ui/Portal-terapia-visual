@@ -98,6 +98,36 @@
       background: rgba(148, 163, 184, 0.25);
     }
 
+    .btn-pause {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.12s, transform 0.08s;
+    }
+
+    .btn-pause:hover {
+      background: rgba(245, 158, 11, 0.26);
+    }
+
+    .btn-pause.paused-state {
+      background: rgba(20, 184, 166, 0.24);
+      border-color: #2dd4bf;
+      color: #5eead4;
+    }
+
+    .hud-controls {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
     .title-group {
       text-align: center;
       flex: 1;
@@ -339,16 +369,92 @@
       color: #5eead4;
     }
 
-    .tracking-arena {
+    .arena-shell {
       position: relative;
       width: 100%;
       height: 460px;
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    .tracking-arena {
+      position: relative;
+      width: 100%;
+      height: 100%;
       background: rgba(7, 12, 28, 0.9);
       border: 1px solid rgba(45, 212, 191, 0.28);
       border-radius: 18px;
       overflow: hidden;
       touch-action: manipulation;
-      transition: border-color 0.12s, box-shadow 0.12s;
+      transition: border-color 0.12s, box-shadow 0.12s, filter 0.2s;
+    }
+
+    .tracking-arena.blurred {
+      filter: blur(6px);
+      pointer-events: none;
+    }
+
+    .pause-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 12, 28, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 20px;
+      text-align: center;
+      z-index: 20;
+    }
+
+    .pause-overlay.active {
+      display: flex;
+    }
+
+    .pause-overlay h3 {
+      margin: 0;
+      font-size: 1.35rem;
+      color: #fde68a;
+    }
+
+    .pause-overlay p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: #cbd5e1;
+      max-width: 340px;
+      line-height: 1.45;
+    }
+
+    .pause-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .pause-resume-btn {
+      background: var(--accent);
+      color: #042f2e;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .pause-setup-btn {
+      background: rgba(30, 41, 59, 0.92);
+      color: var(--text-main);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .tracking-arena.flash-ok {
@@ -511,7 +617,7 @@
     }
 
     @media (max-width: 640px) {
-      .tracking-arena {
+      .arena-shell {
         height: 390px;
       }
       .hud-bar {
@@ -583,7 +689,8 @@
     </section>
 
     <section class="card hidden" id="gameScreen">
-      <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+      <div class="hud-controls">
+        <button type="button" class="btn-pause" id="pauseBtn" onclick="togglePause()">⏸ Pausa</button>
         <button type="button" class="btn-back" id="hudAudioBtn" onclick="toggleArcadeAudio()">🎵 Sonido ON</button>
       </div>
 
@@ -615,7 +722,17 @@
         <span id="difficultyMeta" style="color:#94a3b8; font-size:0.84rem;">Figuras: 5 · Seguimiento: 5.0 s</span>
       </div>
 
-      <div class="tracking-arena" id="trackingArena"></div>
+      <div class="arena-shell">
+        <div class="tracking-arena" id="trackingArena"></div>
+        <div class="pause-overlay" id="pauseOverlay">
+          <h3>⏸ Ejercicio en Pausa</h3>
+          <p>Los tiempos de sesión, seguimiento y selección están detenidos. Mantén la distancia de 40 cm y reanuda cuando estés listo.</p>
+          <div class="pause-actions">
+            <button type="button" class="pause-resume-btn" onclick="togglePause()">▶ Reanudar</button>
+            <button type="button" class="pause-setup-btn" onclick="resetToSetup()">Cambiar ajustes</button>
+          </div>
+        </div>
+      </div>
 
       <div class="feedback-strip" id="feedbackStrip">Memoriza la figura encerrada en el círculo</div>
     </section>
@@ -709,9 +826,17 @@
 
     let phase = 'idle';
     let gameActive = false;
+    let isPaused = false;
     let entities = [];
     let targetEntityId = -1;
     let chooseStartedAt = 0;
+    let choosePausedAccumMs = 0;
+    let pauseStartedAt = 0;
+
+    let currentRoundCfg = null;
+    let cueRemainingMs = 0;
+    let cueDeadlineAt = 0;
+    let moveElapsedMs = 0;
 
     let moveRafId = null;
     let lastMoveFrame = 0;
@@ -796,7 +921,7 @@
     }
 
     function playTone(freq, duration = 0.09, type = 'triangle', gainPeak = 0.036) {
-      if (!musicEnabled) return;
+      if (!musicEnabled || isPaused) return;
       ensureAudioCtx();
       if (!audioCtx) return;
 
@@ -837,7 +962,7 @@
       ensureAudioCtx();
       noteStep = 0;
       bgmTimer = setInterval(() => {
-        if (!musicEnabled || !gameActive) return;
+        if (!musicEnabled || !gameActive || isPaused) return;
         const freq = arcadeNotes[noteStep % arcadeNotes.length];
         playTone(freq, 0.12, 'triangle', 0.022);
         noteStep++;
@@ -862,12 +987,86 @@
 
       if (musicEnabled) {
         ensureAudioCtx();
-        if (gameActive) startArcadeBGM();
+        if (gameActive && !isPaused) startArcadeBGM();
         playTone(587.33, 0.08, 'triangle', 0.035);
       } else {
         stopArcadeBGM();
       }
     }
+
+    function setPausedState(pause) {
+      if (!gameActive) return;
+      const pauseOverlay = document.getElementById('pauseOverlay');
+      const arena = document.getElementById('trackingArena');
+      const pauseBtn = document.getElementById('pauseBtn');
+
+      if (pause && !isPaused) {
+        isPaused = true;
+        pauseStartedAt = performance.now();
+        clearTimeout(phaseTimeout);
+        cancelAnimationFrame(moveRafId);
+
+        if (phase === 'cue') {
+          cueRemainingMs = Math.max(0, cueDeadlineAt - pauseStartedAt);
+        }
+
+        pauseOverlay.classList.add('active');
+        arena.classList.add('blurred');
+        pauseBtn.textContent = '▶ Reanudar';
+        pauseBtn.classList.add('paused-state');
+      } else if (!pause && isPaused) {
+        const now = performance.now();
+        const pausedDelta = Math.max(0, now - pauseStartedAt);
+        isPaused = false;
+        lastTick = now;
+
+        if (phase === 'choose') {
+          choosePausedAccumMs += pausedDelta;
+        }
+
+        pauseOverlay.classList.remove('active');
+        arena.classList.remove('blurred');
+        pauseBtn.textContent = '⏸ Pausa';
+        pauseBtn.classList.remove('paused-state');
+
+        if (phase === 'cue' && currentRoundCfg) {
+          cueDeadlineAt = now + cueRemainingMs;
+          phaseTimeout = setTimeout(() => {
+            if (gameActive && !isPaused) beginErraticMotion(currentRoundCfg);
+          }, cueRemainingMs);
+        } else if (phase === 'moving' && currentRoundCfg) {
+          lastMoveFrame = now;
+          moveRafId = requestAnimationFrame(stepMotion);
+        }
+      }
+    }
+
+    function clearPauseState() {
+      isPaused = false;
+      pauseStartedAt = 0;
+      choosePausedAccumMs = 0;
+      cueRemainingMs = 0;
+      cueDeadlineAt = 0;
+      moveElapsedMs = 0;
+      document.getElementById('pauseOverlay')?.classList.remove('active');
+      document.getElementById('trackingArena')?.classList.remove('blurred');
+      const pauseBtn = document.getElementById('pauseBtn');
+      if (pauseBtn) {
+        pauseBtn.textContent = '⏸ Pausa';
+        pauseBtn.classList.remove('paused-state');
+      }
+    }
+
+    function togglePause() {
+      setPausedState(!isPaused);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && gameActive) {
+        e.preventDefault();
+        togglePause();
+      }
+    });
 
     function getLevelConfig(lvl) {
       const count = Math.min(22, 4 + lvl);
@@ -879,7 +1078,7 @@
     }
 
     function spawnRound() {
-      if (!gameActive) return;
+      if (!gameActive || isPaused) return;
       clearTimeout(phaseTimeout);
       cancelAnimationFrame(moveRafId);
 
@@ -888,6 +1087,9 @@
       entities = [];
 
       const cfg = getLevelConfig(level);
+      currentRoundCfg = cfg;
+      moveElapsedMs = 0;
+
       const w = arena.clientWidth || 700;
       const h = arena.clientHeight || 460;
       const pad = Math.round(cfg.itemSize * 0.68);
@@ -909,7 +1111,6 @@
           tries++;
         }
 
-        // Rumbo inicial abierto para cruzar la arena con inercia
         const angle = Math.random() * Math.PI * 2;
         const speed = cfg.baseSpeed * (0.85 + Math.random() * 0.4);
 
@@ -944,23 +1145,24 @@
       entities[targetEntityId].el.classList.add('highlighted-target');
 
       phase = 'cue';
+      cueRemainingMs = cfg.cueDurationMs;
+      cueDeadlineAt = performance.now() + cfg.cueDurationMs;
       document.getElementById('phaseText').textContent = '1. Círculo breve — ¡Fija ya!';
       setFeedback(`Fija rápido la figura encerrada (${(cfg.cueDurationMs / 1000).toFixed(2)} s)`);
       playCueSfx();
 
       phaseTimeout = setTimeout(() => {
-        if (!gameActive) return;
+        if (!gameActive || isPaused) return;
         beginErraticMotion(cfg);
       }, cfg.cueDurationMs);
     }
 
-    function beginErraticMotion(cfg) {
-      if (!gameActive) return;
-      phase = 'moving';
-      entities.forEach(e => e.el.classList.remove('highlighted-target'));
-
-      document.getElementById('phaseText').textContent = '2. Movimiento fluido y rebotes entre paredes';
-      setFeedback(`Sigue tu figura durante ${(cfg.moveDurationMs / 1000).toFixed(1)} s mientras se mezclan y rebotan`);
+    function stepMotion(now) {
+      if (!gameActive || isPaused || phase !== 'moving' || !currentRoundCfg) return;
+      const cfg = currentRoundCfg;
+      const dt = Math.min(0.05, (now - lastMoveFrame) / 1000);
+      lastMoveFrame = now;
+      moveElapsedMs += dt * 1000;
 
       const arena = document.getElementById('trackingArena');
       const w = arena.clientWidth || 700;
@@ -968,126 +1170,123 @@
       const half = cfg.itemSize * 0.54;
       const mixRadius = cfg.itemSize * 0.92;
 
-      const moveStart = performance.now();
-      lastMoveFrame = moveStart;
+      for (let i = 0; i < entities.length; i++) {
+        const ent = entities[i];
+        ent.phaseA += dt * ent.freqA;
+        ent.phaseB += dt * ent.freqB;
+        ent.driftTimer -= dt;
 
-      function step(now) {
-        if (!gameActive || phase !== 'moving') return;
-        const dt = Math.min(0.05, (now - lastMoveFrame) / 1000);
-        lastMoveFrame = now;
-
-        for (let i = 0; i < entities.length; i++) {
-          const ent = entities[i];
-          ent.phaseA += dt * ent.freqA;
-          ent.phaseB += dt * ent.freqB;
-          ent.driftTimer -= dt;
-
-          if (ent.driftTimer <= 0) {
-            // Cambio de rumbo suave cada cierto tramo para que no se quede en círculos ni vaya al centro
-            ent.driftTurn = (Math.random() - 0.5) * 1.85;
-            ent.driftTimer = 0.45 + Math.random() * 0.8;
-          }
-
-          const currentAngle = Math.atan2(ent.vy, ent.vx);
-          // Curva orgánica suave (sin vibración cuadro a cuadro)
-          const smoothCurve = (Math.sin(ent.phaseA) * 0.75 + Math.cos(ent.phaseB) * 0.45 + ent.driftTurn * 0.65) * dt * 2.4;
-          const nextAngle = currentAngle + smoothCurve;
-          const targetSpeed = cfg.baseSpeed * (0.85 + 0.3 * Math.sin(ent.phaseA * 0.7));
-
-          ent.vx = Math.cos(nextAngle) * targetSpeed;
-          ent.vy = Math.sin(nextAngle) * targetSpeed;
-
-          ent.x += ent.vx * dt;
-          ent.y += ent.vy * dt;
-
-          // Rebotes reales contra las 4 paredes con ligera variación angular orgánica
-          if (ent.x < half) {
-            ent.x = half;
-            const bounceAngle = (Math.random() - 0.5) * 0.7;
-            const spd = Math.hypot(ent.vx, ent.vy);
-            ent.vx = Math.cos(bounceAngle) * spd;
-            ent.vy = Math.sin(bounceAngle) * spd;
-            ent.driftTurn = (Math.random() - 0.5) * 1.6;
-          } else if (ent.x > w - half) {
-            ent.x = w - half;
-            const bounceAngle = Math.PI + (Math.random() - 0.5) * 0.7;
-            const spd = Math.hypot(ent.vx, ent.vy);
-            ent.vx = Math.cos(bounceAngle) * spd;
-            ent.vy = Math.sin(bounceAngle) * spd;
-            ent.driftTurn = (Math.random() - 0.5) * 1.6;
-          }
-
-          if (ent.y < half) {
-            ent.y = half;
-            const bounceAngle = Math.PI * 0.5 + (Math.random() - 0.5) * 0.7;
-            const spd = Math.hypot(ent.vx, ent.vy);
-            ent.vx = Math.cos(bounceAngle) * spd;
-            ent.vy = Math.sin(bounceAngle) * spd;
-            ent.driftTurn = (Math.random() - 0.5) * 1.6;
-          } else if (ent.y > h - half) {
-            ent.y = h - half;
-            const bounceAngle = -Math.PI * 0.5 + (Math.random() - 0.5) * 0.7;
-            const spd = Math.hypot(ent.vx, ent.vy);
-            ent.vx = Math.cos(bounceAngle) * spd;
-            ent.vy = Math.sin(bounceAngle) * spd;
-            ent.driftTurn = (Math.random() - 0.5) * 1.6;
-          }
+        if (ent.driftTimer <= 0) {
+          ent.driftTurn = (Math.random() - 0.5) * 1.85;
+          ent.driftTimer = 0.45 + Math.random() * 0.8;
         }
 
-        // Mezcla fluida al cruzarse: separación suave + desvío perpendicular para que se mezclen
-        for (let i = 0; i < entities.length; i++) {
-          for (let j = i + 1; j < entities.length; j++) {
-            const a = entities[i];
-            const b = entities[j];
-            const dx = b.x - a.x;
-            const dy = b.y - a.y;
-            const dist = Math.hypot(dx, dy);
-            if (dist > 0.1 && dist < mixRadius) {
-              const nx = dx / dist;
-              const ny = dy / dist;
-              const overlap = (mixRadius - dist) * 0.35;
-              a.x -= nx * overlap;
-              a.y -= ny * overlap;
-              b.x += nx * overlap;
-              b.y += ny * overlap;
+        const currentAngle = Math.atan2(ent.vy, ent.vx);
+        const smoothCurve = (Math.sin(ent.phaseA) * 0.75 + Math.cos(ent.phaseB) * 0.45 + ent.driftTurn * 0.65) * dt * 2.4;
+        const nextAngle = currentAngle + smoothCurve;
+        const targetSpeed = cfg.baseSpeed * (0.85 + 0.3 * Math.sin(ent.phaseA * 0.7));
 
-              // Pequeño desvío lateral para que no viajen pegadas ni formen un nudo central
-              const tx = -ny;
-              const ty = nx;
-              a.vx -= tx * 28 * dt * 8;
-              a.vy -= ty * 28 * dt * 8;
-              b.vx += tx * 28 * dt * 8;
-              b.vy += ty * 28 * dt * 8;
-            }
-          }
+        ent.vx = Math.cos(nextAngle) * targetSpeed;
+        ent.vy = Math.sin(nextAngle) * targetSpeed;
+
+        ent.x += ent.vx * dt;
+        ent.y += ent.vy * dt;
+
+        if (ent.x < half) {
+          ent.x = half;
+          const bounceAngle = (Math.random() - 0.5) * 0.7;
+          const spd = Math.hypot(ent.vx, ent.vy);
+          ent.vx = Math.cos(bounceAngle) * spd;
+          ent.vy = Math.sin(bounceAngle) * spd;
+          ent.driftTurn = (Math.random() - 0.5) * 1.6;
+        } else if (ent.x > w - half) {
+          ent.x = w - half;
+          const bounceAngle = Math.PI + (Math.random() - 0.5) * 0.7;
+          const spd = Math.hypot(ent.vx, ent.vy);
+          ent.vx = Math.cos(bounceAngle) * spd;
+          ent.vy = Math.sin(bounceAngle) * spd;
+          ent.driftTurn = (Math.random() - 0.5) * 1.6;
         }
 
-        for (let i = 0; i < entities.length; i++) {
-          const ent = entities[i];
-          ent.el.style.left = ent.x.toFixed(1) + 'px';
-          ent.el.style.top = ent.y.toFixed(1) + 'px';
-        }
-
-        if (now - moveStart < cfg.moveDurationMs) {
-          moveRafId = requestAnimationFrame(step);
-        } else {
-          enterChoicePhase();
+        if (ent.y < half) {
+          ent.y = half;
+          const bounceAngle = Math.PI * 0.5 + (Math.random() - 0.5) * 0.7;
+          const spd = Math.hypot(ent.vx, ent.vy);
+          ent.vx = Math.cos(bounceAngle) * spd;
+          ent.vy = Math.sin(bounceAngle) * spd;
+          ent.driftTurn = (Math.random() - 0.5) * 1.6;
+        } else if (ent.y > h - half) {
+          ent.y = h - half;
+          const bounceAngle = -Math.PI * 0.5 + (Math.random() - 0.5) * 0.7;
+          const spd = Math.hypot(ent.vx, ent.vy);
+          ent.vx = Math.cos(bounceAngle) * spd;
+          ent.vy = Math.sin(bounceAngle) * spd;
+          ent.driftTurn = (Math.random() - 0.5) * 1.6;
         }
       }
 
-      moveRafId = requestAnimationFrame(step);
+      for (let i = 0; i < entities.length; i++) {
+        for (let j = i + 1; j < entities.length; j++) {
+          const a = entities[i];
+          const b = entities[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0.1 && dist < mixRadius) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const overlap = (mixRadius - dist) * 0.35;
+            a.x -= nx * overlap;
+            a.y -= ny * overlap;
+            b.x += nx * overlap;
+            b.y += ny * overlap;
+
+            const tx = -ny;
+            const ty = nx;
+            a.vx -= tx * 28 * dt * 8;
+            a.vy -= ty * 28 * dt * 8;
+            b.vx += tx * 28 * dt * 8;
+            b.vy += ty * 28 * dt * 8;
+          }
+        }
+      }
+
+      for (let i = 0; i < entities.length; i++) {
+        const ent = entities[i];
+        ent.el.style.left = ent.x.toFixed(1) + 'px';
+        ent.el.style.top = ent.y.toFixed(1) + 'px';
+      }
+
+      if (moveElapsedMs < cfg.moveDurationMs) {
+        moveRafId = requestAnimationFrame(stepMotion);
+      } else {
+        enterChoicePhase();
+      }
+    }
+
+    function beginErraticMotion(cfg) {
+      if (!gameActive || isPaused) return;
+      phase = 'moving';
+      entities.forEach(e => e.el.classList.remove('highlighted-target'));
+
+      document.getElementById('phaseText').textContent = '2. Movimiento fluido y rebotes entre paredes';
+      setFeedback(`Sigue tu figura durante ${(cfg.moveDurationMs / 1000).toFixed(1)} s mientras se mezclan y rebotan`);
+
+      lastMoveFrame = performance.now();
+      moveRafId = requestAnimationFrame(stepMotion);
     }
 
     function enterChoicePhase() {
-      if (!gameActive) return;
+      if (!gameActive || isPaused) return;
       phase = 'choose';
       chooseStartedAt = performance.now();
+      choosePausedAccumMs = 0;
       document.getElementById('phaseText').textContent = '3. Detenido — Toca tu figura';
       setFeedback('Toca ahora la figura que seguiste durante el movimiento');
     }
 
     function handleEntitySelect(idx) {
-      if (!gameActive) return;
+      if (!gameActive || isPaused) return;
       if (phase === 'cue') {
         setFeedback('Espera a que termine el movimiento errático para seleccionar');
         return;
@@ -1095,7 +1294,7 @@
       if (phase !== 'choose') return;
 
       phase = 'resolving';
-      const elapsedSel = (performance.now() - chooseStartedAt) / 1000;
+      const elapsedSel = Math.max(0, (performance.now() - chooseStartedAt - choosePausedAccumMs) / 1000);
       selectionTimes.push(elapsedSel);
 
       if (idx === targetEntityId) {
@@ -1112,7 +1311,7 @@
         updateHUD();
 
         phaseTimeout = setTimeout(() => {
-          if (gameActive) spawnRound();
+          if (gameActive && !isPaused) spawnRound();
         }, 680);
       } else {
         entities[idx].el.classList.add('reveal-miss');
@@ -1122,7 +1321,7 @@
         registerError('Esa no era la figura marcada');
         if (gameActive) {
           phaseTimeout = setTimeout(() => {
-            if (gameActive) spawnRound();
+            if (gameActive && !isPaused) spawnRound();
           }, 950);
         }
       }
@@ -1166,6 +1365,7 @@
     }
 
     function startGame() {
+      clearPauseState();
       errorCooldownUntil = 0;
       level = 1;
       lives = 3;
@@ -1209,6 +1409,10 @@
       timerInterval = setInterval(() => {
         if (!gameActive) return;
         const now = performance.now();
+        if (isPaused) {
+          lastTick = now;
+          return;
+        }
         sessionElapsedSeconds += (now - lastTick) / 1000;
         lastTick = now;
 
@@ -1233,6 +1437,7 @@
     function stopAllTimers() {
       gameActive = false;
       phase = 'idle';
+      clearPauseState();
       clearInterval(timerInterval);
       clearTimeout(phaseTimeout);
       cancelAnimationFrame(moveRafId);
