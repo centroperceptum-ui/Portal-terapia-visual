@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vergencias, Fusión y Estereopsis · Ejercicio 9</title>
+  <style>
+    :root {
+      --bg-deep: #070b19;
+      --bg-card: rgba(15, 23, 42, 0.9);
+      --border-subtle: rgba(45, 212, 191, 0.24);
+      --accent: #14b8a6;
+      --accent-glow: rgba(20, 184, 166, 0.35);
+      --danger: #f43f5e;
+      --warning: #f59e0b;
+      --ok: #10b981;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 15%, #111c3d 0%, var(--bg-deep) 75%);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+      overflow-x: hidden;
+      transition: background 0.15s ease;
+    }
+
+    body.screen-red-alert {
+      background: radial-gradient(circle at 50% 30%, #7f1d1d 0%, #3b0712 75%) !important;
+    }
+
+    .stars-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .star {
+      position: absolute;
+      background: #ffffff;
+      border-radius: 50%;
+      opacity: 0.5;
+      animation: twinkle 3.5s infinite ease-in-out;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; transform: scale(0.9); }
+      50% { opacity: 0.85; transform: scale(1.15); }
+    }
+
+    .red-overlay-banner {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      background: #e11d48;
+      color: #ffffff;
+      border: 2px solid #fecdd3;
+      border-radius: 14px;
+      padding: 12px 22px;
+      font-weight: 800;
+      font-size: 1rem;
+      box-shadow: 0 10px 30px rgba(225, 29, 72, 0.65);
+      text-align: center;
+      display: none;
+    }
+
+    .app-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1040px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header.top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 12px 18px;
+      backdrop-filter: blur(10px);
+    }
+
+    .btn-back {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-main);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .btn-back:hover {
+      background: rgba(148, 163, 184, 0.25);
+    }
+
+    .btn-pause {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-pause.paused-state {
+      background: rgba(20, 184, 166, 0.24);
+      border-color: #2dd4bf;
+      color: #5eead4;
+    }
+
+    .hud-controls {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .title-group {
+      text-align: center;
+      flex: 1;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      color: #2dd4bf;
+    }
+
+    .title-group p {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .patient-pill {
+      font-size: 0.85rem;
+      background: rgba(20, 184, 166, 0.14);
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      color: #5eead4;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .hidden { display: none !important; }
+
+    .setup-title {
+      margin: 0 0 8px;
+      font-size: 1.2rem;
+      color: #2dd4bf;
+      text-align: center;
+    }
+
+    .setup-desc {
+      margin: 0 0 18px;
+      font-size: 0.94rem;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .mode-card {
+      background: rgba(30, 41, 59, 0.72);
+      border: 2px solid rgba(148, 163, 184, 0.22);
+      border-radius: 16px;
+      padding: 15px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.12s ease;
+    }
+
+    .mode-card.selected {
+      border-color: var(--accent);
+      background: rgba(20, 184, 166, 0.14);
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+
+    .mode-card h3 {
+      margin: 0 0 6px;
+      font-size: 1.02rem;
+      color: var(--text-main);
+    }
+
+    .mode-card p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .config-panel {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(45, 212, 191, 0.25);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .choice-pill {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .choice-pill.active {
+      background: rgba(20, 184, 166, 0.22);
+      border-color: var(--accent);
+      color: #5eead4;
+    }
+
+    .anaglyph-box {
+      background: rgba(9, 13, 31, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .anaglyph-slider-row {
+      display: grid;
+      grid-template-columns: 115px 1fr 56px;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+
+    .anaglyph-slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .anaglyph-preview {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      background: rgba(7, 12, 28, 0.92);
+      border: 1px dashed rgba(148, 163, 184, 0.28);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 1.8rem;
+      font-weight: 900;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #042f2e;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 20px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 20px var(--accent-glow);
+    }
+
+    .hud-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .hud-box {
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .hud-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .hud-value {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .lives-hearts {
+      color: var(--danger);
+      letter-spacing: 2px;
+    }
+
+    .pace-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(30, 41, 59, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .pace-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #14b8a6, #38bdf8);
+      transition: width 0.06s linear;
+    }
+
+    .arena-shell {
+      position: relative;
+      width: 100%;
+      min-height: 440px;
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    .verg-arena {
+      position: relative;
+      width: 100%;
+      min-height: 440px;
+      background: rgba(7, 12, 28, 0.94);
+      border: 2px solid rgba(45, 212, 191, 0.28);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      transition: border-color 0.14s, background 0.14s, filter 0.2s;
+    }
+
+    .verg-arena.blurred {
+      filter: blur(6px);
+      pointer-events: none;
+    }
+
+    .verg-arena.error-flash {
+      border-color: #f43f5e !important;
+      background: rgba(127, 29, 29, 0.45) !important;
+    }
+
+    .demand-badge {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      background: rgba(20, 184, 166, 0.16);
+      border: 1px solid rgba(45, 212, 191, 0.45);
+      color: #5eead4;
+    }
+
+    .binocular-stage {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 230px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .fixation-cross {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      opacity: 0.32;
+      pointer-events: none;
+    }
+
+    .fixation-cross::before,
+    .fixation-cross::after {
+      content: "";
+      position: absolute;
+      background: #94a3b8;
+      border-radius: 999px;
+    }
+
+    .fixation-cross::before {
+      width: 18px;
+      height: 2px;
+      top: 8px;
+      left: 0;
+    }
+
+    .fixation-cross::after {
+      width: 2px;
+      height: 18px;
+      top: 0;
+      left: 8px;
+    }
+
+    .stim-pair {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 180px;
+    }
+
+    .eye-stim {
+      position: absolute;
+      font-size: 3.4rem;
+      font-weight: 900;
+      line-height: 1;
+      transition: transform 0.2s ease;
+    }
+
+    .eye-stim.left-eye {
+      color: #fb7185;
+      text-shadow: 0 0 14px rgba(244, 63, 94, 0.35);
+    }
+
+    .eye-stim.right-eye {
+      color: #22d3ee;
+      text-shadow: 0 0 14px rgba(34, 211, 238, 0.35);
+    }
+
+    .eye-stim.neutral-eye {
+      color: #f8fafc;
+    }
+
+    .answer-grid {
+      width: 100%;
+      max-width: 680px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .ans-btn {
+      background: rgba(30, 41, 59, 0.9);
+      border: 2px solid rgba(148, 163, 184, 0.3);
+      color: #f8fafc;
+      border-radius: 14px;
+      padding: 13px 10px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.12s, background 0.12s;
+    }
+
+    .ans-btn:hover {
+      border-color: var(--accent);
+      background: rgba(20, 184, 166, 0.18);
+    }
+
+    .ans-btn.correct {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.28);
+      color: #6ee7b7;
+    }
+
+    .ans-btn.wrong {
+      border-color: #f43f5e;
+      background: rgba(244, 63, 94, 0.28);
+      color: #fda4af;
+    }
+
+    .pause-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 12, 28, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 20px;
+      text-align: center;
+      z-index: 20;
+    }
+
+    .pause-overlay.active {
+      display: flex;
+    }
+
+    .pause-overlay h3 {
+      margin: 0;
+      font-size: 1.35rem;
+      color: #fde68a;
+    }
+
+    .pause-overlay p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: #cbd5e1;
+      max-width: 340px;
+      line-height: 1.45;
+    }
+
+    .pause-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .pause-resume-btn {
+      background: var(--accent);
+      color: #042f2e;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .pause-setup-btn {
+      background: rgba(30, 41, 59, 0.92);
+      color: var(--text-main);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .feedback-strip {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #5eead4;
+      min-height: 22px;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .stat-box {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-box strong {
+      display: block;
+      font-size: 1.35rem;
+      color: #2dd4bf;
+      margin-top: 4px;
+    }
+
+    .perception-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .perc-btn {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .perc-btn.active {
+      background: rgba(20, 184, 166, 0.22);
+      border-color: var(--accent);
+      color: #5eead4;
+      font-weight: 700;
+    }
+
+    textarea {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 12px;
+      color: var(--text-main);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      min-height: 70px;
+      margin-top: 6px;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      margin-top: 10px;
+      background: rgba(148, 163, 184, 0.16);
+      color: var(--text-main);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .distance-reminder {
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(45, 212, 191, 0.18);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    @media (max-width: 640px) {
+      .hud-bar { grid-template-columns: repeat(2, 1fr); }
+      .answer-grid { grid-template-columns: 1fr; }
+      .eye-stim { font-size: 2.7rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stars-layer" id="starsLayer"></div>
+  <div class="red-overlay-banner" id="redAlertBanner">⚠️ PÉRDIDA DE FUSIÓN O TIEMPO AGOTADO</div>
+
+  <div class="app-container">
+    <header class="top-bar">
+      <a href="index.html" class="btn-back">← Portal</a>
+      <div class="title-group">
+        <h1>Vergencias, Fusión y Estereopsis</h1>
+        <p>Ejercicio 9 · Disparidad Horizontal, Fusión Binocular y Control de Supresión</p>
+      </div>
+      <div class="patient-pill" id="patientDisplay">Paciente: Invitado</div>
+    </header>
+
+    <section class="card" id="setupScreen">
+      <h2 class="setup-title">Entrena fusión binocular y rangos de vergencia</h2>
+      <p class="setup-desc">
+        Observa la separación o desplazamiento de los estímulos a <strong>40 cm</strong> e indica si logras <strong>Fusión Única (1 imagen)</strong> o si ves <strong>Diplopía / Separación</strong>. Compatible con gafas rojo-cian/turquesa o práctica binocular directa.
+      </p>
+
+      <div class="mode-grid">
+        <div class="mode-card selected" id="modeVergBtn" onclick="selectMode('vergencias')">
+          <h3>↔️ Convergencia / Divergencia</h3>
+          <p>Aumenta progresivamente la separación horizontal para exigir fusión binocular sostenida o detectar el punto de ruptura/diplopía.</p>
+        </div>
+        <div class="mode-card" id="modeFusionBtn" onclick="selectMode('fusion')">
+          <h3>👓 Fusión y Supresión (Rojo / Cian)</h3>
+          <p>Contrasta estímulos rojo y cian con disparidad y cambios de simetría para entrenar fusión central y control de supresión.</p>
+        </div>
+      </div>
+
+      <div class="config-panel">
+        <div>
+          <strong style="font-size:0.88rem; color:#5eead4; display:block; margin-bottom:6px;">🎯 Tipo de estímulo:</strong>
+          <div class="pill-row" id="stimTypeGroup">
+            <button type="button" class="choice-pill active" onclick="selectStimType(this, 'figuras')">⭐ Figuras Geométricas</button>
+            <button type="button" class="choice-pill" onclick="selectStimType(this, 'letras')">🔤 Letras de Fusión</button>
+          </div>
+        </div>
+
+        <div class="anaglyph-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <strong style="font-size:0.88rem; color:#5eead4;">👓 Calibración Rojo / Verde (Gafas Anaglíficas):</strong>
+            <button type="button" class="choice-pill" style="padding:5px 10px; font-size:0.78rem;" onclick="resetAnaglyphCalibration()">Restablecer</button>
+          </div>
+          <div class="anaglyph-slider-row">
+            <span style="color:#fda4af; font-weight:700;">🔴 Intensidad Rojo</span>
+            <input type="range" id="redIntensitySlider" min="25" max="100" value="95" oninput="updateAnaglyphColors()" />
+            <span id="redIntensityLabel" style="text-align:right; font-weight:700; color:#e2e8f0;">95%</span>
+          </div>
+          <div class="anaglyph-slider-row">
+            <span style="color:#6ee7b7; font-weight:700;">🟢 Intensidad Verde</span>
+            <input type="range" id="greenIntensitySlider" min="25" max="100" value="90" oninput="updateAnaglyphColors()" />
+            <span id="greenIntensityLabel" style="text-align:right; font-weight:700; color:#e2e8f0;">90%</span>
+          </div>
+          <div class="anaglyph-preview" id="anaglyphPreview">
+            <span id="previewRedChar">F</span>
+            <span id="previewGreenChar">L</span>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <label for="paceSecInput" style="font-size:0.88rem; font-weight:700; color:#5eead4;">
+            ⏱️ Tiempo máximo por presentación:
+          </label>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input type="number" id="paceSecInput" min="2" max="10" step="0.5" value="5"
+              style="width:74px; padding:7px 8px; border-radius:10px; border:1px solid rgba(45,212,191,0.45); background:#090d1f; color:#fff; font-weight:800; text-align:center;" />
+            <span style="font-size:0.84rem; color:#94a3b8;">seg / paso</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="startGame()">Comenzar Vergencias y Fusión</button>
+    </section>
+
+    <section class="card hidden" id="gameScreen">
+      <div class="hud-controls">
+        <button type="button" class="btn-pause" id="pauseBtn" onclick="togglePause()">⏸ Pausa</button>
+      </div>
+
+      <div class="hud-bar">
+        <div class="hud-box">
+          <span class="hud-label">Nivel</span>
+          <span class="hud-value" id="hudLevel">1</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">Vidas</span>
+          <span class="hud-value lives-hearts" id="hudLives">❤️❤️❤️</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">Separación</span>
+          <span class="hud-value" id="hudDisparity">16 px</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">Aciertos</span>
+          <span class="hud-value" id="hudHits">0</span>
+        </div>
+      </div>
+
+      <div class="pace-track">
+        <div class="pace-fill" id="paceFill"></div>
+      </div>
+
+      <div class="arena-shell">
+        <div class="verg-arena" id="vergArena">
+          <div class="demand-badge" id="demandBadge">Demanda: Fusión Binocular</div>
+          <div class="binocular-stage">
+            <div class="fixation-cross"></div>
+            <div class="stim-pair">
+              <div class="eye-stim left-eye" id="leftStim">⭐</div>
+              <div class="eye-stim right-eye" id="rightStim">⭐</div>
+            </div>
+          </div>
+          <div class="answer-grid">
+            <button type="button" class="ans-btn" id="btnFusion" onclick="handleJudgment('fusion', this)">✅ Fusión Única (1)</button>
+            <button type="button" class="ans-btn" id="btnDiplopia" onclick="handleJudgment('diplopia', this)">👀 Diplopía / Separado (2)</button>
+            <button type="button" class="ans-btn" id="btnMismatch" onclick="handleJudgment('mismatch', this)">⚠️ No Coincide / Supresión</button>
+          </div>
+        </div>
+
+        <div class="pause-overlay" id="pauseOverlay">
+          <h3>⏸ Ejercicio en Pausa</h3>
+          <p>El temporizador está detenido. Descansa la vista un momento y reanuda cuando estés listo.</p>
+          <div class="pause-actions">
+            <button type="button" class="pause-resume-btn" onclick="togglePause()">▶ Reanudar</button>
+            <button type="button" class="pause-setup-btn" onclick="resetToSetup()">Cambiar ajustes</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="feedback-strip" id="feedbackStrip">Indica si logras fusión única, diplopía o si hay discrepancia/supresión</div>
+    </section>
+
+    <section class="card hidden" id="endScreen">
+      <h2 class="setup-title">Sesión de Vergencias y Fusión Finalizada</h2>
+      <p class="setup-desc" id="endSubtitle">Resumen del rendimiento binocular y control de fusión.</p>
+
+      <div class="summary-stats">
+        <div class="stat-box">
+          <span class="hud-label">Nivel Alcanzado</span>
+          <strong id="finalLevel">1</strong>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Respuestas Correctas</span>
+          <strong id="finalHits">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Tiempo Promedio</span>
+          <strong id="finalAvgTime">0.0 s</strong>
+        </div>
+        <div class="stat-box">
+          <span class="hud-label">Errores</span>
+          <strong id="finalErrors">0</strong>
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label style="font-size:0.9rem; font-weight:600;">¿Cómo percibiste la fusión y el esfuerzo binocular?</label>
+        <div class="perception-options">
+          <button type="button" class="perc-btn" onclick="selectPerception(this, 'Fusión estable y cómoda')">Fusión estable y cómoda</button>
+          <button type="button" class="perc-btn" onclick="selectPerception(this, 'Diplopía en mayor separación')">Diplopía en mayor separación</button>
+          <button type="button" class="perc-btn" onclick="selectPerception(this, 'Supresión o tironeo ocular')">Supresión o tironeo ocular</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label for="obsInput" style="font-size:0.9rem; font-weight:600;">Observaciones clínicas (opcional)</label>
+        <textarea id="obsInput" placeholder="Ej. Ruptura de fusión en separaciones altas, leve dominancia/supresión..."></textarea>
+      </div>
+
+      <button class="btn-primary" id="saveBtn" onclick="saveSessionRecord()">Guardar Registro de Sesión</button>
+      <div class="feedback-strip" id="saveStatus" style="margin-top:8px;"></div>
+
+      <button class="btn-secondary" onclick="resetToSetup()">Volver a Configurar</button>
+    </section>
+
+    <div class="distance-reminder">
+      👁️ Recuerda mantener la pantalla a <strong>40 cm de distancia</strong> de tus ojos durante toda la sesión.
+    </div>
+  </div>
+
+  <script>
+    const TERAPIA_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwn2s_otWmwmb8YCGZAeGgG9smMUvjZzHuMHvxWc08URXfBRBLWi3vOLAwPHknab3jj/exec";
+
+    const starsLayer = document.getElementById('starsLayer');
+    for (let i = 0; i < 50; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      const size = (Math.random() * 2.5 + 1).toFixed(1);
+      s.style.width = size + 'px';
+      s.style.height = size + 'px';
+      s.style.left = (Math.random() * 100) + '%';
+      s.style.top = (Math.random() * 100) + '%';
+      s.style.animationDelay = (Math.random() * 3.5).toFixed(2) + 's';
+      starsLayer.appendChild(s);
+    }
+
+    const savedPatient = localStorage.getItem('tv_paciente_nombre') || localStorage.getItem('paciente_nombre') || 'Paciente sin nombre';
+    document.getElementById('patientDisplay').textContent = 'Paciente: ' + savedPatient;
+
+    const initRedSlider = document.getElementById('redIntensitySlider');
+    const initGreenSlider = document.getElementById('greenIntensitySlider');
+    if (initRedSlider) initRedSlider.value = String(redIntensity);
+    if (initGreenSlider) initGreenSlider.value = String(greenIntensity);
+    updateAnaglyphColors();
+
+    let selectedMode = 'vergencias';
+    let stimType = 'figuras';
+    let redIntensity = Number(localStorage.getItem('tv_anaglyph_red') || 95);
+    let greenIntensity = Number(localStorage.getItem('tv_anaglyph_green') || 90);
+
+    function getRedColor(pct) {
+      const val = Math.round((Math.max(25, Math.min(100, pct)) / 100) * 255);
+      return `rgb(${val}, 0, 0)`;
+    }
+
+    function getGreenColor(pct) {
+      const val = Math.round((Math.max(25, Math.min(100, pct)) / 100) * 255);
+      return `rgb(0, ${val}, 0)`;
+    }
+
+    function updateAnaglyphColors() {
+      const redSlider = document.getElementById('redIntensitySlider');
+      const greenSlider = document.getElementById('greenIntensitySlider');
+      if (redSlider) redIntensity = Number(redSlider.value);
+      if (greenSlider) greenIntensity = Number(greenSlider.value);
+
+      document.getElementById('redIntensityLabel').textContent = `${redIntensity}%`;
+      document.getElementById('greenIntensityLabel').textContent = `${greenIntensity}%`;
+
+      const redCss = getRedColor(redIntensity);
+      const greenCss = getGreenColor(greenIntensity);
+
+      const prevRed = document.getElementById('previewRedChar');
+      const prevGreen = document.getElementById('previewGreenChar');
+      if (prevRed) {
+        prevRed.style.color = redCss;
+        prevRed.style.textShadow = 'none';
+      }
+      if (prevGreen) {
+        prevGreen.style.color = greenCss;
+        prevGreen.style.textShadow = 'none';
+      }
+
+      const leftEl = document.getElementById('leftStim');
+      const rightEl = document.getElementById('rightStim');
+      if (selectedMode === 'fusion' && leftEl && rightEl) {
+        leftEl.style.color = redCss;
+        leftEl.style.textShadow = 'none';
+        rightEl.style.color = greenCss;
+        rightEl.style.textShadow = 'none';
+      }
+
+      localStorage.setItem('tv_anaglyph_red', String(redIntensity));
+      localStorage.setItem('tv_anaglyph_green', String(greenIntensity));
+    }
+
+    function resetAnaglyphCalibration() {
+      redIntensity = 95;
+      greenIntensity = 90;
+      const redSlider = document.getElementById('redIntensitySlider');
+      const greenSlider = document.getElementById('greenIntensitySlider');
+      if (redSlider) redSlider.value = String(redIntensity);
+      if (greenSlider) greenSlider.value = String(greenIntensity);
+      updateAnaglyphColors();
+    }
+
+    let level = 1;
+    let lives = 3;
+    let hitsCount = 0;
+    let errorCount = 0;
+    let stepTimes = [];
+    let selectedPerception = '';
+
+    let gameActive = false;
+    let isPaused = false;
+    let expectedAnswer = 'fusion';
+    let stepStartedAt = 0;
+    let stepPausedAccumMs = 0;
+    let pauseStartedAt = 0;
+    let currentLimitMs = 5000;
+    let timerId = null;
+    let inputLocked = false;
+
+    const SHAPE_POOL = ['⭐', '⚪', '🔺', '🟦', '🔶', '❤️'];
+    const LETTER_POOL = ['F', 'L', 'O', 'E', 'H', 'T', 'X', 'Z'];
+
+    function selectMode(mode) {
+      selectedMode = mode;
+      document.getElementById('modeVergBtn').classList.toggle('selected', mode === 'vergencias');
+      document.getElementById('modeFusionBtn').classList.toggle('selected', mode === 'fusion');
+    }
+
+    function selectStimType(btn, type) {
+      stimType = type;
+      document.querySelectorAll('#stimTypeGroup .choice-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    let audioCtx = null;
+    function beep(freq, dur = 0.08, type = 'triangle') {
+      if (isPaused) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur + 0.01);
+      } catch (e) {}
+    }
+
+    function buildTrial() {
+      if (!gameActive || isPaused) return;
+      clearInterval(timerId);
+      inputLocked = false;
+
+      document.querySelectorAll('.ans-btn').forEach(b => b.classList.remove('correct', 'wrong'));
+
+      const baseSec = Math.max(2, Math.min(10, parseFloat(document.getElementById('paceSecInput').value) || 5));
+      const adjustedSec = Math.max(1.8, baseSec - (level - 1) * 0.2);
+      currentLimitMs = adjustedSec * 1000;
+
+      const pool = stimType === 'letras' ? LETTER_POOL : SHAPE_POOL;
+      const baseSym = pool[Math.floor(Math.random() * pool.length)];
+
+      // Escenario de prueba:
+      // 0 = fusión (mismo estímulo, separación moderada dentro del rango del nivel)
+      // 1 = diplopía / separación alta (mismo estímulo, separación amplia)
+      // 2 = discrepancia / no coincide (estímulos distintos para evaluar control binocular)
+      const scenarioRoll = Math.random();
+      let scenario = 'fusion';
+      if (scenarioRoll < 0.45) {
+        scenario = 'fusion';
+      } else if (scenarioRoll < 0.78) {
+        scenario = 'diplopia';
+      } else {
+        scenario = 'mismatch';
+      }
+
+      const baseSep = Math.min(95, 14 + (level - 1) * 7);
+      const sepPx = scenario === 'diplopia'
+        ? Math.min(150, baseSep + 38 + Math.floor(Math.random() * 22))
+        : Math.max(8, baseSep + Math.floor((Math.random() - 0.5) * 10));
+
+      let rightSym = baseSym;
+      if (scenario === 'mismatch') {
+        const altPool = pool.filter(x => x !== baseSym);
+        rightSym = altPool[Math.floor(Math.random() * altPool.length)];
+      }
+
+      expectedAnswer = scenario;
+
+      const leftEl = document.getElementById('leftStim');
+      const rightEl = document.getElementById('rightStim');
+      leftEl.textContent = baseSym;
+      rightEl.textContent = rightSym;
+
+      if (selectedMode === 'fusion') {
+        leftEl.className = 'eye-stim left-eye';
+        rightEl.className = 'eye-stim right-eye';
+        leftEl.style.color = getRedColor(redIntensity);
+        leftEl.style.textShadow = 'none';
+        rightEl.style.color = getGreenColor(greenIntensity);
+        rightEl.style.textShadow = 'none';
+        document.getElementById('demandBadge').textContent = `Modo Rojo / Verde · Fusión y Supresión (R:${redIntensity}% / V:${greenIntensity}%)`;
+      } else {
+        leftEl.className = 'eye-stim neutral-eye';
+        rightEl.className = 'eye-stim neutral-eye';
+        leftEl.style.color = '';
+        leftEl.style.textShadow = '';
+        rightEl.style.color = '';
+        rightEl.style.textShadow = '';
+        document.getElementById('demandBadge').textContent = 'Modo Vergencias · Disparidad Horizontal';
+      }
+
+      leftEl.style.transform = `translateX(${-sepPx}px)`;
+      rightEl.style.transform = `translateX(${sepPx}px)`;
+
+      document.getElementById('hudDisparity').textContent = `${sepPx * 2} px`;
+      document.getElementById('feedbackStrip').textContent =
+        selectedMode === 'fusion'
+          ? 'Evalúa fusión única, diplopía o diferencia entre ambos estímulos'
+          : 'Evalúa si mantienes fusión única o percibes separación/diplopía';
+
+      stepStartedAt = performance.now();
+      stepPausedAccumMs = 0;
+      startCountdown();
+    }
+
+    function startCountdown() {
+      clearInterval(timerId);
+      const fill = document.getElementById('paceFill');
+      timerId = setInterval(() => {
+        if (!gameActive || isPaused) return;
+        const elapsed = Math.max(0, performance.now() - stepStartedAt - stepPausedAccumMs);
+        const pct = Math.max(0, 100 - (elapsed / currentLimitMs) * 100);
+        fill.style.width = pct + '%';
+
+        if (elapsed >= currentLimitMs) {
+          clearInterval(timerId);
+          triggerError('Tiempo de respuesta agotado');
+        }
+      }, 45);
+    }
+
+    function handleJudgment(choice, btnEl) {
+      if (!gameActive || isPaused || inputLocked) return;
+      inputLocked = true;
+      clearInterval(timerId);
+
+      if (choice === expectedAnswer) {
+        const dtSec = Math.max(0, (performance.now() - stepStartedAt - stepPausedAccumMs) / 1000);
+        stepTimes.push(dtSec);
+        hitsCount++;
+        btnEl.classList.add('correct');
+        beep(740, 0.06, 'triangle');
+
+        if (hitsCount % 4 === 0) level++;
+        updateHUD();
+
+        setTimeout(() => {
+          if (gameActive && !isPaused) buildTrial();
+        }, 280);
+      } else {
+        btnEl.classList.add('wrong');
+        const labelMap = {
+          fusion: 'Fusión Única',
+          diplopia: 'Diplopía / Separado',
+          mismatch: 'No Coincide / Supresión'
+        };
+        triggerError(`Respuesta esperada: ${labelMap[expectedAnswer]}`);
+      }
+    }
+
+    function triggerError(reason) {
+      if (!gameActive || isPaused) return;
+      errorCount++;
+      lives = Math.max(0, lives - 1);
+      updateHUD();
+
+      beep(190, 0.2, 'sawtooth');
+      document.body.classList.add('screen-red-alert');
+      document.getElementById('vergArena').classList.add('error-flash');
+
+      const banner = document.getElementById('redAlertBanner');
+      banner.textContent = `⚠️ ${reason}`;
+      banner.style.display = 'block';
+
+      if (lives <= 0) {
+        setTimeout(() => {
+          document.body.classList.remove('screen-red-alert');
+          document.getElementById('vergArena').classList.remove('error-flash');
+          banner.style.display = 'none';
+          endGame('Te quedaste sin las 3 vidas.');
+        }, 850);
+        return;
+      }
+
+      setTimeout(() => {
+        document.body.classList.remove('screen-red-alert');
+        document.getElementById('vergArena').classList.remove('error-flash');
+        banner.style.display = 'none';
+        if (gameActive && !isPaused) buildTrial();
+      }, 900);
+    }
+
+    function setPausedState(pause) {
+      if (!gameActive) return;
+      const pauseOverlay = document.getElementById('pauseOverlay');
+      const arena = document.getElementById('vergArena');
+      const pauseBtn = document.getElementById('pauseBtn');
+
+      if (pause && !isPaused) {
+        isPaused = true;
+        pauseStartedAt = performance.now();
+        clearInterval(timerId);
+        pauseOverlay.classList.add('active');
+        arena.classList.add('blurred');
+        pauseBtn.textContent = '▶ Reanudar';
+        pauseBtn.classList.add('paused-state');
+      } else if (!pause && isPaused) {
+        stepPausedAccumMs += Math.max(0, performance.now() - pauseStartedAt);
+        isPaused = false;
+        pauseOverlay.classList.remove('active');
+        arena.classList.remove('blurred');
+        pauseBtn.textContent = '⏸ Pausa';
+        pauseBtn.classList.remove('paused-state');
+        startCountdown();
+      }
+    }
+
+    function clearPauseState() {
+      isPaused = false;
+      pauseStartedAt = 0;
+      stepPausedAccumMs = 0;
+      document.getElementById('pauseOverlay')?.classList.remove('active');
+      document.getElementById('vergArena')?.classList.remove('blurred');
+      const pauseBtn = document.getElementById('pauseBtn');
+      if (pauseBtn) {
+        pauseBtn.textContent = '⏸ Pausa';
+        pauseBtn.classList.remove('paused-state');
+      }
+    }
+
+    function togglePause() {
+      setPausedState(!isPaused);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && gameActive) {
+        e.preventDefault();
+        togglePause();
+        return;
+      }
+      if (!gameActive || isPaused) return;
+      if (e.key === '1') handleJudgment('fusion', document.getElementById('btnFusion'));
+      if (e.key === '2') handleJudgment('diplopia', document.getElementById('btnDiplopia'));
+    });
+
+    function updateHUD() {
+      document.getElementById('hudLevel').textContent = level;
+      document.getElementById('hudHits').textContent = hitsCount;
+      document.getElementById('hudLives').textContent =
+        '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+    }
+
+    function startGame() {
+      clearPauseState();
+      level = 1;
+      lives = 3;
+      hitsCount = 0;
+      errorCount = 0;
+      stepTimes = [];
+      selectedPerception = '';
+      gameActive = true;
+
+      document.getElementById('setupScreen').classList.add('hidden');
+      document.getElementById('endScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+
+      updateHUD();
+      buildTrial();
+    }
+
+    function endGame(reasonText) {
+      gameActive = false;
+      clearPauseState();
+      clearInterval(timerId);
+
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('endScreen').classList.remove('hidden');
+      if (reasonText) document.getElementById('endSubtitle').textContent = reasonText;
+
+      const avg = stepTimes.length
+        ? (stepTimes.reduce((a, b) => a + b, 0) / stepTimes.length).toFixed(2) + ' s'
+        : '—';
+
+      document.getElementById('finalLevel').textContent = level;
+      document.getElementById('finalHits').textContent = hitsCount;
+      document.getElementById('finalAvgTime').textContent = avg;
+      document.getElementById('finalErrors').textContent = errorCount;
+    }
+
+    function selectPerception(btn, text) {
+      selectedPerception = text;
+      document.querySelectorAll('.perc-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function resetToSetup() {
+      gameActive = false;
+      clearPauseState();
+      clearInterval(timerId);
+      document.getElementById('endScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('setupScreen').classList.remove('hidden');
+    }
+
+    async function saveSessionRecord() {
+      const statusEl = document.getElementById('saveStatus');
+      const saveBtn = document.getElementById('saveBtn');
+      const avgNum = stepTimes.length
+        ? Number((stepTimes.reduce((a, b) => a + b, 0) / stepTimes.length).toFixed(2))
+        : 0;
+
+      const payload = {
+        fecha: new Date().toLocaleString('es-CL'),
+        paciente: savedPatient,
+        ejercicio: 'Ejercicio 9 - Vergencias y Fusión (' + (selectedMode === 'fusion' ? 'Rojo/Cian' : 'Vergencias') + ')',
+        nivel: level,
+        puntaje: `Aciertos:${hitsCount} · Prom:${avgNum}s · Err:${errorCount}`,
+        percepcion: selectedPerception || 'Sin especificar',
+        observaciones: document.getElementById('obsInput').value.trim()
+      };
+
+      const localHistory = JSON.parse(localStorage.getItem('terapia_registros') || '[]');
+      localHistory.push(payload);
+      localStorage.setItem('terapia_registros', JSON.stringify(localHistory));
+
+      saveBtn.disabled = true;
+      statusEl.textContent = '⏳ Enviando registro...';
+      try {
+        await fetch(TERAPIA_WEBHOOK_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        statusEl.textContent = '✅ Registro guardado correctamente.';
+      } catch (e) {
+        statusEl.textContent = '⚠️ Guardado en el dispositivo (sin conexión a la nube).';
+      } finally {
+        saveBtn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
