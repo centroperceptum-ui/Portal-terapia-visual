@@ -278,7 +278,7 @@
 
     .anaglyph-slider-row {
       display: grid;
-      grid-template-columns: 115px 1fr 56px;
+      grid-template-columns: 125px 1fr 56px;
       align-items: center;
       gap: 10px;
       font-size: 0.85rem;
@@ -301,6 +301,90 @@
       padding: 10px;
       font-size: 1.8rem;
       font-weight: 900;
+    }
+
+    /* Modal de calibración guiada estilo Disparix */
+    .cal-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.92);
+      backdrop-filter: blur(6px);
+      z-index: 1200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .cal-modal-backdrop.open {
+      display: flex;
+    }
+
+    .cal-modal {
+      width: 100%;
+      max-width: 720px;
+      background: #0f172a;
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .cal-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cal-modal-header h3 {
+      margin: 0;
+      font-size: 1.15rem;
+      color: #5eead4;
+    }
+
+    .cal-tabs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .cal-instructions {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      line-height: 1.45;
+    }
+
+    .cal-canvas-wrap {
+      width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      background: #000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .cal-canvas-wrap canvas {
+      width: 100%;
+      max-width: 640px;
+      height: auto;
+      display: block;
+    }
+
+    .cal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
     }
 
     .btn-primary {
@@ -469,12 +553,10 @@
 
     .eye-stim.left-eye {
       color: #fb7185;
-      text-shadow: 0 0 14px rgba(244, 63, 94, 0.35);
     }
 
     .eye-stim.right-eye {
       color: #22d3ee;
-      text-shadow: 0 0 14px rgba(34, 211, 238, 0.35);
     }
 
     .eye-stim.neutral-eye {
@@ -683,6 +765,47 @@
   <div class="stars-layer" id="starsLayer"></div>
   <div class="red-overlay-banner" id="redAlertBanner">⚠️ PÉRDIDA DE FUSIÓN O TIEMPO AGOTADO</div>
 
+  <!-- Modal guiado de calibración rojo / verde -->
+  <div class="cal-modal-backdrop" id="calModalBackdrop">
+    <div class="cal-modal">
+      <div class="cal-modal-header">
+        <h3 id="calModalTitle">👓 Calibrar Filtro Rojo</h3>
+        <div class="cal-tabs">
+          <button type="button" class="choice-pill active" id="tabCalRed" onclick="setCalibrationStep('red')">1. Filtro Rojo</button>
+          <button type="button" class="choice-pill" id="tabCalGreen" onclick="setCalibrationStep('green')">2. Filtro Verde</button>
+        </div>
+      </div>
+
+      <div class="cal-instructions" id="calInstructions">
+        Con tus gafas puestas: mira con ambos ojos y luego tapa tu ojo del filtro rojo para mirar solo con el verde. Ajusta el deslizador hasta que el círculo de puntos rojos desaparezca o se reduzca al máximo.
+      </div>
+
+      <div class="cal-canvas-wrap">
+        <canvas id="calCanvas" width="600" height="320"></canvas>
+      </div>
+
+      <div class="anaglyph-slider-row" id="calRedRow">
+        <span style="color:#fda4af; font-weight:700;">🔴 Filtro Rojo</span>
+        <input type="range" id="modalRedSlider" min="25" max="100" value="95" oninput="syncFromModal('red')" />
+        <span id="modalRedLabel" style="text-align:right; font-weight:700;">95%</span>
+      </div>
+
+      <div class="anaglyph-slider-row hidden" id="calGreenRow">
+        <span style="color:#6ee7b7; font-weight:700;">🟢 Filtro Verde</span>
+        <input type="range" id="modalGreenSlider" min="25" max="100" value="90" oninput="syncFromModal('green')" />
+        <span id="modalGreenLabel" style="text-align:right; font-weight:700;">90%</span>
+      </div>
+
+      <div class="cal-actions">
+        <button type="button" class="choice-pill" onclick="applySuggestedBalance()">⚡ Usar sugerido</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="choice-pill" id="calNextBtn" onclick="nextCalibrationStep()">Siguiente: Verde →</button>
+          <button type="button" class="pause-resume-btn" onclick="closeCalibrationModal()">Listo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="app-container">
     <header class="top-bar">
       <a href="index.html" class="btn-back">← Portal</a>
@@ -696,7 +819,7 @@
     <section class="card" id="setupScreen">
       <h2 class="setup-title">Entrena fusión binocular y rangos de vergencia</h2>
       <p class="setup-desc">
-        Observa la separación o desplazamiento de los estímulos a <strong>40 cm</strong> e indica si logras <strong>Fusión Única (1 imagen)</strong> o si ves <strong>Diplopía / Separación</strong>. Compatible con gafas rojo-cian/turquesa o práctica binocular directa.
+        Observa la separación o desplazamiento de los estímulos a <strong>40 cm</strong> e indica si logras <strong>Fusión Única (1 imagen)</strong> o si ves <strong>Diplopía / Separación</strong>. Compatible con gafas rojo-verde o práctica binocular directa.
       </p>
 
       <div class="mode-grid">
@@ -705,8 +828,8 @@
           <p>Aumenta progresivamente la separación horizontal para exigir fusión binocular sostenida o detectar el punto de ruptura/diplopía.</p>
         </div>
         <div class="mode-card" id="modeFusionBtn" onclick="selectMode('fusion')">
-          <h3>👓 Fusión y Supresión (Rojo / Cian)</h3>
-          <p>Contrasta estímulos rojo y cian con disparidad y cambios de simetría para entrenar fusión central y control de supresión.</p>
+          <h3>👓 Fusión y Supresión (Rojo / Verde)</h3>
+          <p>Contrasta estímulos rojo y verde con disparidad y cambios de simetría para entrenar fusión central y control de supresión.</p>
         </div>
       </div>
 
@@ -722,7 +845,10 @@
         <div class="anaglyph-box">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <strong style="font-size:0.88rem; color:#5eead4;">👓 Calibración Rojo / Verde (Gafas Anaglíficas):</strong>
-            <button type="button" class="choice-pill" style="padding:5px 10px; font-size:0.78rem;" onclick="resetAnaglyphCalibration()">Restablecer</button>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="choice-pill" style="padding:5px 10px; font-size:0.78rem;" onclick="openCalibrationModal('red')">Calibrar filtros</button>
+              <button type="button" class="choice-pill" style="padding:5px 10px; font-size:0.78rem;" onclick="resetAnaglyphCalibration()">Restablecer</button>
+            </div>
           </div>
           <div class="anaglyph-slider-row">
             <span style="color:#fda4af; font-weight:700;">🔴 Intensidad Rojo</span>
@@ -880,16 +1006,11 @@
     const savedPatient = localStorage.getItem('tv_paciente_nombre') || localStorage.getItem('paciente_nombre') || 'Paciente sin nombre';
     document.getElementById('patientDisplay').textContent = 'Paciente: ' + savedPatient;
 
-    const initRedSlider = document.getElementById('redIntensitySlider');
-    const initGreenSlider = document.getElementById('greenIntensitySlider');
-    if (initRedSlider) initRedSlider.value = String(redIntensity);
-    if (initGreenSlider) initGreenSlider.value = String(greenIntensity);
-    updateAnaglyphColors();
-
     let selectedMode = 'vergencias';
     let stimType = 'figuras';
     let redIntensity = Number(localStorage.getItem('tv_anaglyph_red') || 95);
     let greenIntensity = Number(localStorage.getItem('tv_anaglyph_green') || 90);
+    let calibrationStep = 'red';
 
     function getRedColor(pct) {
       const val = Math.round((Math.max(25, Math.min(100, pct)) / 100) * 255);
@@ -901,6 +1022,53 @@
       return `rgb(0, ${val}, 0)`;
     }
 
+    function drawCalibrationCanvas() {
+      const canvas = document.getElementById('calCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      // Semilla determinista para que el patrón de puntos no parpadee al mover el slider
+      let seed = 1337;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const radius = 115;
+
+      if (calibrationStep === 'red') {
+        const rVal = Math.round((redIntensity / 100) * 255);
+        ctx.fillStyle = `rgb(${rVal}, 28, 0)`;
+        ctx.fillRect(0, 0, w, h);
+
+        for (let i = 0; i < 1600; i++) {
+          const angle = rand() * Math.PI * 2;
+          const dist = Math.sqrt(rand()) * radius;
+          const px = cx + Math.cos(angle) * dist;
+          const py = cy + Math.sin(angle) * dist;
+          ctx.fillStyle = 'rgba(20, 0, 0, 0.78)';
+          ctx.fillRect(px, py, 3, 3);
+        }
+      } else {
+        const gTint = Math.round(((100 - greenIntensity) / 100) * 75);
+        ctx.fillStyle = `rgb(${235 - gTint}, ${242 - Math.round(gTint * 0.35)}, ${232 - gTint})`;
+        ctx.fillRect(0, 0, w, h);
+
+        for (let i = 0; i < 1600; i++) {
+          const angle = rand() * Math.PI * 2;
+          const dist = Math.sqrt(rand()) * radius;
+          const px = cx + Math.cos(angle) * dist;
+          const py = cy + Math.sin(angle) * dist;
+          ctx.fillStyle = `rgba(0, ${Math.round((greenIntensity / 100) * 140)}, 30, 0.72)`;
+          ctx.fillRect(px, py, 3, 3);
+        }
+      }
+    }
+
     function updateAnaglyphColors() {
       const redSlider = document.getElementById('redIntensitySlider');
       const greenSlider = document.getElementById('greenIntensitySlider');
@@ -909,6 +1077,13 @@
 
       document.getElementById('redIntensityLabel').textContent = `${redIntensity}%`;
       document.getElementById('greenIntensityLabel').textContent = `${greenIntensity}%`;
+
+      const modalRed = document.getElementById('modalRedSlider');
+      const modalGreen = document.getElementById('modalGreenSlider');
+      if (modalRed) modalRed.value = String(redIntensity);
+      if (modalGreen) modalGreen.value = String(greenIntensity);
+      document.getElementById('modalRedLabel').textContent = `${redIntensity}%`;
+      document.getElementById('modalGreenLabel').textContent = `${greenIntensity}%`;
 
       const redCss = getRedColor(redIntensity);
       const greenCss = getGreenColor(greenIntensity);
@@ -935,17 +1110,69 @@
 
       localStorage.setItem('tv_anaglyph_red', String(redIntensity));
       localStorage.setItem('tv_anaglyph_green', String(greenIntensity));
+      drawCalibrationCanvas();
+    }
+
+    function syncFromModal(channel) {
+      if (channel === 'red') {
+        redIntensity = Number(document.getElementById('modalRedSlider').value);
+        document.getElementById('redIntensitySlider').value = String(redIntensity);
+      } else {
+        greenIntensity = Number(document.getElementById('modalGreenSlider').value);
+        document.getElementById('greenIntensitySlider').value = String(greenIntensity);
+      }
+      updateAnaglyphColors();
+    }
+
+    function setCalibrationStep(step) {
+      calibrationStep = step;
+      const isRed = step === 'red';
+      document.getElementById('calModalTitle').textContent = isRed ? '👓 Calibrar Filtro Rojo' : '👓 Calibrar Filtro Verde';
+      document.getElementById('tabCalRed').classList.toggle('active', isRed);
+      document.getElementById('tabCalGreen').classList.toggle('active', !isRed);
+      document.getElementById('calRedRow').classList.toggle('hidden', !isRed);
+      document.getElementById('calGreenRow').classList.toggle('hidden', isRed);
+      document.getElementById('calNextBtn').textContent = isRed ? 'Siguiente: Verde →' : '← Volver a Rojo';
+      document.getElementById('calInstructions').textContent = isRed
+        ? 'Con tus gafas puestas: mira con ambos ojos y luego tapa tu ojo del filtro rojo para mirar solo con el verde. Ajusta el deslizador hasta que el círculo de puntos rojos desaparezca o se reduzca al máximo.'
+        : 'Sin gafas o alternando: ajusta el filtro verde hasta que el fondo se vea limpio y equilibrado sin tinte excesivo ni supresión del ojo contrario.';
+      drawCalibrationCanvas();
+    }
+
+    function openCalibrationModal(step = 'red') {
+      setCalibrationStep(step);
+      updateAnaglyphColors();
+      document.getElementById('calModalBackdrop').classList.add('open');
+    }
+
+    function closeCalibrationModal() {
+      document.getElementById('calModalBackdrop').classList.remove('open');
+    }
+
+    function nextCalibrationStep() {
+      setCalibrationStep(calibrationStep === 'red' ? 'green' : 'red');
+    }
+
+    function applySuggestedBalance() {
+      redIntensity = 92;
+      greenIntensity = 78;
+      document.getElementById('redIntensitySlider').value = String(redIntensity);
+      document.getElementById('greenIntensitySlider').value = String(greenIntensity);
+      updateAnaglyphColors();
     }
 
     function resetAnaglyphCalibration() {
       redIntensity = 95;
       greenIntensity = 90;
-      const redSlider = document.getElementById('redIntensitySlider');
-      const greenSlider = document.getElementById('greenIntensitySlider');
-      if (redSlider) redSlider.value = String(redIntensity);
-      if (greenSlider) greenSlider.value = String(greenIntensity);
+      document.getElementById('redIntensitySlider').value = String(redIntensity);
+      document.getElementById('greenIntensitySlider').value = String(greenIntensity);
       updateAnaglyphColors();
     }
+
+    // Inicializar controles después de declarar variables (evita TDZ)
+    document.getElementById('redIntensitySlider').value = String(redIntensity);
+    document.getElementById('greenIntensitySlider').value = String(greenIntensity);
+    updateAnaglyphColors();
 
     let level = 1;
     let lives = 3;
@@ -1012,10 +1239,6 @@
       const pool = stimType === 'letras' ? LETTER_POOL : SHAPE_POOL;
       const baseSym = pool[Math.floor(Math.random() * pool.length)];
 
-      // Escenario de prueba:
-      // 0 = fusión (mismo estímulo, separación moderada dentro del rango del nivel)
-      // 1 = diplopía / separación alta (mismo estímulo, separación amplia)
-      // 2 = discrepancia / no coincide (estímulos distintos para evaluar control binocular)
       const scenarioRoll = Math.random();
       let scenario = 'fusion';
       if (scenarioRoll < 0.45) {
@@ -1275,7 +1498,7 @@
       const payload = {
         fecha: new Date().toLocaleString('es-CL'),
         paciente: savedPatient,
-        ejercicio: 'Ejercicio 9 - Vergencias y Fusión (' + (selectedMode === 'fusion' ? 'Rojo/Cian' : 'Vergencias') + ')',
+        ejercicio: 'Ejercicio 9 - Vergencias y Fusión (' + (selectedMode === 'fusion' ? 'Rojo/Verde' : 'Vergencias') + ')',
         nivel: level,
         puntaje: `Aciertos:${hitsCount} · Prom:${avgNum}s · Err:${errorCount}`,
         percepcion: selectedPerception || 'Sin especificar',
