@@ -3,16 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vergencias, Fusión y Estereopsis · Ejercicio 9</title>
+  <title>Vergencias · Regla de Apertura (Convergencia / Divergencia)</title>
   <style>
     :root {
       --bg-deep: #070b19;
-      --bg-card: rgba(15, 23, 42, 0.9);
-      --border-subtle: rgba(45, 212, 191, 0.24);
+      --bg-card: rgba(15, 23, 42, 0.92);
+      --bg-panel: rgba(30, 41, 59, 0.72);
+      --border-subtle: rgba(45, 212, 191, 0.25);
       --accent: #14b8a6;
+      --accent-bright: #2dd4bf;
       --accent-glow: rgba(20, 184, 166, 0.35);
+      --sky: #38bdf8;
       --danger: #f43f5e;
-      --warning: #f59e0b;
       --ok: #10b981;
       --text-main: #f1f5f9;
       --text-muted: #94a3b8;
@@ -35,11 +37,6 @@
       align-items: center;
       padding: 14px;
       overflow-x: hidden;
-      transition: background 0.15s ease;
-    }
-
-    body.screen-red-alert {
-      background: radial-gradient(circle at 50% 30%, #7f1d1d 0%, #3b0712 75%) !important;
     }
 
     .stars-layer {
@@ -53,7 +50,7 @@
       position: absolute;
       background: #ffffff;
       border-radius: 50%;
-      opacity: 0.5;
+      opacity: 0.45;
       animation: twinkle 3.5s infinite ease-in-out;
     }
 
@@ -62,29 +59,11 @@
       50% { opacity: 0.85; transform: scale(1.15); }
     }
 
-    .red-overlay-banner {
-      position: fixed;
-      top: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 999;
-      background: #e11d48;
-      color: #ffffff;
-      border: 2px solid #fecdd3;
-      border-radius: 14px;
-      padding: 12px 22px;
-      font-weight: 800;
-      font-size: 1rem;
-      box-shadow: 0 10px 30px rgba(225, 29, 72, 0.65);
-      text-align: center;
-      display: none;
-    }
-
     .app-container {
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 1040px;
+      max-width: 1120px;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -115,35 +94,6 @@
       cursor: pointer;
     }
 
-    .btn-back:hover {
-      background: rgba(148, 163, 184, 0.25);
-    }
-
-    .btn-pause {
-      background: rgba(245, 158, 11, 0.16);
-      color: #fde68a;
-      border: 1px solid rgba(251, 191, 36, 0.45);
-      border-radius: 10px;
-      padding: 8px 14px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-pause.paused-state {
-      background: rgba(20, 184, 166, 0.24);
-      border-color: #2dd4bf;
-      color: #5eead4;
-    }
-
-    .hud-controls {
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-
     .title-group {
       text-align: center;
       flex: 1;
@@ -152,7 +102,7 @@
     .title-group h1 {
       margin: 0;
       font-size: 1.35rem;
-      color: #2dd4bf;
+      color: var(--accent-bright);
     }
 
     .title-group p {
@@ -182,35 +132,35 @@
     .hidden { display: none !important; }
 
     .setup-title {
-      margin: 0 0 8px;
-      font-size: 1.2rem;
-      color: #2dd4bf;
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+      color: var(--accent-bright);
       text-align: center;
     }
 
     .setup-desc {
-      margin: 0 0 18px;
+      margin: 0 0 16px;
       font-size: 0.94rem;
       color: var(--text-muted);
       text-align: center;
-      line-height: 1.5;
+      line-height: 1.55;
     }
 
     .mode-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      grid-template-columns: repeat(2, 1fr);
       gap: 14px;
       margin-bottom: 16px;
     }
 
     .mode-card {
-      background: rgba(30, 41, 59, 0.72);
+      background: var(--bg-panel);
       border: 2px solid rgba(148, 163, 184, 0.22);
       border-radius: 16px;
-      padding: 15px;
+      padding: 16px;
       cursor: pointer;
       text-align: left;
-      transition: all 0.12s ease;
+      transition: all 0.14s ease;
     }
 
     .mode-card.selected {
@@ -221,7 +171,7 @@
 
     .mode-card h3 {
       margin: 0 0 6px;
-      font-size: 1.02rem;
+      font-size: 1.05rem;
       color: var(--text-main);
     }
 
@@ -229,18 +179,24 @@
       margin: 0;
       font-size: 0.85rem;
       color: var(--text-muted);
-      line-height: 1.4;
+      line-height: 1.45;
     }
 
     .config-panel {
-      background: rgba(30, 41, 59, 0.65);
-      border: 1px solid rgba(45, 212, 191, 0.25);
-      border-radius: 14px;
-      padding: 14px 16px;
+      background: rgba(30, 41, 59, 0.62);
+      border: 1px solid rgba(45, 212, 191, 0.22);
+      border-radius: 16px;
+      padding: 16px;
       margin-bottom: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .config-block h4 {
+      margin: 0 0 8px;
+      font-size: 0.88rem;
+      color: #5eead4;
     }
 
     .pill-row {
@@ -250,7 +206,7 @@
     }
 
     .choice-pill {
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.88);
       border: 1px solid rgba(148, 163, 184, 0.3);
       color: var(--text-main);
       border-radius: 10px;
@@ -266,125 +222,70 @@
       color: #5eead4;
     }
 
-    .anaglyph-box {
-      background: rgba(9, 13, 31, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      border-radius: 12px;
-      padding: 12px 14px;
+    .cal-box {
+      background: rgba(9, 13, 31, 0.78);
+      border: 1px dashed rgba(45, 212, 191, 0.35);
+      border-radius: 14px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
 
-    .anaglyph-slider-row {
-      display: grid;
-      grid-template-columns: 125px 1fr 56px;
+    .cal-row {
+      display: flex;
       align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
       gap: 10px;
-      font-size: 0.85rem;
     }
 
-    .anaglyph-slider-row input[type="range"] {
-      width: 100%;
+    .cal-row label {
+      font-size: 0.86rem;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .cal-row input[type="range"] {
+      width: 190px;
       accent-color: var(--accent);
       cursor: pointer;
     }
 
-    .anaglyph-preview {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 24px;
-      background: rgba(7, 12, 28, 0.92);
-      border: 1px dashed rgba(148, 163, 184, 0.28);
-      border-radius: 10px;
-      padding: 10px;
-      font-size: 1.8rem;
-      font-weight: 900;
-    }
-
-    /* Modal de calibración guiada estilo Disparix */
-    .cal-modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.92);
-      backdrop-filter: blur(6px);
-      z-index: 1200;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .cal-modal-backdrop.open {
-      display: flex;
-    }
-
-    .cal-modal {
-      width: 100%;
-      max-width: 720px;
+    .cal-row input[type="number"],
+    .cal-row select {
       background: #0f172a;
-      border: 1px solid rgba(45, 212, 191, 0.35);
-      border-radius: 20px;
-      padding: 20px;
+      color: #fff;
+      border: 1px solid rgba(45, 212, 191, 0.4);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-weight: 700;
+      width: 110px;
+      text-align: center;
+    }
+
+    .ruler-preview-wrap {
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-    }
-
-    .cal-modal-header {
-      display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px;
+      background: rgba(7, 12, 28, 0.92);
+      border-radius: 10px;
     }
 
-    .cal-modal-header h3 {
-      margin: 0;
-      font-size: 1.15rem;
-      color: #5eead4;
+    .ruler-preview-bar {
+      height: 16px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, var(--accent), var(--sky));
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      transition: width 0.12s ease;
     }
 
-    .cal-tabs {
-      display: flex;
-      gap: 8px;
-    }
-
-    .cal-instructions {
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 12px;
-      padding: 12px 14px;
-      font-size: 0.9rem;
-      color: #e2e8f0;
+    .ruler-note {
+      font-size: 0.82rem;
+      color: #cbd5e1;
       line-height: 1.45;
-    }
-
-    .cal-canvas-wrap {
-      width: 100%;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 2px solid rgba(255, 255, 255, 0.2);
-      background: #000;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .cal-canvas-wrap canvas {
-      width: 100%;
-      max-width: 640px;
-      height: auto;
-      display: block;
-    }
-
-    .cal-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      justify-content: space-between;
     }
 
     .btn-primary {
@@ -400,322 +301,194 @@
       box-shadow: 0 6px 20px var(--accent-glow);
     }
 
-    .hud-bar {
+    .game-layout {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      margin-bottom: 10px;
+      grid-template-columns: 1fr 168px;
+      gap: 16px;
+      align-items: stretch;
     }
 
-    .hud-box {
-      background: rgba(30, 41, 59, 0.78);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      border-radius: 14px;
-      padding: 10px;
-      text-align: center;
-    }
-
-    .hud-label {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      display: block;
-    }
-
-    .hud-value {
-      font-size: 1.12rem;
-      font-weight: 800;
-      color: var(--text-main);
-    }
-
-    .lives-hearts {
-      color: var(--danger);
-      letter-spacing: 2px;
-    }
-
-    .pace-track {
-      width: 100%;
-      height: 8px;
-      background: rgba(30, 41, 59, 0.9);
-      border-radius: 999px;
-      overflow: hidden;
-      margin-bottom: 10px;
-    }
-
-    .pace-fill {
-      height: 100%;
-      width: 100%;
-      background: linear-gradient(90deg, #14b8a6, #38bdf8);
-      transition: width 0.06s linear;
-    }
-
-    .arena-shell {
-      position: relative;
-      width: 100%;
-      min-height: 440px;
-      border-radius: 18px;
-      overflow: hidden;
-    }
-
-    .verg-arena {
-      position: relative;
-      width: 100%;
-      min-height: 440px;
+    .stage-card {
       background: rgba(7, 12, 28, 0.94);
       border: 2px solid rgba(45, 212, 191, 0.28);
-      border-radius: 18px;
-      padding: 20px;
+      border-radius: 20px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      transition: border-color 0.14s, background 0.14s, filter 0.2s;
-    }
-
-    .verg-arena.blurred {
-      filter: blur(6px);
-      pointer-events: none;
-    }
-
-    .verg-arena.error-flash {
-      border-color: #f43f5e !important;
-      background: rgba(127, 29, 29, 0.45) !important;
-    }
-
-    .demand-badge {
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      font-weight: 800;
-      background: rgba(20, 184, 166, 0.16);
-      border: 1px solid rgba(45, 212, 191, 0.45);
-      color: #5eead4;
-    }
-
-    .binocular-stage {
+      min-height: 540px;
       position: relative;
-      width: 100%;
-      flex: 1;
-      min-height: 230px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       overflow: hidden;
     }
 
-    .fixation-cross {
-      position: absolute;
-      width: 18px;
-      height: 18px;
-      opacity: 0.32;
-      pointer-events: none;
-    }
-
-    .fixation-cross::before,
-    .fixation-cross::after {
-      content: "";
-      position: absolute;
-      background: #94a3b8;
-      border-radius: 999px;
-    }
-
-    .fixation-cross::before {
-      width: 18px;
-      height: 2px;
-      top: 8px;
-      left: 0;
-    }
-
-    .fixation-cross::after {
-      width: 2px;
-      height: 18px;
-      top: 0;
-      left: 8px;
-    }
-
-    .stim-pair {
-      position: relative;
+    .stage-header {
+      text-align: center;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      height: 180px;
-    }
-
-    .eye-stim {
-      position: absolute;
-      font-size: 3.4rem;
-      font-weight: 900;
-      line-height: 1;
-      transition: transform 0.2s ease;
-    }
-
-    .eye-stim.left-eye {
-      color: #fb7185;
-    }
-
-    .eye-stim.right-eye {
-      color: #22d3ee;
-    }
-
-    .eye-stim.neutral-eye {
-      color: #f8fafc;
-    }
-
-    .answer-grid {
-      width: 100%;
-      max-width: 680px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-
-    .ans-btn {
-      background: rgba(30, 41, 59, 0.9);
-      border: 2px solid rgba(148, 163, 184, 0.3);
-      color: #f8fafc;
-      border-radius: 14px;
-      padding: 13px 10px;
-      font-size: 0.95rem;
-      font-weight: 800;
-      cursor: pointer;
-      transition: transform 0.1s, border-color 0.12s, background 0.12s;
-    }
-
-    .ans-btn:hover {
-      border-color: var(--accent);
-      background: rgba(20, 184, 166, 0.18);
-    }
-
-    .ans-btn.correct {
-      border-color: #10b981;
-      background: rgba(16, 185, 129, 0.28);
-      color: #6ee7b7;
-    }
-
-    .ans-btn.wrong {
-      border-color: #f43f5e;
-      background: rgba(244, 63, 94, 0.28);
-      color: #fda4af;
-    }
-
-    .pause-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(7, 12, 28, 0.82);
-      backdrop-filter: blur(4px);
-      display: none;
       flex-direction: column;
       align-items: center;
+      gap: 4px;
+      z-index: 2;
+    }
+
+    .prism-readout {
+      font-size: 2.6rem;
+      font-weight: 900;
+      color: var(--sky);
+      line-height: 1;
+      letter-spacing: 1px;
+    }
+
+    .fusion-callout {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #34d399;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .series-meta {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .canvas-stage {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: center;
       justify-content: center;
-      gap: 12px;
-      padding: 20px;
-      text-align: center;
-      z-index: 20;
+      position: relative;
+      min-height: 350px;
     }
 
-    .pause-overlay.active {
+    canvas#vergCanvas {
+      width: 100%;
+      max-width: 860px;
+      height: 360px;
+      display: block;
+      border-radius: 14px;
+    }
+
+    .stage-footer {
       display: flex;
-    }
-
-    .pause-overlay h3 {
-      margin: 0;
-      font-size: 1.35rem;
-      color: #fde68a;
-    }
-
-    .pause-overlay p {
-      margin: 0;
-      font-size: 0.92rem;
-      color: #cbd5e1;
-      max-width: 340px;
-      line-height: 1.45;
-    }
-
-    .pause-actions {
-      display: flex;
+      align-items: center;
+      justify-content: center;
       flex-wrap: wrap;
-      justify-content: center;
       gap: 10px;
-      margin-top: 4px;
+      z-index: 2;
     }
 
-    .pause-resume-btn {
-      background: var(--accent);
-      color: #042f2e;
+    .status-chip {
+      background: rgba(20, 184, 166, 0.14);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      color: #5eead4;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .rail-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      border-radius: 999px;
+      padding: 18px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .rail-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 800;
+    }
+
+    .rail-level {
+      font-size: 2.1rem;
+      font-weight: 900;
+      color: var(--sky);
+      line-height: 1;
+    }
+
+    .step-btn {
+      width: 66px;
+      height: 54px;
+      border-radius: 16px;
+      border: none;
+      background: #22b8f0;
+      color: #041b2d;
+      font-size: 1.8rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(34, 184, 240, 0.35);
+      transition: transform 0.08s ease;
+    }
+
+    .step-btn:active {
+      transform: scale(0.95);
+    }
+
+    .rail-demand {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: #f8fafc;
+      text-align: center;
+    }
+
+    .btn-finish {
+      background: #ec4899;
+      color: #ffffff;
       border: none;
       border-radius: 12px;
-      padding: 10px 18px;
-      font-size: 0.95rem;
+      padding: 10px 14px;
+      font-size: 0.76rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .btn-pause-mini {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
       font-weight: 800;
       cursor: pointer;
-    }
-
-    .pause-setup-btn {
-      background: rgba(30, 41, 59, 0.92);
-      color: var(--text-main);
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      border-radius: 12px;
-      padding: 10px 16px;
-      font-size: 0.92rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .feedback-strip {
-      margin-top: 10px;
-      text-align: center;
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: #5eead4;
-      min-height: 22px;
     }
 
     .summary-stats {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
       gap: 12px;
       margin: 16px 0;
     }
 
     .stat-box {
-      background: rgba(30, 41, 59, 0.72);
+      background: var(--bg-panel);
       border: 1px solid rgba(148, 163, 184, 0.2);
       border-radius: 14px;
-      padding: 12px;
+      padding: 14px;
       text-align: center;
     }
 
     .stat-box strong {
       display: block;
       font-size: 1.35rem;
-      color: #2dd4bf;
+      color: var(--accent-bright);
       margin-top: 4px;
-    }
-
-    .perception-options {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 8px;
-      margin-top: 6px;
-    }
-
-    .perc-btn {
-      background: rgba(30, 41, 59, 0.8);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      color: var(--text-main);
-      border-radius: 10px;
-      padding: 10px;
-      font-size: 0.88rem;
-      cursor: pointer;
-    }
-
-    .perc-btn.active {
-      background: rgba(20, 184, 166, 0.22);
-      border-color: var(--accent);
-      color: #5eead4;
-      font-weight: 700;
     }
 
     textarea {
@@ -754,236 +527,175 @@
       padding: 10px 14px;
     }
 
-    @media (max-width: 640px) {
-      .hud-bar { grid-template-columns: repeat(2, 1fr); }
-      .answer-grid { grid-template-columns: 1fr; }
-      .eye-stim { font-size: 2.7rem; }
+    @media (max-width: 820px) {
+      .game-layout { grid-template-columns: 1fr; }
+      .rail-card {
+        flex-direction: row;
+        border-radius: 20px;
+        padding: 12px 16px;
+        flex-wrap: wrap;
+      }
+      .mode-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <div class="stars-layer" id="starsLayer"></div>
-  <div class="red-overlay-banner" id="redAlertBanner">⚠️ PÉRDIDA DE FUSIÓN O TIEMPO AGOTADO</div>
-
-  <!-- Modal guiado de calibración rojo / verde -->
-  <div class="cal-modal-backdrop" id="calModalBackdrop">
-    <div class="cal-modal">
-      <div class="cal-modal-header">
-        <h3 id="calModalTitle">👓 Calibrar Filtro Rojo</h3>
-        <div class="cal-tabs">
-          <button type="button" class="choice-pill active" id="tabCalRed" onclick="setCalibrationStep('red')">1. Filtro Rojo</button>
-          <button type="button" class="choice-pill" id="tabCalGreen" onclick="setCalibrationStep('green')">2. Filtro Verde</button>
-        </div>
-      </div>
-
-      <div class="cal-instructions" id="calInstructions">
-        Con tus gafas puestas: mira con ambos ojos y luego tapa tu ojo del filtro rojo para mirar solo con el verde. Ajusta el deslizador hasta que el círculo de puntos rojos desaparezca o se reduzca al máximo.
-      </div>
-
-      <div class="cal-canvas-wrap">
-        <canvas id="calCanvas" width="600" height="320"></canvas>
-      </div>
-
-      <div class="anaglyph-slider-row" id="calRedRow">
-        <span style="color:#fda4af; font-weight:700;">🔴 Filtro Rojo</span>
-        <input type="range" id="modalRedSlider" min="25" max="100" value="95" oninput="syncFromModal('red')" />
-        <span id="modalRedLabel" style="text-align:right; font-weight:700;">95%</span>
-      </div>
-
-      <div class="anaglyph-slider-row hidden" id="calGreenRow">
-        <span style="color:#6ee7b7; font-weight:700;">🟢 Filtro Verde</span>
-        <input type="range" id="modalGreenSlider" min="25" max="100" value="90" oninput="syncFromModal('green')" />
-        <span id="modalGreenLabel" style="text-align:right; font-weight:700;">90%</span>
-      </div>
-
-      <div class="cal-actions">
-        <button type="button" class="choice-pill" onclick="applySuggestedBalance()">⚡ Usar sugerido</button>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="choice-pill" id="calNextBtn" onclick="nextCalibrationStep()">Siguiente: Verde →</button>
-          <button type="button" class="pause-resume-btn" onclick="closeCalibrationModal()">Listo</button>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <div class="app-container">
     <header class="top-bar">
       <a href="index.html" class="btn-back">← Portal</a>
       <div class="title-group">
-        <h1>Vergencias, Fusión y Estereopsis</h1>
-        <p>Ejercicio 9 · Disparidad Horizontal, Fusión Binocular y Control de Supresión</p>
+        <h1>Vergencias · Regla de Apertura</h1>
+        <p>Ejercicio 9 · Cálculo Óptico Puro en Δ (Dioptrías Prismáticas) y DIP</p>
       </div>
       <div class="patient-pill" id="patientDisplay">Paciente: Invitado</div>
     </header>
 
+    <!-- CONFIGURACIÓN E INTRODUCCIÓN -->
     <section class="card" id="setupScreen">
-      <h2 class="setup-title">Entrena fusión binocular y rangos de vergencia</h2>
+      <h2 class="setup-title">Entrenamiento de Vergencias con Regla de Apertura</h2>
       <p class="setup-desc">
-        Observa la separación o desplazamiento de los estímulos a <strong>40 cm</strong> e indica si logras <strong>Fusión Única (1 imagen)</strong> o si ves <strong>Diplopía / Separación</strong>. Compatible con gafas rojo-verde o práctica binocular directa.
+        <strong>Instrucción clínica:</strong> Coloca una <strong>regla de apertura</strong> (o, en su defecto, dibuja o recorta un <strong>recuadro guía de 2 cm de ancho × 4 cm de alto</strong> en el centro) a la distancia configurada (estándar <strong>40 cm</strong>). Sin gafas anaglíficas: alinea ambos estímulos hasta lograr <strong>fusión única</strong> y usa <strong>+</strong> / <strong>−</strong> para variar la demanda prismática (Δ).
       </p>
 
       <div class="mode-grid">
-        <div class="mode-card selected" id="modeVergBtn" onclick="selectMode('vergencias')">
-          <h3>↔️ Convergencia / Divergencia</h3>
-          <p>Aumenta progresivamente la separación horizontal para exigir fusión binocular sostenida o detectar el punto de ruptura/diplopía.</p>
+        <div class="mode-card selected" id="cardConvergencia" onclick="selectDirection('convergencia')">
+          <h3>🎯 Convergencia (Demanda BO / Convergencia Fusional)</h3>
+          <p>Calcula la separación real entre centros según Δ, distancia y DIP para exigir convergencia progresiva.</p>
         </div>
-        <div class="mode-card" id="modeFusionBtn" onclick="selectMode('fusion')">
-          <h3>👓 Fusión y Supresión (Rojo / Verde)</h3>
-          <p>Contrasta estímulos rojo y verde con disparidad y cambios de simetría para entrenar fusión central y control de supresión.</p>
+        <div class="mode-card" id="cardDivergencia" onclick="selectDirection('divergencia')">
+          <h3>↔️ Divergencia (Demanda BI / Divergencia Fusional)</h3>
+          <p>Calcula la separación real en Δ para entrenar divergencia fusional y recuperación sin filtros rojo-verde.</p>
         </div>
       </div>
 
       <div class="config-panel">
-        <div>
-          <strong style="font-size:0.88rem; color:#5eead4; display:block; margin-bottom:6px;">🎯 Tipo de estímulo:</strong>
-          <div class="pill-row" id="stimTypeGroup">
-            <button type="button" class="choice-pill active" onclick="selectStimType(this, 'figuras')">⭐ Figuras Geométricas</button>
-            <button type="button" class="choice-pill" onclick="selectStimType(this, 'letras')">🔤 Letras de Fusión</button>
+        <div class="config-block">
+          <h4>🧩 Estímulo de fusión</h4>
+          <div class="pill-row" id="stimGroup">
+            <button type="button" class="choice-pill active" onclick="selectStim(this, 'campana')">🔔 Campana</button>
+            <button type="button" class="choice-pill" onclick="selectStim(this, 'estrella')">⭐ Estrella</button>
+            <button type="button" class="choice-pill" onclick="selectStim(this, 'circulo')">⚪ Círculo</button>
+            <button type="button" class="choice-pill" onclick="selectStim(this, 'cruz')">✚ Cruz</button>
+          </div>
+
+          <h4 style="margin-top:14px;">📐 Paso prismático por nivel</h4>
+          <div class="pill-row" id="stepGroup">
+            <button type="button" class="choice-pill active" onclick="selectStep(this, 2)">2 Δ</button>
+            <button type="button" class="choice-pill" onclick="selectStep(this, 4)">4 Δ</button>
+            <button type="button" class="choice-pill" onclick="selectStep(this, 6)">6 Δ</button>
+          </div>
+
+          <h4 style="margin-top:14px;">🔁 Series de entrenamiento</h4>
+          <div class="pill-row" id="seriesGroup">
+            <button type="button" class="choice-pill" onclick="selectSeries(this, 1)">1 serie</button>
+            <button type="button" class="choice-pill active" onclick="selectSeries(this, 3)">3 series</button>
+            <button type="button" class="choice-pill" onclick="selectSeries(this, 5)">5 series</button>
           </div>
         </div>
 
-        <div class="anaglyph-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <strong style="font-size:0.88rem; color:#5eead4;">👓 Calibración Rojo / Verde (Gafas Anaglíficas):</strong>
-            <div style="display:flex; gap:6px;">
-              <button type="button" class="choice-pill" style="padding:5px 10px; font-size:0.78rem;" onclick="openCalibrationModal('red')">Calibrar filtros</button>
-              <button type="button" class="choice-pill" style="padding:5px 10px; font-size:0.78rem;" onclick="resetAnaglyphCalibration()">Restablecer</button>
-            </div>
+        <div class="cal-box">
+          <h4>📏 Calibración óptica y de pantalla</h4>
+          <div class="ruler-note">
+            Fórmula: <strong>S_cm = Δ × (d_cm / 100)</strong> · Cada estímulo se ubica a <strong>±(S_cm / 2)</strong> respecto al eje medio, referenciado con la <strong>DIP</strong> del paciente.
           </div>
-          <div class="anaglyph-slider-row">
-            <span style="color:#fda4af; font-weight:700;">🔴 Intensidad Rojo</span>
-            <input type="range" id="redIntensitySlider" min="25" max="100" value="95" oninput="updateAnaglyphColors()" />
-            <span id="redIntensityLabel" style="text-align:right; font-weight:700; color:#e2e8f0;">95%</span>
+          <div class="cal-row">
+            <label for="pxPerCmSlider">Escala: <strong id="pxPerCmLabel">38</strong> px/cm</label>
+            <input type="range" id="pxPerCmSlider" min="24" max="64" step="1" value="38" oninput="updateScaleCalibration()" />
           </div>
-          <div class="anaglyph-slider-row">
-            <span style="color:#6ee7b7; font-weight:700;">🟢 Intensidad Verde</span>
-            <input type="range" id="greenIntensitySlider" min="25" max="100" value="90" oninput="updateAnaglyphColors()" />
-            <span id="greenIntensityLabel" style="text-align:right; font-weight:700; color:#e2e8f0;">90%</span>
+          <div class="ruler-preview-wrap">
+            <div class="ruler-preview-bar" id="rulerPreviewBar" style="width:76px;"></div>
+            <span style="font-size:0.78rem; color:#5eead4;" id="rulerPreviewText">Referencia: 2.0 cm (76 px) · Septum: 2.0 × 4.0 cm</span>
           </div>
-          <div class="anaglyph-preview" id="anaglyphPreview">
-            <span id="previewRedChar">F</span>
-            <span id="previewGreenChar">L</span>
+          <div class="cal-row">
+            <label for="distanceCmInput">Distancia de trabajo:</label>
+            <select id="distanceCmInput" onchange="updateScaleCalibration()">
+              <option value="40" selected>40 cm (estándar)</option>
+              <option value="50">50 cm</option>
+              <option value="33">33 cm</option>
+            </select>
           </div>
-        </div>
-
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <label for="paceSecInput" style="font-size:0.88rem; font-weight:700; color:#5eead4;">
-            ⏱️ Tiempo máximo por presentación:
-          </label>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <input type="number" id="paceSecInput" min="2" max="10" step="0.5" value="5"
-              style="width:74px; padding:7px 8px; border-radius:10px; border:1px solid rgba(45,212,191,0.45); background:#090d1f; color:#fff; font-weight:800; text-align:center;" />
-            <span style="font-size:0.84rem; color:#94a3b8;">seg / paso</span>
+          <div class="cal-row">
+            <label for="dipMmInput">DIP (mm):</label>
+            <input type="number" id="dipMmInput" min="48" max="76" step="0.5" value="62" oninput="updateScaleCalibration()" />
           </div>
         </div>
       </div>
 
-      <button class="btn-primary" onclick="startGame()">Comenzar Vergencias y Fusión</button>
+      <button class="btn-primary" onclick="startSession()">Comenzar Vergencia</button>
     </section>
 
+    <!-- PANTALLA DE JUEGO -->
     <section class="card hidden" id="gameScreen">
-      <div class="hud-controls">
-        <button type="button" class="btn-pause" id="pauseBtn" onclick="togglePause()">⏸ Pausa</button>
-      </div>
-
-      <div class="hud-bar">
-        <div class="hud-box">
-          <span class="hud-label">Nivel</span>
-          <span class="hud-value" id="hudLevel">1</span>
-        </div>
-        <div class="hud-box">
-          <span class="hud-label">Vidas</span>
-          <span class="hud-value lives-hearts" id="hudLives">❤️❤️❤️</span>
-        </div>
-        <div class="hud-box">
-          <span class="hud-label">Separación</span>
-          <span class="hud-value" id="hudDisparity">16 px</span>
-        </div>
-        <div class="hud-box">
-          <span class="hud-label">Aciertos</span>
-          <span class="hud-value" id="hudHits">0</span>
-        </div>
-      </div>
-
-      <div class="pace-track">
-        <div class="pace-fill" id="paceFill"></div>
-      </div>
-
-      <div class="arena-shell">
-        <div class="verg-arena" id="vergArena">
-          <div class="demand-badge" id="demandBadge">Demanda: Fusión Binocular</div>
-          <div class="binocular-stage">
-            <div class="fixation-cross"></div>
-            <div class="stim-pair">
-              <div class="eye-stim left-eye" id="leftStim">⭐</div>
-              <div class="eye-stim right-eye" id="rightStim">⭐</div>
-            </div>
+      <div class="game-layout">
+        <div class="stage-card">
+          <div class="stage-header">
+            <div class="prism-readout" id="prismReadout">8 Δ</div>
+            <div class="fusion-callout" id="fusionCallout">¡FUSIONA!</div>
+            <div class="series-meta" id="seriesMeta">Serie 1 de 3 · Convergencia</div>
           </div>
-          <div class="answer-grid">
-            <button type="button" class="ans-btn" id="btnFusion" onclick="handleJudgment('fusion', this)">✅ Fusión Única (1)</button>
-            <button type="button" class="ans-btn" id="btnDiplopia" onclick="handleJudgment('diplopia', this)">👀 Diplopía / Separado (2)</button>
-            <button type="button" class="ans-btn" id="btnMismatch" onclick="handleJudgment('mismatch', this)">⚠️ No Coincide / Supresión</button>
+
+          <div class="canvas-stage">
+            <canvas id="vergCanvas" width="860" height="360"></canvas>
+          </div>
+
+          <div class="stage-footer">
+            <span class="status-chip" id="sepChip">Separación: 0.0 mm (0 px)</span>
+            <span class="status-chip" id="vergAngleChip">Vergencia: 0.0° · DIP 62 mm</span>
+            <span class="status-chip" id="septumChip">Septum: 2.0 × 4.0 cm</span>
+            <button type="button" class="btn-pause-mini" id="pauseBtn" onclick="togglePause()">⏸ Pausa</button>
           </div>
         </div>
 
-        <div class="pause-overlay" id="pauseOverlay">
-          <h3>⏸ Ejercicio en Pausa</h3>
-          <p>El temporizador está detenido. Descansa la vista un momento y reanuda cuando estés listo.</p>
-          <div class="pause-actions">
-            <button type="button" class="pause-resume-btn" onclick="togglePause()">▶ Reanudar</button>
-            <button type="button" class="pause-setup-btn" onclick="resetToSetup()">Cambiar ajustes</button>
+        <aside class="rail-card">
+          <span class="rail-label">Nivel</span>
+          <div class="rail-level" id="railLevel">1</div>
+          <button type="button" class="step-btn" onclick="changeLevel(1)" title="Subir demanda (+)">+</button>
+          <button type="button" class="step-btn" onclick="changeLevel(-1)" title="Bajar demanda (-)">−</button>
+          <div style="text-align:center;">
+            <span class="rail-label" style="display:block;">Demanda</span>
+            <span class="rail-demand" id="railDemand">8 Δ</span>
           </div>
-        </div>
+          <button type="button" class="btn-finish" onclick="finishSession()">Finalizar</button>
+        </aside>
       </div>
-
-      <div class="feedback-strip" id="feedbackStrip">Indica si logras fusión única, diplopía o si hay discrepancia/supresión</div>
     </section>
 
+    <!-- RESUMEN -->
     <section class="card hidden" id="endScreen">
-      <h2 class="setup-title">Sesión de Vergencias y Fusión Finalizada</h2>
-      <p class="setup-desc" id="endSubtitle">Resumen del rendimiento binocular y control de fusión.</p>
+      <h2 class="setup-title">Sesión de Vergencias Finalizada</h2>
+      <p class="setup-desc" id="endSummaryText">Registro completado con regla de apertura.</p>
 
       <div class="summary-stats">
         <div class="stat-box">
-          <span class="hud-label">Nivel Alcanzado</span>
-          <strong id="finalLevel">1</strong>
+          <span class="rail-label">Modo</span>
+          <strong id="sumMode">Convergencia</strong>
         </div>
         <div class="stat-box">
-          <span class="hud-label">Respuestas Correctas</span>
-          <strong id="finalHits">0</strong>
+          <span class="rail-label">Nivel Máximo</span>
+          <strong id="sumMaxLevel">1</strong>
         </div>
         <div class="stat-box">
-          <span class="hud-label">Tiempo Promedio</span>
-          <strong id="finalAvgTime">0.0 s</strong>
+          <span class="rail-label">Demanda Máxima</span>
+          <strong id="sumMaxPrism">8 Δ</strong>
         </div>
         <div class="stat-box">
-          <span class="hud-label">Errores</span>
-          <strong id="finalErrors">0</strong>
+          <span class="rail-label">Pasos Registrados</span>
+          <strong id="sumSteps">0</strong>
         </div>
       </div>
 
-      <div style="margin-bottom:14px;">
-        <label style="font-size:0.9rem; font-weight:600;">¿Cómo percibiste la fusión y el esfuerzo binocular?</label>
-        <div class="perception-options">
-          <button type="button" class="perc-btn" onclick="selectPerception(this, 'Fusión estable y cómoda')">Fusión estable y cómoda</button>
-          <button type="button" class="perc-btn" onclick="selectPerception(this, 'Diplopía en mayor separación')">Diplopía en mayor separación</button>
-          <button type="button" class="perc-btn" onclick="selectPerception(this, 'Supresión o tironeo ocular')">Supresión o tironeo ocular</button>
-        </div>
-      </div>
+      <label for="obsInput" style="font-size:0.9rem; font-weight:600;">Observaciones clínicas (opcional)</label>
+      <textarea id="obsInput" placeholder="Ej. Punto de borrosidad/ruptura con septum 2×4 cm, recuperación..."></textarea>
 
-      <div style="margin-bottom:14px;">
-        <label for="obsInput" style="font-size:0.9rem; font-weight:600;">Observaciones clínicas (opcional)</label>
-        <textarea id="obsInput" placeholder="Ej. Ruptura de fusión en separaciones altas, leve dominancia/supresión..."></textarea>
-      </div>
-
-      <button class="btn-primary" id="saveBtn" onclick="saveSessionRecord()">Guardar Registro de Sesión</button>
-      <div class="feedback-strip" id="saveStatus" style="margin-top:8px;"></div>
-
-      <button class="btn-secondary" onclick="resetToSetup()">Volver a Configurar</button>
+      <button class="btn-primary" style="margin-top:12px;" id="saveBtn" onclick="saveSession()">Guardar Registro</button>
+      <div id="saveStatus" style="text-align:center; margin-top:8px; font-weight:700; color:#5eead4;"></div>
+      <button class="btn-secondary" onclick="backToSetup()">Volver a Configurar</button>
     </section>
 
     <div class="distance-reminder">
-      👁️ Recuerda mantener la pantalla a <strong>40 cm de distancia</strong> de tus ojos durante toda la sesión.
+      👁️ Regla de apertura / recuadro guía: <strong>2 cm de ancho × 4 cm de alto</strong> · Distancia: <strong id="footerDist">40 cm</strong> · Sin gafas anaglíficas.
     </div>
   </div>
 
@@ -991,12 +703,12 @@
     const TERAPIA_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwn2s_otWmwmb8YCGZAeGgG9smMUvjZzHuMHvxWc08URXfBRBLWi3vOLAwPHknab3jj/exec";
 
     const starsLayer = document.getElementById('starsLayer');
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < 48; i++) {
       const s = document.createElement('div');
       s.className = 'star';
-      const size = (Math.random() * 2.5 + 1).toFixed(1);
-      s.style.width = size + 'px';
-      s.style.height = size + 'px';
+      const sz = (Math.random() * 2.4 + 1).toFixed(1);
+      s.style.width = sz + 'px';
+      s.style.height = sz + 'px';
       s.style.left = (Math.random() * 100) + '%';
       s.style.top = (Math.random() * 100) + '%';
       s.style.animationDelay = (Math.random() * 3.5).toFixed(2) + 's';
@@ -1006,511 +718,297 @@
     const savedPatient = localStorage.getItem('tv_paciente_nombre') || localStorage.getItem('paciente_nombre') || 'Paciente sin nombre';
     document.getElementById('patientDisplay').textContent = 'Paciente: ' + savedPatient;
 
-    let selectedMode = 'vergencias';
-    let stimType = 'figuras';
-    let redIntensity = Number(localStorage.getItem('tv_anaglyph_red') || 95);
-    let greenIntensity = Number(localStorage.getItem('tv_anaglyph_green') || 90);
-    let calibrationStep = 'red';
+    let direction = 'convergencia';
+    let stimulus = 'campana';
+    let stepDelta = 2;
+    let totalSeries = 3;
+    let pxPerCm = Number(localStorage.getItem('tv_px_per_cm') || 38);
+    let distanceCm = 40;
+    let dipMm = Number(localStorage.getItem('tv_dip_mm') || 62);
 
-    function getRedColor(pct) {
-      const val = Math.round((Math.max(25, Math.min(100, pct)) / 100) * 255);
-      return `rgb(${val}, 0, 0)`;
+    let level = 1;
+    let maxLevel = 1;
+    let currentSeries = 1;
+    let stepsCount = 0;
+    let isPaused = false;
+
+    function selectDirection(dir) {
+      direction = dir;
+      document.getElementById('cardConvergencia').classList.toggle('selected', dir === 'convergencia');
+      document.getElementById('cardDivergencia').classList.toggle('selected', dir === 'divergencia');
     }
 
-    function getGreenColor(pct) {
-      const val = Math.round((Math.max(25, Math.min(100, pct)) / 100) * 255);
-      return `rgb(0, ${val}, 0)`;
+    function selectStim(btn, stim) {
+      stimulus = stim;
+      document.querySelectorAll('#stimGroup .choice-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
     }
 
-    function drawCalibrationCanvas() {
-      const canvas = document.getElementById('calCanvas');
-      if (!canvas) return;
+    function selectStep(btn, val) {
+      stepDelta = val;
+      document.querySelectorAll('#stepGroup .choice-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function selectSeries(btn, val) {
+      totalSeries = val;
+      document.querySelectorAll('#seriesGroup .choice-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function updateScaleCalibration() {
+      pxPerCm = Number(document.getElementById('pxPerCmSlider').value);
+      distanceCm = Number(document.getElementById('distanceCmInput').value);
+      dipMm = Math.max(48, Math.min(76, Number(document.getElementById('dipMmInput').value) || 62));
+
+      localStorage.setItem('tv_px_per_cm', String(pxPerCm));
+      localStorage.setItem('tv_dip_mm', String(dipMm));
+
+      document.getElementById('pxPerCmLabel').textContent = String(pxPerCm);
+      document.getElementById('footerDist').textContent = `${distanceCm} cm`;
+
+      const barPx = Math.round(2 * pxPerCm);
+      document.getElementById('rulerPreviewBar').style.width = `${barPx}px`;
+      document.getElementById('rulerPreviewText').textContent =
+        `Referencia: 2.0 cm (${barPx} px) · Septum: 2.0 × 4.0 cm · DIP: ${dipMm} mm`;
+    }
+
+    // Cálculo óptico puro:
+    // 1) Demanda prismática en Δ: demandDelta = 8 + (level - 1) * stepDelta
+    // 2) Desviación lineal total a distancia d_cm: shiftCm = demandDelta * (d_cm / 100)
+    // 3) Semidesviación desde eje medio: halfShiftPx = (shiftCm / 2) * pxPerCm
+    // 4) Ángulo de vergencia (grados): atan(demandDelta / 100) * 180 / PI
+    // 5) Demanda de convergencia en MA (metros-ángulo): demandDelta / (dipCm)
+    function computeOptics() {
+      const demandDelta = 8 + (level - 1) * stepDelta;
+      const shiftCm = demandDelta * (distanceCm / 100);
+      const halfShiftPx = (shiftCm / 2) * pxPerCm;
+
+      const septumW = 2.0 * pxPerCm;
+      const septumH = 4.0 * pxPerCm;
+
+      const angleDeg = (Math.atan(demandDelta / 100) * 180) / Math.PI;
+      const dipCm = dipMm / 10;
+      const demandMA = demandDelta / dipCm;
+
+      return { demandDelta, shiftCm, halfShiftPx, septumW, septumH, angleDeg, demandMA };
+    }
+
+    function drawStimulus(ctx, cx, cy, size, kind) {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      if (kind === 'campana') {
+        const grad = ctx.createLinearGradient(0, -size * 0.6, 0, size * 0.6);
+        grad.addColorStop(0, '#fde047');
+        grad.addColorStop(1, '#f59e0b');
+        ctx.fillStyle = grad;
+        ctx.shadowColor = 'rgba(250, 204, 21, 0.35)';
+        ctx.shadowBlur = 16;
+
+        ctx.beginPath();
+        ctx.arc(0, -size * 0.56, size * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(-size * 0.42, size * 0.34);
+        ctx.quadraticCurveTo(-size * 0.36, -size * 0.44, 0, -size * 0.48);
+        ctx.quadraticCurveTo(size * 0.36, -size * 0.44, size * 0.42, size * 0.34);
+        ctx.lineTo(size * 0.54, size * 0.45);
+        ctx.lineTo(-size * 0.54, size * 0.45);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.arc(0, size * 0.52, size * 0.14, 0, Math.PI);
+        ctx.fill();
+      } else if (kind === 'estrella') {
+        ctx.fillStyle = '#facc15';
+        ctx.shadowColor = 'rgba(250, 204, 21, 0.35)';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? size * 0.58 : size * 0.25;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          const x = Math.cos(a) * r;
+          const y = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else if (kind === 'circulo') {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(0, 0, size * 0.46, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#2dd4bf';
+        ctx.beginPath();
+        ctx.arc(0, 0, size * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#2dd4bf';
+        ctx.fillRect(-size * 0.48, -size * 0.11, size * 0.96, size * 0.22);
+        ctx.fillRect(-size * 0.11, -size * 0.48, size * 0.22, size * 0.96);
+      }
+
+      ctx.restore();
+    }
+
+    function renderStage() {
+      const canvas = document.getElementById('vergCanvas');
       const ctx = canvas.getContext('2d');
       const w = canvas.width;
       const h = canvas.height;
-
-      // Semilla determinista para que el patrón de puntos no parpadee al mover el slider
-      let seed = 1337;
-      const rand = () => {
-        seed = (seed * 16807) % 2147483647;
-        return (seed - 1) / 2147483646;
-      };
-
       const cx = w / 2;
-      const cy = h / 2;
-      const radius = 115;
+      const cy = h / 2 + 12;
 
-      if (calibrationStep === 'red') {
-        const rVal = Math.round((redIntensity / 100) * 255);
-        ctx.fillStyle = `rgb(${rVal}, 28, 0)`;
+      ctx.clearRect(0, 0, w, h);
+
+      // Eje medio de referencia
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(cx, 18);
+      ctx.lineTo(cx, h - 18);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const { demandDelta, shiftCm, halfShiftPx, septumW, septumH, angleDeg, demandMA } = computeOptics();
+
+      // Si la separación real supera el ancho disponible del canvas, se advierte sin mentir en la fórmula
+      const maxSafeHalf = (w / 2) - 70;
+      const clampedHalf = Math.min(halfShiftPx, maxSafeHalf);
+      const isClamped = halfShiftPx > maxSafeHalf;
+
+      // Regla de apertura / septum central (2 cm × 4 cm exactos según px/cm)
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.strokeStyle = 'rgba(45, 212, 191, 0.8)';
+      ctx.lineWidth = 2;
+      ctx.fillRect(cx - septumW / 2, cy - septumH / 2, septumW, septumH);
+      ctx.strokeRect(cx - septumW / 2, cy - septumH / 2, septumW, septumH);
+      ctx.fillStyle = '#5eead4';
+      ctx.font = '700 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('2×4 cm', cx, cy + septumH / 2 + 15);
+      ctx.restore();
+
+      // Señales de fusión (+ superior izq, − inferior der)
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '900 32px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('+', cx - clampedHalf, cy - 92);
+      ctx.fillText('−', cx + clampedHalf, cy + 114);
+
+      const stimSize = Math.min(92, Math.max(58, Math.round(1.8 * pxPerCm)));
+      drawStimulus(ctx, cx - clampedHalf, cy, stimSize, stimulus);
+      drawStimulus(ctx, cx + clampedHalf, cy, stimSize, stimulus);
+
+      if (isClamped) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '700 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Nota: separación real excede el ancho del canvas; reduce distancia o px/cm', cx, 22);
+      }
+
+      const dirTag = direction === 'convergencia' ? 'BO' : 'BI';
+      document.getElementById('prismReadout').textContent = `${demandDelta} Δ ${dirTag}`;
+      document.getElementById('railLevel').textContent = String(level);
+      document.getElementById('railDemand').textContent = `${demandDelta} Δ`;
+      document.getElementById('seriesMeta').textContent =
+        `Serie ${currentSeries} de ${totalSeries} · ${direction === 'convergencia' ? 'Convergencia' : 'Divergencia'}`;
+      document.getElementById('sepChip').textContent =
+        `Desviación: ${(shiftCm * 10).toFixed(1)} mm (${Math.round(halfShiftPx * 2)} px)`;
+      document.getElementById('vergAngleChip').textContent =
+        `Ángulo: ${angleDeg.toFixed(1)}° · ${demandMA.toFixed(2)} MA · DIP ${dipMm} mm`;
+      document.getElementById('septumChip').textContent =
+        `Septum: 2.0 × 4.0 cm (${Math.round(septumW)} × ${Math.round(septumH)} px)`;
+
+      if (isPaused) {
+        ctx.fillStyle = 'rgba(7, 12, 28, 0.72)';
         ctx.fillRect(0, 0, w, h);
-
-        for (let i = 0; i < 1600; i++) {
-          const angle = rand() * Math.PI * 2;
-          const dist = Math.sqrt(rand()) * radius;
-          const px = cx + Math.cos(angle) * dist;
-          const py = cy + Math.sin(angle) * dist;
-          ctx.fillStyle = 'rgba(20, 0, 0, 0.78)';
-          ctx.fillRect(px, py, 3, 3);
-        }
-      } else {
-        const gTint = Math.round(((100 - greenIntensity) / 100) * 75);
-        ctx.fillStyle = `rgb(${235 - gTint}, ${242 - Math.round(gTint * 0.35)}, ${232 - gTint})`;
-        ctx.fillRect(0, 0, w, h);
-
-        for (let i = 0; i < 1600; i++) {
-          const angle = rand() * Math.PI * 2;
-          const dist = Math.sqrt(rand()) * radius;
-          const px = cx + Math.cos(angle) * dist;
-          const py = cy + Math.sin(angle) * dist;
-          ctx.fillStyle = `rgba(0, ${Math.round((greenIntensity / 100) * 140)}, 30, 0.72)`;
-          ctx.fillRect(px, py, 3, 3);
-        }
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '800 24px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('PAUSA · Descansa la vista', cx, cy);
       }
     }
 
-    function updateAnaglyphColors() {
-      const redSlider = document.getElementById('redIntensitySlider');
-      const greenSlider = document.getElementById('greenIntensitySlider');
-      if (redSlider) redIntensity = Number(redSlider.value);
-      if (greenSlider) greenIntensity = Number(greenSlider.value);
-
-      document.getElementById('redIntensityLabel').textContent = `${redIntensity}%`;
-      document.getElementById('greenIntensityLabel').textContent = `${greenIntensity}%`;
-
-      const modalRed = document.getElementById('modalRedSlider');
-      const modalGreen = document.getElementById('modalGreenSlider');
-      if (modalRed) modalRed.value = String(redIntensity);
-      if (modalGreen) modalGreen.value = String(greenIntensity);
-      document.getElementById('modalRedLabel').textContent = `${redIntensity}%`;
-      document.getElementById('modalGreenLabel').textContent = `${greenIntensity}%`;
-
-      const redCss = getRedColor(redIntensity);
-      const greenCss = getGreenColor(greenIntensity);
-
-      const prevRed = document.getElementById('previewRedChar');
-      const prevGreen = document.getElementById('previewGreenChar');
-      if (prevRed) {
-        prevRed.style.color = redCss;
-        prevRed.style.textShadow = 'none';
-      }
-      if (prevGreen) {
-        prevGreen.style.color = greenCss;
-        prevGreen.style.textShadow = 'none';
-      }
-
-      const leftEl = document.getElementById('leftStim');
-      const rightEl = document.getElementById('rightStim');
-      if (selectedMode === 'fusion' && leftEl && rightEl) {
-        leftEl.style.color = redCss;
-        leftEl.style.textShadow = 'none';
-        rightEl.style.color = greenCss;
-        rightEl.style.textShadow = 'none';
-      }
-
-      localStorage.setItem('tv_anaglyph_red', String(redIntensity));
-      localStorage.setItem('tv_anaglyph_green', String(greenIntensity));
-      drawCalibrationCanvas();
-    }
-
-    function syncFromModal(channel) {
-      if (channel === 'red') {
-        redIntensity = Number(document.getElementById('modalRedSlider').value);
-        document.getElementById('redIntensitySlider').value = String(redIntensity);
-      } else {
-        greenIntensity = Number(document.getElementById('modalGreenSlider').value);
-        document.getElementById('greenIntensitySlider').value = String(greenIntensity);
-      }
-      updateAnaglyphColors();
-    }
-
-    function setCalibrationStep(step) {
-      calibrationStep = step;
-      const isRed = step === 'red';
-      document.getElementById('calModalTitle').textContent = isRed ? '👓 Calibrar Filtro Rojo' : '👓 Calibrar Filtro Verde';
-      document.getElementById('tabCalRed').classList.toggle('active', isRed);
-      document.getElementById('tabCalGreen').classList.toggle('active', !isRed);
-      document.getElementById('calRedRow').classList.toggle('hidden', !isRed);
-      document.getElementById('calGreenRow').classList.toggle('hidden', isRed);
-      document.getElementById('calNextBtn').textContent = isRed ? 'Siguiente: Verde →' : '← Volver a Rojo';
-      document.getElementById('calInstructions').textContent = isRed
-        ? 'Con tus gafas puestas: mira con ambos ojos y luego tapa tu ojo del filtro rojo para mirar solo con el verde. Ajusta el deslizador hasta que el círculo de puntos rojos desaparezca o se reduzca al máximo.'
-        : 'Sin gafas o alternando: ajusta el filtro verde hasta que el fondo se vea limpio y equilibrado sin tinte excesivo ni supresión del ojo contrario.';
-      drawCalibrationCanvas();
-    }
-
-    function openCalibrationModal(step = 'red') {
-      setCalibrationStep(step);
-      updateAnaglyphColors();
-      document.getElementById('calModalBackdrop').classList.add('open');
-    }
-
-    function closeCalibrationModal() {
-      document.getElementById('calModalBackdrop').classList.remove('open');
-    }
-
-    function nextCalibrationStep() {
-      setCalibrationStep(calibrationStep === 'red' ? 'green' : 'red');
-    }
-
-    function applySuggestedBalance() {
-      redIntensity = 92;
-      greenIntensity = 78;
-      document.getElementById('redIntensitySlider').value = String(redIntensity);
-      document.getElementById('greenIntensitySlider').value = String(greenIntensity);
-      updateAnaglyphColors();
-    }
-
-    function resetAnaglyphCalibration() {
-      redIntensity = 95;
-      greenIntensity = 90;
-      document.getElementById('redIntensitySlider').value = String(redIntensity);
-      document.getElementById('greenIntensitySlider').value = String(greenIntensity);
-      updateAnaglyphColors();
-    }
-
-    // Inicializar controles después de declarar variables (evita TDZ)
-    document.getElementById('redIntensitySlider').value = String(redIntensity);
-    document.getElementById('greenIntensitySlider').value = String(greenIntensity);
-    updateAnaglyphColors();
-
-    let level = 1;
-    let lives = 3;
-    let hitsCount = 0;
-    let errorCount = 0;
-    let stepTimes = [];
-    let selectedPerception = '';
-
-    let gameActive = false;
-    let isPaused = false;
-    let expectedAnswer = 'fusion';
-    let stepStartedAt = 0;
-    let stepPausedAccumMs = 0;
-    let pauseStartedAt = 0;
-    let currentLimitMs = 5000;
-    let timerId = null;
-    let inputLocked = false;
-
-    const SHAPE_POOL = ['⭐', '⚪', '🔺', '🟦', '🔶', '❤️'];
-    const LETTER_POOL = ['F', 'L', 'O', 'E', 'H', 'T', 'X', 'Z'];
-
-    function selectMode(mode) {
-      selectedMode = mode;
-      document.getElementById('modeVergBtn').classList.toggle('selected', mode === 'vergencias');
-      document.getElementById('modeFusionBtn').classList.toggle('selected', mode === 'fusion');
-    }
-
-    function selectStimType(btn, type) {
-      stimType = type;
-      document.querySelectorAll('#stimTypeGroup .choice-pill').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-    }
-
-    let audioCtx = null;
-    function beep(freq, dur = 0.08, type = 'triangle') {
+    function changeLevel(delta) {
       if (isPaused) return;
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + dur + 0.01);
-      } catch (e) {}
-    }
-
-    function buildTrial() {
-      if (!gameActive || isPaused) return;
-      clearInterval(timerId);
-      inputLocked = false;
-
-      document.querySelectorAll('.ans-btn').forEach(b => b.classList.remove('correct', 'wrong'));
-
-      const baseSec = Math.max(2, Math.min(10, parseFloat(document.getElementById('paceSecInput').value) || 5));
-      const adjustedSec = Math.max(1.8, baseSec - (level - 1) * 0.2);
-      currentLimitMs = adjustedSec * 1000;
-
-      const pool = stimType === 'letras' ? LETTER_POOL : SHAPE_POOL;
-      const baseSym = pool[Math.floor(Math.random() * pool.length)];
-
-      const scenarioRoll = Math.random();
-      let scenario = 'fusion';
-      if (scenarioRoll < 0.45) {
-        scenario = 'fusion';
-      } else if (scenarioRoll < 0.78) {
-        scenario = 'diplopia';
-      } else {
-        scenario = 'mismatch';
+      const next = level + delta;
+      if (next < 1) return;
+      level = next;
+      stepsCount++;
+      if (level > maxLevel) maxLevel = level;
+      if (stepsCount % 6 === 0 && currentSeries < totalSeries) {
+        currentSeries++;
       }
-
-      const baseSep = Math.min(95, 14 + (level - 1) * 7);
-      const sepPx = scenario === 'diplopia'
-        ? Math.min(150, baseSep + 38 + Math.floor(Math.random() * 22))
-        : Math.max(8, baseSep + Math.floor((Math.random() - 0.5) * 10));
-
-      let rightSym = baseSym;
-      if (scenario === 'mismatch') {
-        const altPool = pool.filter(x => x !== baseSym);
-        rightSym = altPool[Math.floor(Math.random() * altPool.length)];
-      }
-
-      expectedAnswer = scenario;
-
-      const leftEl = document.getElementById('leftStim');
-      const rightEl = document.getElementById('rightStim');
-      leftEl.textContent = baseSym;
-      rightEl.textContent = rightSym;
-
-      if (selectedMode === 'fusion') {
-        leftEl.className = 'eye-stim left-eye';
-        rightEl.className = 'eye-stim right-eye';
-        leftEl.style.color = getRedColor(redIntensity);
-        leftEl.style.textShadow = 'none';
-        rightEl.style.color = getGreenColor(greenIntensity);
-        rightEl.style.textShadow = 'none';
-        document.getElementById('demandBadge').textContent = `Modo Rojo / Verde · Fusión y Supresión (R:${redIntensity}% / V:${greenIntensity}%)`;
-      } else {
-        leftEl.className = 'eye-stim neutral-eye';
-        rightEl.className = 'eye-stim neutral-eye';
-        leftEl.style.color = '';
-        leftEl.style.textShadow = '';
-        rightEl.style.color = '';
-        rightEl.style.textShadow = '';
-        document.getElementById('demandBadge').textContent = 'Modo Vergencias · Disparidad Horizontal';
-      }
-
-      leftEl.style.transform = `translateX(${-sepPx}px)`;
-      rightEl.style.transform = `translateX(${sepPx}px)`;
-
-      document.getElementById('hudDisparity').textContent = `${sepPx * 2} px`;
-      document.getElementById('feedbackStrip').textContent =
-        selectedMode === 'fusion'
-          ? 'Evalúa fusión única, diplopía o diferencia entre ambos estímulos'
-          : 'Evalúa si mantienes fusión única o percibes separación/diplopía';
-
-      stepStartedAt = performance.now();
-      stepPausedAccumMs = 0;
-      startCountdown();
-    }
-
-    function startCountdown() {
-      clearInterval(timerId);
-      const fill = document.getElementById('paceFill');
-      timerId = setInterval(() => {
-        if (!gameActive || isPaused) return;
-        const elapsed = Math.max(0, performance.now() - stepStartedAt - stepPausedAccumMs);
-        const pct = Math.max(0, 100 - (elapsed / currentLimitMs) * 100);
-        fill.style.width = pct + '%';
-
-        if (elapsed >= currentLimitMs) {
-          clearInterval(timerId);
-          triggerError('Tiempo de respuesta agotado');
-        }
-      }, 45);
-    }
-
-    function handleJudgment(choice, btnEl) {
-      if (!gameActive || isPaused || inputLocked) return;
-      inputLocked = true;
-      clearInterval(timerId);
-
-      if (choice === expectedAnswer) {
-        const dtSec = Math.max(0, (performance.now() - stepStartedAt - stepPausedAccumMs) / 1000);
-        stepTimes.push(dtSec);
-        hitsCount++;
-        btnEl.classList.add('correct');
-        beep(740, 0.06, 'triangle');
-
-        if (hitsCount % 4 === 0) level++;
-        updateHUD();
-
-        setTimeout(() => {
-          if (gameActive && !isPaused) buildTrial();
-        }, 280);
-      } else {
-        btnEl.classList.add('wrong');
-        const labelMap = {
-          fusion: 'Fusión Única',
-          diplopia: 'Diplopía / Separado',
-          mismatch: 'No Coincide / Supresión'
-        };
-        triggerError(`Respuesta esperada: ${labelMap[expectedAnswer]}`);
-      }
-    }
-
-    function triggerError(reason) {
-      if (!gameActive || isPaused) return;
-      errorCount++;
-      lives = Math.max(0, lives - 1);
-      updateHUD();
-
-      beep(190, 0.2, 'sawtooth');
-      document.body.classList.add('screen-red-alert');
-      document.getElementById('vergArena').classList.add('error-flash');
-
-      const banner = document.getElementById('redAlertBanner');
-      banner.textContent = `⚠️ ${reason}`;
-      banner.style.display = 'block';
-
-      if (lives <= 0) {
-        setTimeout(() => {
-          document.body.classList.remove('screen-red-alert');
-          document.getElementById('vergArena').classList.remove('error-flash');
-          banner.style.display = 'none';
-          endGame('Te quedaste sin las 3 vidas.');
-        }, 850);
-        return;
-      }
-
-      setTimeout(() => {
-        document.body.classList.remove('screen-red-alert');
-        document.getElementById('vergArena').classList.remove('error-flash');
-        banner.style.display = 'none';
-        if (gameActive && !isPaused) buildTrial();
-      }, 900);
-    }
-
-    function setPausedState(pause) {
-      if (!gameActive) return;
-      const pauseOverlay = document.getElementById('pauseOverlay');
-      const arena = document.getElementById('vergArena');
-      const pauseBtn = document.getElementById('pauseBtn');
-
-      if (pause && !isPaused) {
-        isPaused = true;
-        pauseStartedAt = performance.now();
-        clearInterval(timerId);
-        pauseOverlay.classList.add('active');
-        arena.classList.add('blurred');
-        pauseBtn.textContent = '▶ Reanudar';
-        pauseBtn.classList.add('paused-state');
-      } else if (!pause && isPaused) {
-        stepPausedAccumMs += Math.max(0, performance.now() - pauseStartedAt);
-        isPaused = false;
-        pauseOverlay.classList.remove('active');
-        arena.classList.remove('blurred');
-        pauseBtn.textContent = '⏸ Pausa';
-        pauseBtn.classList.remove('paused-state');
-        startCountdown();
-      }
-    }
-
-    function clearPauseState() {
-      isPaused = false;
-      pauseStartedAt = 0;
-      stepPausedAccumMs = 0;
-      document.getElementById('pauseOverlay')?.classList.remove('active');
-      document.getElementById('vergArena')?.classList.remove('blurred');
-      const pauseBtn = document.getElementById('pauseBtn');
-      if (pauseBtn) {
-        pauseBtn.textContent = '⏸ Pausa';
-        pauseBtn.classList.remove('paused-state');
-      }
+      renderStage();
     }
 
     function togglePause() {
-      setPausedState(!isPaused);
+      isPaused = !isPaused;
+      document.getElementById('pauseBtn').textContent = isPaused ? '▶ Reanudar' : '⏸ Pausa';
+      renderStage();
     }
 
-    document.addEventListener('keydown', (e) => {
-      if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && gameActive) {
-        e.preventDefault();
-        togglePause();
-        return;
-      }
-      if (!gameActive || isPaused) return;
-      if (e.key === '1') handleJudgment('fusion', document.getElementById('btnFusion'));
-      if (e.key === '2') handleJudgment('diplopia', document.getElementById('btnDiplopia'));
-    });
-
-    function updateHUD() {
-      document.getElementById('hudLevel').textContent = level;
-      document.getElementById('hudHits').textContent = hitsCount;
-      document.getElementById('hudLives').textContent =
-        '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
-    }
-
-    function startGame() {
-      clearPauseState();
+    function startSession() {
       level = 1;
-      lives = 3;
-      hitsCount = 0;
-      errorCount = 0;
-      stepTimes = [];
-      selectedPerception = '';
-      gameActive = true;
-
+      maxLevel = 1;
+      currentSeries = 1;
+      stepsCount = 0;
+      isPaused = false;
+      document.getElementById('pauseBtn').textContent = '⏸ Pausa';
       document.getElementById('setupScreen').classList.add('hidden');
       document.getElementById('endScreen').classList.add('hidden');
       document.getElementById('gameScreen').classList.remove('hidden');
-
-      updateHUD();
-      buildTrial();
+      renderStage();
     }
 
-    function endGame(reasonText) {
-      gameActive = false;
-      clearPauseState();
-      clearInterval(timerId);
-
+    function finishSession() {
+      isPaused = false;
       document.getElementById('gameScreen').classList.add('hidden');
       document.getElementById('endScreen').classList.remove('hidden');
-      if (reasonText) document.getElementById('endSubtitle').textContent = reasonText;
 
-      const avg = stepTimes.length
-        ? (stepTimes.reduce((a, b) => a + b, 0) / stepTimes.length).toFixed(2) + ' s'
-        : '—';
-
-      document.getElementById('finalLevel').textContent = level;
-      document.getElementById('finalHits').textContent = hitsCount;
-      document.getElementById('finalAvgTime').textContent = avg;
-      document.getElementById('finalErrors').textContent = errorCount;
+      const maxDemand = 8 + (maxLevel - 1) * stepDelta;
+      document.getElementById('sumMode').textContent = direction === 'convergencia' ? 'Convergencia' : 'Divergencia';
+      document.getElementById('sumMaxLevel').textContent = String(maxLevel);
+      document.getElementById('sumMaxPrism').textContent = `${maxDemand} Δ`;
+      document.getElementById('sumSteps').textContent = String(stepsCount);
     }
 
-    function selectPerception(btn, text) {
-      selectedPerception = text;
-      document.querySelectorAll('.perc-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-    }
-
-    function resetToSetup() {
-      gameActive = false;
-      clearPauseState();
-      clearInterval(timerId);
+    function backToSetup() {
       document.getElementById('endScreen').classList.add('hidden');
       document.getElementById('gameScreen').classList.add('hidden');
       document.getElementById('setupScreen').classList.remove('hidden');
     }
 
-    async function saveSessionRecord() {
+    async function saveSession() {
       const statusEl = document.getElementById('saveStatus');
       const saveBtn = document.getElementById('saveBtn');
-      const avgNum = stepTimes.length
-        ? Number((stepTimes.reduce((a, b) => a + b, 0) / stepTimes.length).toFixed(2))
-        : 0;
+      const maxDemand = 8 + (maxLevel - 1) * stepDelta;
 
       const payload = {
         fecha: new Date().toLocaleString('es-CL'),
         paciente: savedPatient,
-        ejercicio: 'Ejercicio 9 - Vergencias y Fusión (' + (selectedMode === 'fusion' ? 'Rojo/Verde' : 'Vergencias') + ')',
-        nivel: level,
-        puntaje: `Aciertos:${hitsCount} · Prom:${avgNum}s · Err:${errorCount}`,
-        percepcion: selectedPerception || 'Sin especificar',
+        ejercicio: `Ejercicio 9 - Regla de Apertura (${direction === 'convergencia' ? 'Convergencia' : 'Divergencia'})`,
+        nivel: maxLevel,
+        puntaje: `DemandaMax:${maxDemand}Δ · Pasos:${stepsCount} · Dist:${distanceCm}cm · DIP:${dipMm}mm`,
+        percepcion: `Septum 2x4cm · Escala ${pxPerCm}px/cm`,
         observaciones: document.getElementById('obsInput').value.trim()
       };
 
-      const localHistory = JSON.parse(localStorage.getItem('terapia_registros') || '[]');
-      localHistory.push(payload);
-      localStorage.setItem('terapia_registros', JSON.stringify(localHistory));
+      const history = JSON.parse(localStorage.getItem('terapia_registros') || '[]');
+      history.push(payload);
+      localStorage.setItem('terapia_registros', JSON.stringify(history));
 
       saveBtn.disabled = true;
-      statusEl.textContent = '⏳ Enviando registro...';
+      statusEl.textContent = '⏳ Guardando registro...';
       try {
         await fetch(TERAPIA_WEBHOOK_URL, {
           method: 'POST',
@@ -1525,6 +1023,10 @@
         saveBtn.disabled = false;
       }
     }
+
+    document.getElementById('pxPerCmSlider').value = String(pxPerCm);
+    document.getElementById('dipMmInput').value = String(dipMm);
+    updateScaleCalibration();
   </script>
 </body>
 </html>
