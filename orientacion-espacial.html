@@ -193,7 +193,7 @@
         </button>
         <button type="button" class="mode-card" id="modeTimedBtn" onclick="setMode('timed')">
           <h3>⚡ Modo Cronometrado</h3>
-          <p>Bloque ajustable con <strong>3 vidas</strong>. Cada error resta 1 vida y <strong>cada 7 aciertos ganas +1 vida</strong>.</p>
+          <p>Tiempo por figura ajustable (se reinicia en cada acierto). Inicias con <strong>3 vidas</strong>; cada error resta 1 vida y <strong>cada 7 aciertos ganas +1 vida</strong>.</p>
         </button>
       </div>
 
@@ -317,6 +317,7 @@
     let currentRound = null;
     let roundShownAt = 0;
     let elapsed = 0;
+    let roundElapsed = 0;
     let lastTick = 0;
     let timerInterval = null;
     let gameActive = false;
@@ -390,6 +391,7 @@
       reactionTimes = [];
       selectedPerception = '';
       elapsed = 0;
+      roundElapsed = 0;
       locked = false;
       gameActive = true;
 
@@ -408,10 +410,22 @@
         const dt = (now - lastTick) / 1000;
         lastTick = now;
         elapsed += dt;
+        roundElapsed += dt;
         if (selectedMode === 'timed') {
-          const rem = Math.max(0, customTimedSeconds - elapsed);
+          const rem = Math.max(0, customTimedSeconds - roundElapsed);
           document.getElementById('hudTime').textContent = rem.toFixed(1) + ' s';
-          if (rem <= 0) finishSession('Tiempo agotado');
+          if (rem <= 0) {
+            errors += 1;
+            streakForLife = 0;
+            lives = Math.max(0, lives - 1);
+            updateHud();
+            if (lives <= 0) {
+              finishSession('Sin vidas');
+            } else {
+              document.getElementById('statusText').textContent = '⏱️ Tiempo agotado en la figura (-1 vida)';
+              nextRound();
+            }
+          }
         } else {
           document.getElementById('hudTime').textContent = elapsed.toFixed(1) + ' s';
         }
@@ -420,6 +434,10 @@
 
     function nextRound() {
       locked = false;
+      roundElapsed = 0;
+      if (selectedMode === 'timed') {
+        document.getElementById('hudTime').textContent = customTimedSeconds.toFixed(1) + ' s';
+      }
       const item = pickItem();
       const sym = item.kind === 'letter' ? item.char : 'figura';
       const task = TASKS[Math.floor(Math.random() * TASKS.length)];
