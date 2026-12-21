@@ -98,28 +98,6 @@
       background: rgba(148, 163, 184, 0.25);
     }
 
-    .btn-pause {
-      background: rgba(245, 158, 11, 0.16);
-      color: #fde68a;
-      border: 1px solid rgba(251, 191, 36, 0.45);
-      border-radius: 10px;
-      padding: 8px 14px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background 0.2s, transform 0.1s;
-    }
-
-    .btn-pause:hover {
-      background: rgba(245, 158, 11, 0.26);
-    }
-
-    .btn-pause.paused-state {
-      background: rgba(20, 184, 166, 0.22);
-      color: #5eead4;
-      border-color: var(--accent);
-    }
-
     .title-group {
       text-align: center;
       flex: 1;
@@ -321,11 +299,6 @@
       color: #5eead4;
     }
 
-    .arena-wrapper {
-      position: relative;
-      width: 100%;
-    }
-
     .split-arena {
       position: relative;
       width: 100%;
@@ -338,51 +311,7 @@
       grid-template-columns: 1fr 1.15fr;
       gap: 16px;
       align-items: center;
-      transition: border-color 0.12s, box-shadow 0.12s, filter 0.2s;
-    }
-
-    .split-arena.blurred {
-      filter: blur(5px);
-      pointer-events: none;
-    }
-
-    .pause-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(7, 11, 25, 0.84);
-      border-radius: 18px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      padding: 20px;
-      text-align: center;
-      z-index: 20;
-      backdrop-filter: blur(4px);
-    }
-
-    .pause-overlay h3 {
-      margin: 0;
-      font-size: 1.45rem;
-      color: #fde68a;
-    }
-
-    .pause-overlay p {
-      margin: 0;
-      color: var(--text-muted);
-      font-size: 0.92rem;
-      max-width: 360px;
-      line-height: 1.45;
-    }
-
-    .pause-actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 10px;
-      width: 100%;
-      max-width: 340px;
+      transition: border-color 0.12s, box-shadow 0.12s;
     }
 
     .split-arena.flash-ok {
@@ -635,7 +564,7 @@
       <div class="mode-grid">
         <div class="mode-card selected" id="modeFreeBtn" onclick="selectMode('libre')">
           <h3>⏱️ Modo Libre (Precisión)</h3>
-          <p>Mide tu tiempo de reacción promedio en ambas tareas sin reloj de cuenta regresiva. Cuentas con <strong>3 vidas</strong>: cada error al tocar fuera de regla o cada señal periférica vencida resta 1 vida.</p>
+          <p>Mide tu tiempo de reacción promedio en ambas tareas sin reloj de cuenta regresiva. Inicias con <strong>6 vidas</strong>, <strong>no pierdes vidas</strong> por errores ni alertas vencidas, y <strong>cada 7 aciertos ganas +1 vida</strong>.</p>
         </div>
         <div class="mode-card" id="modeTimedBtn" onclick="selectMode('cronometrado')">
           <h3>⚡ Modo Cronometrado</h3>
@@ -671,8 +600,7 @@
     </section>
 
     <section class="card hidden" id="gameScreen">
-      <div style="display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-bottom:8px;">
-        <button type="button" class="btn-pause" id="pauseBtn" onclick="togglePause()">⏸ Pausa</button>
+      <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
         <button type="button" class="btn-back" id="hudAudioBtn" onclick="toggleArcadeAudio()">🎵 Sonido ON</button>
       </div>
 
@@ -710,36 +638,25 @@
         </div>
       </div>
 
-      <div class="arena-wrapper">
-        <div class="split-arena" id="splitArena">
-          <div class="center-zone">
-            <span class="zone-label">Foco Central</span>
-            <button type="button" class="center-stimulus-btn" id="centerStimBtn" onclick="handleCenterClick()">
-              <span id="centerStimContent" style="font-size:2.4rem; font-weight:800;">2</span>
-            </button>
-            <span style="font-size:0.8rem; color:#94a3b8;" id="centerHint">Toca solo si cumple la regla</span>
-          </div>
-
-          <div class="peripheral-zone">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="zone-label">Campo Lateral</span>
-              <span style="font-size:0.8rem; color:#5eead4; font-weight:700;" id="periphTimerLabel">Alerta activa</span>
-            </div>
-            <div class="periph-grid" id="periphGrid"></div>
-          </div>
+      <div class="split-arena" id="splitArena">
+        <div class="center-zone">
+          <span class="zone-label">Foco Central</span>
+          <button type="button" class="center-stimulus-btn" id="centerStimBtn" onclick="handleCenterClick()">
+            <span id="centerStimContent" style="font-size:2.4rem; font-weight:800;">2</span>
+          </button>
+          <span style="font-size:0.8rem; color:#94a3b8;" id="centerHint">Toca solo si cumple la regla</span>
         </div>
 
-        <div class="pause-overlay hidden" id="pauseOverlay">
-          <h3>⏸ Ejercicio en Pausa</h3>
-          <p>Las señales central y periférica están detenidas. Descansa la vista o ajusta la distancia de 40 cm y continúa cuando estés listo.</p>
-          <div class="pause-actions">
-            <button type="button" class="btn-primary" onclick="togglePause()">▶ Reanudar</button>
-            <button type="button" class="btn-secondary" style="margin-top:0;" onclick="resetToSetup()">Reiniciar / Configurar</button>
+        <div class="peripheral-zone">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="zone-label">Campo Lateral</span>
+            <span style="font-size:0.8rem; color:#5eead4; font-weight:700;" id="periphTimerLabel">Alerta activa</span>
           </div>
+          <div class="periph-grid" id="periphGrid"></div>
         </div>
       </div>
 
-      <div class="feedback-strip" id="feedbackStrip" style="margin-top:10px;">Atento a ambas zonas a la vez</div>
+      <div class="feedback-strip" id="feedbackStrip">Atento a ambas zonas a la vez</div>
     </section>
 
     <section class="card hidden" id="endScreen">
@@ -813,25 +730,30 @@
     let selectedMode = 'libre';
     let customTimedSeconds = 35;
 
+    const FREE_INITIAL_LIVES = 6;
+    const TIMED_INITIAL_LIVES = 3;
+    const FREE_LIFE_EVERY_HITS = 7;
+
     let errorCooldownUntil = 0;
     let level = 1;
     let lives = 3;
+    let maxLivesShown = 3;
+    let freeHitStreakForLife = 0;
     let centralHits = 0;
     let periphHits = 0;
     let errorCount = 0;
     let reactionTimes = [];
     let selectedPerception = '';
+    let periphIsTrap = false;
+    let trapCount = 0;
+    let trapInhibitedHits = 0;
 
     let centerIsTarget = false;
     let centerShownAt = 0;
-    let centerRemainingMs = 0;
     let centerCycleTimer = null;
 
     let periphTargetIdx = -1;
     let periphShownAt = 0;
-    let periphExpireRemainingMs = 0;
-    let periphSpawnRemainingMs = 0;
-    let periphSpawnScheduledAt = 0;
     let periphExpireTimer = null;
     let periphSpawnTimer = null;
 
@@ -839,7 +761,6 @@
     let lastTick = 0;
     let timerInterval = null;
     let gameActive = false;
-    let isPaused = false;
 
     const CENTRAL_RULES = [
       { id: 'even', label: 'Toca solo NÚMEROS PARES' },
@@ -903,7 +824,7 @@
     }
 
     function playTone(freq, duration = 0.09, type = 'triangle', gainPeak = 0.036) {
-      if (!musicEnabled || isPaused) return;
+      if (!musicEnabled) return;
       ensureAudioCtx();
       if (!audioCtx) return;
 
@@ -939,11 +860,11 @@
 
     function startArcadeBGM() {
       stopArcadeBGM();
-      if (!musicEnabled || isPaused) return;
+      if (!musicEnabled) return;
       ensureAudioCtx();
       noteStep = 0;
       bgmTimer = setInterval(() => {
-        if (!musicEnabled || !gameActive || isPaused) return;
+        if (!musicEnabled || !gameActive) return;
         const freq = arcadeNotes[noteStep % arcadeNotes.length];
         playTone(freq, 0.12, 'triangle', 0.022);
         noteStep++;
@@ -968,83 +889,12 @@
 
       if (musicEnabled) {
         ensureAudioCtx();
-        if (gameActive && !isPaused) startArcadeBGM();
+        if (gameActive) startArcadeBGM();
         playTone(587.33, 0.08, 'triangle', 0.035);
       } else {
         stopArcadeBGM();
       }
     }
-
-    function setPausedState(pause) {
-      if (!gameActive) return;
-      const overlay = document.getElementById('pauseOverlay');
-      const arena = document.getElementById('splitArena');
-      const pauseBtn = document.getElementById('pauseBtn');
-      const now = performance.now();
-
-      if (pause && !isPaused) {
-        isPaused = true;
-        sessionElapsedSeconds += (now - lastTick) / 1000;
-
-        // Guardar tiempo restante del estímulo central
-        const elapsedCenter = now - centerShownAt;
-        centerRemainingMs = Math.max(250, centerRemainingMs - elapsedCenter);
-        clearTimeout(centerCycleTimer);
-
-        // Guardar tiempo restante del estímulo periférico o su próximo spawn
-        if (periphTargetIdx !== -1) {
-          const elapsedPeriph = now - periphShownAt;
-          periphExpireRemainingMs = Math.max(300, periphExpireRemainingMs - elapsedPeriph);
-          clearTimeout(periphExpireTimer);
-        } else if (periphSpawnScheduledAt > 0) {
-          const elapsedSpawn = now - periphSpawnScheduledAt;
-          periphSpawnRemainingMs = Math.max(150, periphSpawnRemainingMs - elapsedSpawn);
-          clearTimeout(periphSpawnTimer);
-        }
-
-        stopArcadeBGM();
-        overlay.classList.remove('hidden');
-        arena.classList.add('blurred');
-        pauseBtn.textContent = '▶ Reanudar';
-        pauseBtn.classList.add('paused-state');
-      } else if (!pause && isPaused) {
-        isPaused = false;
-        lastTick = now;
-
-        overlay.classList.add('hidden');
-        arena.classList.remove('blurred');
-        pauseBtn.textContent = '⏸ Pausa';
-        pauseBtn.classList.remove('paused-state');
-
-        // Reanudar ciclo central sin perder el estímulo visible
-        centerShownAt = now;
-        centerCycleTimer = setTimeout(() => {
-          nextCenterStimulus();
-        }, centerRemainingMs);
-
-        // Reanudar periférico exactamente donde estaba
-        if (periphTargetIdx !== -1) {
-          periphShownAt = now;
-          schedulePeriphExpiration(periphExpireRemainingMs);
-        } else {
-          scheduleNextPeriphSpawn(periphSpawnRemainingMs || 500);
-        }
-
-        if (musicEnabled) startArcadeBGM();
-      }
-    }
-
-    function togglePause() {
-      setPausedState(!isPaused);
-    }
-
-    document.addEventListener('keydown', (e) => {
-      if (!gameActive) return;
-      if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
-        e.preventDefault();
-        togglePause();
-      }
-    });
 
     function createPeriphSVG(key, sizePx, color) {
       const s = Math.max(24, sizePx);
@@ -1079,9 +929,13 @@
 
       btns.forEach((btn, i) => {
         btn.classList.remove('target-active');
-        if (i === periphTargetIdx) {
+        if (!periphIsTrap && i === periphTargetIdx) {
           btn.classList.add('target-active');
           btn.innerHTML = createPeriphSVG(activePeriphTarget.key, sizePx, activePeriphTarget.color);
+        } else if (periphIsTrap && i === periphTargetIdx) {
+          // Trampa de inhibición: se pide el objetivo, pero aparece otra figura
+          const decoy = distractors[(i + level) % distractors.length];
+          btn.innerHTML = createPeriphSVG(decoy.key, sizePx, '#f59e0b');
         } else {
           if (level >= 3 && (i + level) % 3 === 0) {
             const d = distractors[i % distractors.length];
@@ -1093,59 +947,76 @@
       });
     }
 
-    function schedulePeriphExpiration(durationMs) {
-      clearTimeout(periphExpireTimer);
-      periphExpireRemainingMs = durationMs;
-      periphExpireTimer = setTimeout(() => {
-        if (!gameActive || isPaused || periphTargetIdx === -1) return;
-        periphTargetIdx = -1;
-        renderPeriphGrid(Math.max(26, Math.min(44, Math.round(8.5 * pxPerMm))));
-        document.getElementById('periphTimerLabel').textContent = 'Alerta vencida';
-        registerError('No respondiste a tiempo al estímulo periférico');
-        scheduleNextPeriphSpawn();
-      }, durationMs);
-    }
-
     function spawnPeriphAlert() {
-      if (!gameActive || isPaused) return;
+      if (!gameActive) return;
       clearTimeout(periphExpireTimer);
-      periphSpawnScheduledAt = 0;
 
       const newIdx = Math.floor(Math.random() * 9);
       periphTargetIdx = newIdx;
+      periphIsTrap = Math.random() < 0.28;
+      if (periphIsTrap) trapCount++;
       periphShownAt = performance.now();
       playAlertSfx();
       renderPeriphGrid(Math.max(26, Math.min(44, Math.round(8.5 * pxPerMm))));
-      document.getElementById('periphTimerLabel').textContent = `¡Toca ${activePeriphTarget.name}!`;
+      document.getElementById('periphTimerLabel').textContent = periphIsTrap
+        ? `¡Toca ${activePeriphTarget.name}! (trampa: inhibe si no está)`
+        : `¡Toca ${activePeriphTarget.name}!`;
 
       const windowMs = Math.max(1600, 3400 - (level - 1) * 140);
-      schedulePeriphExpiration(windowMs);
+      periphExpireTimer = setTimeout(() => {
+        if (!gameActive || periphTargetIdx === -1) return;
+        const wasTrap = periphIsTrap;
+        periphTargetIdx = -1;
+        periphIsTrap = false;
+        renderPeriphGrid(Math.max(26, Math.min(44, Math.round(8.5 * pxPerMm))));
+        if (wasTrap) {
+          trapInhibitedHits++;
+          playOkSfx();
+          setFeedback('✓ Buena inhibición periférica: no caíste en la trampa');
+          awardHitAndCheckLife();
+          updateHUD();
+        } else {
+          document.getElementById('periphTimerLabel').textContent = 'Alerta vencida';
+          registerError('No respondiste a tiempo al estímulo periférico');
+        }
+        scheduleNextPeriphSpawn();
+      }, windowMs);
     }
 
-    function scheduleNextPeriphSpawn(customDelayMs) {
+    function scheduleNextPeriphSpawn() {
       clearTimeout(periphSpawnTimer);
-      if (!gameActive || isPaused) return;
-      const delayMs = customDelayMs !== undefined ? customDelayMs : Math.max(550, 1350 - (level - 1) * 70);
-      periphSpawnRemainingMs = delayMs;
-      periphSpawnScheduledAt = performance.now();
+      if (!gameActive) return;
+      const delayMs = Math.max(550, 1350 - (level - 1) * 70);
       periphSpawnTimer = setTimeout(() => {
         spawnPeriphAlert();
       }, delayMs);
     }
 
     function handlePeriphClick(idx) {
-      if (!gameActive || isPaused) return;
+      if (!gameActive) return;
       if (idx === periphTargetIdx) {
+        if (periphIsTrap) {
+          periphTargetIdx = -1;
+          periphIsTrap = false;
+          clearTimeout(periphExpireTimer);
+          renderPeriphGrid(Math.max(26, Math.min(44, Math.round(8.5 * pxPerMm))));
+          document.getElementById('periphTimerLabel').textContent = 'Esperando señal...';
+          registerError(`Trampa: no era ${activePeriphTarget.name}`);
+          scheduleNextPeriphSpawn();
+          return;
+        }
         const rt = (performance.now() - periphShownAt) / 1000;
         reactionTimes.push(rt);
         periphHits++;
         periphTargetIdx = -1;
+        periphIsTrap = false;
         clearTimeout(periphExpireTimer);
         playOkSfx();
         flashArena('flash-ok');
         setFeedback(`✓ Periférico acertado en ${rt.toFixed(2)} s`);
         renderPeriphGrid(Math.max(26, Math.min(44, Math.round(8.5 * pxPerMm))));
         document.getElementById('periphTimerLabel').textContent = 'Esperando señal...';
+        awardHitAndCheckLife();
         checkLevelProgress();
         updateHUD();
         scheduleNextPeriphSpawn();
@@ -1155,7 +1026,7 @@
     }
 
     function nextCenterStimulus() {
-      if (!gameActive || isPaused) return;
+      if (!gameActive) return;
       clearTimeout(centerCycleTimer);
 
       const fontPx = Math.max(24, Math.min(48, Math.round(10.5 * pxPerMm)));
@@ -1178,14 +1049,13 @@
       centerShownAt = performance.now();
 
       const cycleMs = Math.max(950, 1850 - (level - 1) * 75);
-      centerRemainingMs = cycleMs;
       centerCycleTimer = setTimeout(() => {
         nextCenterStimulus();
       }, cycleMs);
     }
 
     function handleCenterClick() {
-      if (!gameActive || isPaused) return;
+      if (!gameActive) return;
       if (centerIsTarget) {
         const rt = (performance.now() - centerShownAt) / 1000;
         reactionTimes.push(rt);
@@ -1194,6 +1064,7 @@
         playOkSfx();
         flashArena('flash-ok');
         setFeedback(`✓ Foco central acertado en ${rt.toFixed(2)} s`);
+        awardHitAndCheckLife();
         checkLevelProgress();
         updateHUD();
         nextCenterStimulus();
@@ -1215,16 +1086,34 @@
       }
     }
 
+    function awardHitAndCheckLife() {
+      if (selectedMode !== 'libre') return;
+      freeHitStreakForLife++;
+      if (freeHitStreakForLife >= FREE_LIFE_EVERY_HITS) {
+        freeHitStreakForLife = 0;
+        lives++;
+        if (lives > maxLivesShown) maxLivesShown = lives;
+        setFeedback(`💚 ¡7 aciertos! Ganaste +1 vida (Total: ${lives})`);
+      }
+    }
+
     function registerError(msg) {
-      if (!gameActive || isPaused) return;
+      if (!gameActive) return;
       const now = performance.now();
       if (now < errorCooldownUntil) return;
       errorCooldownUntil = now + 450;
 
       errorCount++;
-      lives = Math.max(0, lives - 1);
       playErrSfx();
       flashArena('flash-err');
+
+      if (selectedMode === 'libre') {
+        setFeedback(`⚠️ Error (Modo Libre sin pérdida de vida): ${msg}`);
+        updateHUD();
+        return;
+      }
+
+      lives = Math.max(0, lives - 1);
       setFeedback(`⚠️ Error (-1 vida): ${msg}`);
       updateHUD();
 
@@ -1248,14 +1137,20 @@
     function updateHUD() {
       document.getElementById('hudLevel').textContent = level;
       document.getElementById('hudHits').textContent = `${centralHits} / ${periphHits}`;
+      const cap = Math.max(maxLivesShown, lives, 3);
       document.getElementById('hudLives').textContent =
-        '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+        '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, Math.min(3, cap - lives)));
     }
 
     function startGame() {
       errorCooldownUntil = 0;
       level = 1;
-      lives = 3;
+      lives = selectedMode === 'libre' ? FREE_INITIAL_LIVES : TIMED_INITIAL_LIVES;
+      maxLivesShown = lives;
+      freeHitStreakForLife = 0;
+      trapCount = 0;
+      trapInhibitedHits = 0;
+      periphIsTrap = false;
       centralHits = 0;
       periphHits = 0;
       errorCount = 0;
@@ -1263,14 +1158,7 @@
       sessionElapsedSeconds = 0;
       selectedPerception = '';
       periphTargetIdx = -1;
-      isPaused = false;
       gameActive = true;
-
-      document.getElementById('pauseOverlay').classList.add('hidden');
-      document.getElementById('splitArena').classList.remove('blurred');
-      const pauseBtn = document.getElementById('pauseBtn');
-      pauseBtn.textContent = '⏸ Pausa';
-      pauseBtn.classList.remove('paused-state');
 
       activeCentralRule = CENTRAL_RULES[0];
       activePeriphTarget = PERIPH_TARGETS[0];
@@ -1310,7 +1198,7 @@
       const hudTimer = document.getElementById('hudTimer');
 
       timerInterval = setInterval(() => {
-        if (!gameActive || isPaused) return;
+        if (!gameActive) return;
         const now = performance.now();
         sessionElapsedSeconds += (now - lastTick) / 1000;
         lastTick = now;
@@ -1335,7 +1223,6 @@
 
     function stopAllTimers() {
       gameActive = false;
-      isPaused = false;
       clearInterval(timerInterval);
       clearTimeout(centerCycleTimer);
       clearTimeout(periphExpireTimer);
@@ -1370,8 +1257,6 @@
 
     function resetToSetup() {
       stopAllTimers();
-      document.getElementById('pauseOverlay').classList.add('hidden');
-      document.getElementById('splitArena').classList.remove('blurred');
       document.getElementById('endScreen').classList.add('hidden');
       document.getElementById('gameScreen').classList.add('hidden');
       document.getElementById('setupScreen').classList.remove('hidden');
@@ -1389,7 +1274,7 @@
         paciente: savedPatient,
         ejercicio: 'Ejercicio 5 - Atención Dividida (' + (selectedMode === 'cronometrado' ? 'Cronometrado' : 'Libre') + ')',
         nivel: level,
-        puntaje: `C:${centralHits} / P:${periphHits} · Prom:${avgNum}s · Err:${errorCount}`,
+        puntaje: `C:${centralHits} / P:${periphHits} · Inhib:${trapInhibitedHits}/${trapCount} · Prom:${avgNum}s · Err:${errorCount}`,
         percepcion: selectedPerception || 'Sin especificar',
         observaciones: document.getElementById('obsInput').value.trim()
       };
