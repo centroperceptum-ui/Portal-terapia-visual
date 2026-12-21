@@ -103,6 +103,17 @@
       border-radius: 16px; padding: 16px 26px; text-align: center; min-width: 270px; max-width: 520px; width: 100%;
     }
     .model-label { font-size: 0.78rem; color: #94a3b8; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+        .kid-prompt {
+      margin-top: 12px; font-size: 1.06rem; font-weight: 800; color: #f8fafc;
+      display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+    }
+    .arrow-chip {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; border-radius: 999px;
+      background: rgba(45, 212, 191, 0.22); border: 1px solid rgba(94, 234, 212, 0.55);
+      color: #5eead4; font-size: 1.25rem; font-weight: 900;
+    }
+
     .task-badge {
       display: inline-block; margin-top: 10px; background: rgba(20, 184, 166, 0.2);
       border: 1px solid rgba(94, 234, 212, 0.45); color: #5eead4; border-radius: 999px;
@@ -216,8 +227,11 @@
         <div class="model-card">
           <div class="model-label">Modelo</div>
           <div id="modelStimulus"></div>
-          <div class="task-badge" id="taskBadge">Espejo Izquierda ↔ Derecha</div>
-          <div class="task-help" id="taskHelp">Busca la versión volteada de izquierda a derecha.</div>
+          <div class="kid-prompt" id="kidPrompt">
+            <span class="arrow-chip" id="taskArrow">↻</span>
+            <span id="taskQuestion">¿Cuál de las opciones es una P rotada en 90°?</span>
+          </div>
+          <div class="task-help" id="taskHelp">Gírala sin darla vuelta como espejo.</div>
         </div>
 
         <div class="options-grid" id="optionsGrid"></div>
@@ -284,9 +298,10 @@
     ];
 
     const TASKS = [
-      { id: 'rotate', badge: 'Rotada (90°, 180° o 270°)', help: 'Busca la misma letra/figura girada, sin espejo.' },
-      { id: 'mirror_h', badge: 'Espejo izquierda–derecha', help: 'Busca la versión reflejada como en un espejo de pared.' },
-      { id: 'mirror_v', badge: 'Espejo arriba–abajo', help: 'Busca la versión invertida de arriba hacia abajo.' }
+      { id: 'rotate_cw', kind: 'rotate', dir: 'cw', angleChoices: [90, 180, 270], arrow: '↻', labelDir: 'sentido del reloj' },
+      { id: 'rotate_ccw', kind: 'rotate', dir: 'ccw', angleChoices: [90, 180, 270], arrow: '↺', labelDir: 'sentido contrario al reloj' },
+      { id: 'mirror_h', kind: 'mirror_h', arrow: '↔', labelDir: 'espejo de lado' },
+      { id: 'mirror_v', kind: 'mirror_v', arrow: '↕', labelDir: 'cabeza abajo' }
     ];
 
     let selectedMode = 'libre';
@@ -406,18 +421,27 @@
     function nextRound() {
       locked = false;
       const item = pickItem();
+      const sym = item.kind === 'letter' ? item.char : 'figura';
       const task = TASKS[Math.floor(Math.random() * TASKS.length)];
 
       let correctTransform;
-      if (task.id === 'rotate') {
-        const rots = [90, 180, 270];
-        correctTransform = { flipX: false, flipY: false, rot: rots[Math.floor(Math.random() * rots.length)] };
-      } else if (task.id === 'mirror_h') {
-        const rots = [0, 90, 180, 270];
-        correctTransform = { flipX: true, flipY: false, rot: rots[Math.floor(Math.random() * rots.length)] };
+      let questionText = '';
+      let helpText = '';
+
+      if (task.kind === 'rotate') {
+        const angle = task.angleChoices[Math.floor(Math.random() * task.angleChoices.length)];
+        const effectiveRot = task.dir === 'cw' ? angle : (360 - angle) % 360;
+        correctTransform = { flipX: false, flipY: false, rot: effectiveRot };
+        questionText = `¿Cuál de las opciones es una ${sym} rotada en ${angle}° (${task.labelDir})?`;
+        helpText = 'Es la misma letra o figura girada, sin reflejo de espejo.';
+      } else if (task.kind === 'mirror_h') {
+        correctTransform = { flipX: true, flipY: false, rot: 0 };
+        questionText = `¿Cuál es el espejo de lado de ${sym}?`;
+        helpText = 'Como mirarse en un espejo de pared (izquierda ↔ derecha).';
       } else {
-        const rots = [0, 90, 180, 270];
-        correctTransform = { flipX: false, flipY: true, rot: rots[Math.floor(Math.random() * rots.length)] };
+        correctTransform = { flipX: false, flipY: true, rot: 0 };
+        questionText = `¿Cuál es ${sym} cabeza abajo?`;
+        helpText = 'Volteada de arriba hacia abajo.';
       }
 
       const candidates = [
@@ -426,43 +450,30 @@
         { flipX: false, flipY: false, rot: 180 },
         { flipX: false, flipY: false, rot: 270 },
         { flipX: true, flipY: false, rot: 0 },
-        { flipX: true, flipY: false, rot: 90 },
-        { flipX: true, flipY: false, rot: 180 },
         { flipX: false, flipY: true, rot: 0 },
-        { flipX: false, flipY: true, rot: 90 },
-        { flipX: true, flipY: true, rot: 0 }
+        { flipX: true, flipY: true, rot: 0 },
+        { flipX: true, flipY: false, rot: 90 },
+        { flipX: false, flipY: true, rot: 90 }
       ];
 
       const used = new Set([transformKey(correctTransform)]);
       const options = [{ transform: correctTransform, correct: true }];
 
-      while (options.length < 4) {
-        const cand = candidates[Math.floor(Math.random() * candidates.length)];
+      for (const cand of candidates.sort(() => Math.random() - 0.5)) {
+        if (options.length >= 4) break;
         const key = transformKey(cand);
         if (used.has(key)) continue;
-
-        const isMirrorH = cand.flipX && !cand.flipY;
-        const isMirrorV = cand.flipY && !cand.flipX;
-        const isPlainRotate = !cand.flipX && !cand.flipY;
-
-        if (task.id === 'rotate' && !isPlainRotate) {
-          used.add(key);
-          options.push({ transform: cand, correct: false });
-        } else if (task.id === 'mirror_h' && !isMirrorH) {
-          used.add(key);
-          options.push({ transform: cand, correct: false });
-        } else if (task.id === 'mirror_v' && !isMirrorV) {
-          used.add(key);
-          options.push({ transform: cand, correct: false });
-        }
+        used.add(key);
+        options.push({ transform: cand, correct: false });
       }
 
       options.sort(() => Math.random() - 0.5);
       currentRound = { item, task, options };
 
       document.getElementById('modelStimulus').innerHTML = renderStimulus(item, { flipX: false, flipY: false, rot: 0 });
-      document.getElementById('taskBadge').textContent = task.badge;
-      document.getElementById('taskHelp').textContent = task.help;
+      document.getElementById('taskArrow').textContent = task.arrow;
+      document.getElementById('taskQuestion').textContent = questionText;
+      document.getElementById('taskHelp').textContent = helpText;
 
       const grid = document.getElementById('optionsGrid');
       grid.innerHTML = '';
