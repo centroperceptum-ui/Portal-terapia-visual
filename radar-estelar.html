@@ -44,28 +44,18 @@
     .left-controls {
       display: flex; align-items: center; gap: 6px;
     }
-    .btn-back, .btn-music, .btn-pause {
+    .btn-back, .btn-music {
       background: rgba(30, 41, 59, 0.95);
       border: 1px solid rgba(148, 163, 184, 0.35);
       border-radius: 10px;
       padding: 9px 11px; font-weight: 700; font-size: 0.86rem; color: #f1f5f9;
       cursor: pointer; white-space: nowrap;
     }
-    .btn-back:active, .btn-music:active, .btn-pause:active { transform: scale(0.96); }
+    .btn-back:active, .btn-music:active { transform: scale(0.96); }
     .btn-music.active {
       background: rgba(15, 118, 110, 0.85);
       border-color: #2dd4bf;
       color: #ffffff;
-    }
-    .btn-pause {
-      background: rgba(245, 158, 11, 0.18);
-      border-color: rgba(251, 191, 36, 0.5);
-      color: #fde68a;
-    }
-    .btn-pause.paused-state {
-      background: rgba(20, 184, 166, 0.25);
-      border-color: #2dd4bf;
-      color: #5eead4;
     }
 
     .target-banner {
@@ -73,7 +63,7 @@
       background: linear-gradient(135deg, #0f766e, #0d9488);
       color: white; padding: 7px 16px;
       border-radius: 50px; box-shadow: 0 4px 16px rgba(20, 184, 166, 0.35);
-      max-width: 54%; border: 1px solid rgba(255,255,255,0.22);
+      max-width: 58%; border: 1px solid rgba(255,255,255,0.22);
     }
     .target-banner .loupe { font-size: 1.35rem; flex-shrink: 0; }
     .target-info { display: flex; flex-direction: column; line-height: 1.15; }
@@ -90,52 +80,45 @@
       display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.88rem;
     }
     .lives { font-size: 1.1rem; letter-spacing: 1px; white-space: nowrap; }
+        .timer-box {
+      background: rgba(15, 118, 110, 0.35); padding: 6px 10px; border-radius: 10px;
+      border: 1px solid rgba(94, 234, 212, 0.55); color: #99f6e4; white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .timer-box.warn {
+      background: rgba(220, 38, 38, 0.35); border-color: #f87171; color: #fecaca;
+    }
+    .mode-picker {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 8px;
+    }
+    .mode-option {
+      border: 2px solid #cbd5e1; border-radius: 12px; padding: 10px; background: #f8fafc;
+      color: #0f172a; cursor: pointer; text-align: left; font-family: inherit;
+    }
+    .mode-option.active {
+      border-color: #0f766e; background: #ccfbf1; color: #0f766e;
+    }
+    .mode-option strong { display: block; font-size: 0.92rem; }
+    .mode-option span { display: block; font-size: 0.78rem; color: #334155; margin-top: 2px; }
+    .timer-config {
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 12px;
+      padding: 9px 12px; margin-bottom: 10px; font-size: 0.88rem; color: #0f172a; font-weight: 700;
+    }
+    .timer-config.active { display: flex; }
+    .timer-config input[type="number"] {
+      width: 74px; padding: 6px 8px; border-radius: 8px; border: 1px solid #94a3b8;
+      font-weight: 800; text-align: center; color: #0f766e; background: #fff;
+    }
     .score-box {
       background: rgba(30, 41, 59, 0.92); padding: 6px 10px; border-radius: 10px;
       border: 1px solid rgba(148, 163, 184, 0.3); color: #f8fafc; white-space: nowrap;
     }
 
-    .board-wrapper {
+    #board {
       position: relative; width: 100%; height: calc(100% - 78px);
       overflow: hidden; z-index: 2;
     }
-    #board {
-      position: relative; width: 100%; height: 100%;
-      overflow: hidden; transition: filter 0.2s ease;
-    }
-    #board.blurred {
-      filter: blur(6px);
-      pointer-events: none;
-    }
-    .pause-overlay {
-      position: absolute; inset: 0;
-      background: rgba(4, 6, 17, 0.82);
-      backdrop-filter: blur(4px);
-      display: none; flex-direction: column;
-      align-items: center; justify-content: center;
-      gap: 14px; padding: 20px; text-align: center; z-index: 25;
-    }
-    .pause-overlay.active { display: flex; }
-    .pause-overlay h3 {
-      margin: 0; font-size: 1.5rem; color: #fde68a;
-    }
-    .pause-overlay p {
-      margin: 0; color: #cbd5e1; font-size: 0.95rem; max-width: 360px; line-height: 1.45;
-    }
-    .pause-actions {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
-      width: 100%; max-width: 340px;
-    }
-    .pause-btn-resume {
-      flex: 1; padding: 12px 16px; border-radius: 12px; border: none;
-      background: #14b8a6; color: #042f2e; font-weight: 800; font-size: 0.98rem; cursor: pointer;
-    }
-    .pause-btn-menu {
-      flex: 1; padding: 12px 16px; border-radius: 12px;
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      background: rgba(30, 41, 59, 0.95); color: #f8fafc; font-weight: 700; font-size: 0.95rem; cursor: pointer;
-    }
-
     .item-circle {
       position: absolute; border-radius: 50%;
       background: rgba(248, 250, 252, 0.96);
@@ -233,7 +216,6 @@
   <div class="top-bar">
     <div class="left-controls">
       <button type="button" class="btn-back" onclick="openIntro()">← Menú</button>
-      <button type="button" class="btn-pause" id="pauseBtn" onclick="togglePause()">⏸ Pausa</button>
       <button type="button" class="btn-music" id="musicBtn" onclick="toggleMusic()">🎵 Música</button>
     </div>
 
@@ -247,22 +229,13 @@
     </div>
 
     <div class="stats">
+      <div class="timer-box" id="timerBox" style="display:none;">⏱️ <span id="timerDisplay">30.0</span>s</div>
       <div class="score-box">Nv.<span id="levelDisplay">1</span> | <span id="scoreDisplay">0</span></div>
       <div class="lives" id="livesDisplay">❤️❤️❤️</div>
     </div>
   </div>
 
-  <div class="board-wrapper">
-    <div id="board"></div>
-    <div class="pause-overlay" id="pauseOverlay">
-      <h3>⏸ Ejercicio en Pausa</h3>
-      <p>El tiempo de reacción de la ronda está detenido. Mantén la distancia de 40 cm y reanuda cuando quieras.</p>
-      <div class="pause-actions">
-        <button type="button" class="pause-btn-resume" onclick="togglePause()">▶ Reanudar</button>
-        <button type="button" class="pause-btn-menu" onclick="openIntro()">Menú</button>
-      </div>
-    </div>
-  </div>
+  <div id="board"></div>
 
   <!-- Modal de Introducción Metodológica -->
   <div class="overlay active" id="introOverlay">
@@ -274,6 +247,20 @@
         <li><strong>Nivel 10 en adelante:</strong> Aparecen rondas de búsqueda múltiple (hasta <strong>4 objetivos</strong> a la vez), por ejemplo: <em>toca todos los que contengan el número 2</em>.</li>
         <li><strong>Errores y vidas:</strong> Tienes <strong>3 vidas</strong>. Si presionas un estímulo incorrecto, habrá efecto visual de error con sonido y perderás una vida.</li>
       </ul>
+      <div class="mode-picker">
+        <button type="button" class="mode-option active" id="modeClassicBtn" onclick="setGameMode('classic')">
+          <strong>🎯 Modo Clásico</strong>
+          <span>Sin límite de tiempo por ronda.</span>
+        </button>
+        <button type="button" class="mode-option" id="modeCountdownBtn" onclick="setGameMode('countdown')">
+          <strong>⚡ Contrarreloj</strong>
+          <span>Tiempo por ronda (se reinicia al acertar).</span>
+        </button>
+      </div>
+      <div class="timer-config" id="timerConfig">
+        <label for="roundSecondsInput">Segundos por ronda:</label>
+        <input type="number" id="roundSecondsInput" min="5" max="120" value="30">
+      </div>
       <div class="badge-warn">
         👁️ Mantén la pantalla a <strong>40 cm de distancia</strong> de tus ojos y trabaja con comodidad.
       </div>
@@ -288,7 +275,7 @@
   <div class="overlay" id="gameOverOverlay">
     <div class="modal gameover gameover-center">
       <h2>¡Fin del Entrenamiento!</h2>
-      <p>Se agotaron las 3 vidas.</p>
+      <p id="gameOverReason">Se agotaron las 3 vidas.</p>
       <div class="final-stat">
         Aciertos totales: <span id="finalScore">0</span><br>
         Nivel alcanzado: <span id="finalLevel">1</span><br>
@@ -330,13 +317,16 @@
     let singleTarget = '';
     let remainingTargetsCount = 0;
     let roundStartTime = 0;
-    let pausedAccumulatedMs = 0;
-    let pauseStartedAt = 0;
     let reactionTimes = [];
     let isLocked = true;
-    let isPaused = false;
     let selectedFeeling = '';
     let resultSavedForRound = false;
+    let gameMode = 'classic';
+    let roundSecondsLimit = 30;
+    let roundRemaining = 30;
+    let countdownInterval = null;
+    let lastCountdownTick = 0;
+    let gameOverReasonText = 'Se agotaron las 3 vidas.';
 
     const board = document.getElementById('board');
     const starsLayer = document.getElementById('starsLayer');
@@ -348,9 +338,69 @@
     const levelDisplay = document.getElementById('levelDisplay');
     const introOverlay = document.getElementById('introOverlay');
     const gameOverOverlay = document.getElementById('gameOverOverlay');
-    const pauseOverlay = document.getElementById('pauseOverlay');
-    const pauseBtn = document.getElementById('pauseBtn');
     const musicBtn = document.getElementById('musicBtn');
+    const timerBox = document.getElementById('timerBox');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerConfig = document.getElementById('timerConfig');
+    const roundSecondsInput = document.getElementById('roundSecondsInput');
+
+    function setGameMode(mode) {
+      gameMode = mode;
+      document.getElementById('modeClassicBtn').classList.toggle('active', mode === 'classic');
+      document.getElementById('modeCountdownBtn').classList.toggle('active', mode === 'countdown');
+      timerConfig.classList.toggle('active', mode === 'countdown');
+    }
+
+    roundSecondsInput.addEventListener('change', () => {
+      roundSecondsLimit = Math.max(5, Math.min(120, parseInt(roundSecondsInput.value, 10) || 30));
+      roundSecondsInput.value = roundSecondsLimit;
+    });
+
+    function stopCountdown() {
+      clearInterval(countdownInterval);
+      countdownInterval = null;
+    }
+
+    function startRoundCountdown() {
+      stopCountdown();
+      if (gameMode !== 'countdown') {
+        timerBox.style.display = 'none';
+        return;
+      }
+      roundSecondsLimit = Math.max(5, Math.min(120, parseInt(roundSecondsInput.value, 10) || 30));
+      roundRemaining = roundSecondsLimit;
+      timerBox.style.display = 'inline-flex';
+      timerBox.classList.remove('warn');
+      timerDisplay.textContent = roundRemaining.toFixed(1);
+      lastCountdownTick = performance.now();
+
+      countdownInterval = setInterval(() => {
+        if (isLocked || lives <= 0) return;
+        const now = performance.now();
+        const dt = (now - lastCountdownTick) / 1000;
+        lastCountdownTick = now;
+        roundRemaining = Math.max(0, roundRemaining - dt);
+        timerDisplay.textContent = roundRemaining.toFixed(1);
+        timerBox.classList.toggle('warn', roundRemaining <= 5);
+
+        if (roundRemaining <= 0) {
+          stopCountdown();
+          playSound('error');
+          lives--;
+          updateLivesUI();
+          document.body.classList.add('flash-error');
+          setTimeout(() => document.body.classList.remove('flash-error'), 320);
+
+          if (lives <= 0) {
+            gameOverReasonText = 'Se agotaron las vidas (incluyendo tiempo agotado).';
+            endGame();
+          } else {
+            isLocked = true;
+            renderBoard();
+          }
+        }
+      }, 100);
+    }
 
     for (let i = 0; i < 55; i++) {
       const s = document.createElement('div');
@@ -377,7 +427,7 @@
     ];
 
     function playArcadeStep() {
-      if (!musicEnabled || isPaused || audioCtx.state === 'suspended') return;
+      if (!musicEnabled || audioCtx.state === 'suspended') return;
       const freq = arcadeNotes[stepIndex % arcadeNotes.length];
       stepIndex++;
 
@@ -403,8 +453,7 @@
         musicBtn.classList.add('active');
         musicBtn.textContent = '🎵 ON';
         stepIndex = 0;
-        if (!isPaused) playArcadeStep();
-        clearInterval(musicInterval);
+        playArcadeStep();
         musicInterval = setInterval(playArcadeStep, 220);
       } else {
         musicBtn.classList.remove('active');
@@ -415,7 +464,6 @@
     }
 
     function playSound(type) {
-      if (isPaused) return;
       if (audioCtx.state === 'suspended') audioCtx.resume();
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -441,52 +489,6 @@
         osc.stop(now + 0.3);
       }
     }
-
-    function canPauseGame() {
-      return !isLocked && lives > 0 && !introOverlay.classList.contains('active') && !gameOverOverlay.classList.contains('active');
-    }
-
-    function setPausedState(pause) {
-      if (pause && !isPaused) {
-        if (!canPauseGame()) return;
-        isPaused = true;
-        pauseStartedAt = performance.now();
-        pauseOverlay.classList.add('active');
-        board.classList.add('blurred');
-        pauseBtn.textContent = '▶ Reanudar';
-        pauseBtn.classList.add('paused-state');
-      } else if (!pause && isPaused) {
-        isPaused = false;
-        pausedAccumulatedMs += (performance.now() - pauseStartedAt);
-        pauseOverlay.classList.remove('active');
-        board.classList.remove('blurred');
-        pauseBtn.textContent = '⏸ Pausa';
-        pauseBtn.classList.remove('paused-state');
-      }
-    }
-
-    function clearPauseState() {
-      isPaused = false;
-      pausedAccumulatedMs = 0;
-      pauseStartedAt = 0;
-      pauseOverlay.classList.remove('active');
-      board.classList.remove('blurred');
-      pauseBtn.textContent = '⏸ Pausa';
-      pauseBtn.classList.remove('paused-state');
-    }
-
-    function togglePause() {
-      setPausedState(!isPaused);
-    }
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
-        if (isPaused || canPauseGame()) {
-          e.preventDefault();
-          togglePause();
-        }
-      }
-    });
 
     function getCircleSizePx() {
       const pxPerMm = parseFloat(localStorage.getItem('tv_px_per_mm'));
@@ -598,19 +600,18 @@
       });
 
       roundStartTime = performance.now();
-      pausedAccumulatedMs = 0;
-      pauseStartedAt = 0;
+      startRoundCountdown();
     }
 
     function handleSelection(symbol, element) {
-      if (isLocked || isPaused || lives <= 0) return;
+      if (isLocked || lives <= 0) return;
 
       const isMatch = isMultiMode
         ? symbol.includes(targetDigit)
         : symbol === singleTarget;
 
       if (isMatch) {
-        const elapsed = Math.max(0, (performance.now() - roundStartTime - pausedAccumulatedMs) / 1000);
+        const elapsed = (performance.now() - roundStartTime) / 1000;
         reactionTimes.push(elapsed);
 
         playSound('success');
@@ -626,13 +627,12 @@
           if (remainingTargetsCount > 0) {
             updateTargetBanner();
             roundStartTime = performance.now();
-            pausedAccumulatedMs = 0;
-            pauseStartedAt = 0;
             return;
           }
         }
 
         isLocked = true;
+        stopCountdown();
         document.body.classList.add('flash-success');
         setTimeout(() => {
           document.body.classList.remove('flash-success');
@@ -706,7 +706,7 @@
       await enviarRegistroTerapia({
         juego: 'Radar Estelar',
         nivel: level,
-        parametros: `Aciertos: ${score} · Promedio: ${avg}s`,
+        parametros: `Modo: ${gameMode === 'countdown' ? 'Contrarreloj (' + roundSecondsLimit + 's)' : 'Clásico'} · Aciertos: ${score} · Promedio: ${avg}s`,
         percepcion: selectedFeeling,
         observacion: obs
       });
@@ -716,16 +716,17 @@
     }
 
     function openIntro() {
-      clearPauseState();
       isLocked = true;
+      stopCountdown();
       board.innerHTML = '';
       gameOverOverlay.classList.remove('active');
       introOverlay.classList.add('active');
     }
 
     function endGame() {
-      clearPauseState();
       isLocked = true;
+      stopCountdown();
+      document.getElementById('gameOverReason').textContent = gameOverReasonText;
       selectedFeeling = '';
       resultSavedForRound = false;
       document.querySelectorAll('.feeling-btn').forEach(b => b.classList.remove('selected'));
@@ -742,7 +743,6 @@
     }
 
     function startGame() {
-      clearPauseState();
       if (audioCtx.state === 'suspended') audioCtx.resume();
       lives = 3;
       score = 0;
@@ -751,13 +751,14 @@
       updateLivesUI();
       scoreDisplay.textContent = '0';
       levelDisplay.textContent = '1';
+      gameOverReasonText = 'Se agotaron las 3 vidas.';
       introOverlay.classList.remove('active');
       gameOverOverlay.classList.remove('active');
       renderBoard();
     }
 
     window.addEventListener('resize', () => {
-      if (!isLocked && !isPaused && lives > 0 && !introOverlay.classList.contains('active') && !gameOverOverlay.classList.contains('active')) {
+      if (!isLocked && lives > 0 && !introOverlay.classList.contains('active') && !gameOverOverlay.classList.contains('active')) {
         renderBoard();
       }
     });
