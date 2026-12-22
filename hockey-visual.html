@@ -846,13 +846,17 @@
       ctx.stroke();
 
       const gStart = (orientation === 'vertical' ? w - goalSpan : h - goalSpan) / 2;
+      const goalColorTop = anaglyphSplit ? '#6c7b5a' : 'rgba(244, 114, 182, 0.45)';
+      const goalColorBottom = anaglyphSplit ? '#69302a' : 'rgba(56, 189, 248, 0.45)';
       if (orientation === 'vertical') {
-        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillStyle = goalColorTop;
         ctx.fillRect(gStart, 0, goalSpan, 8);
+        ctx.fillStyle = goalColorBottom;
         ctx.fillRect(gStart, h - 8, goalSpan, 8);
       } else {
-        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillStyle = goalColorBottom;
         ctx.fillRect(0, gStart, 8, goalSpan);
+        ctx.fillStyle = goalColorTop;
         ctx.fillRect(w - 8, gStart, 8, goalSpan);
       }
 
