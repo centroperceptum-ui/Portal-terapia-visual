@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Glow Hockey Visual · Portal de Terapia Visual</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 20%, #16214a 0%, #090d1f 55%, #040611 100%);
+      color: #f8fafc;
+    }
+    #starsLayer { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .star {
+      position: absolute; border-radius: 50%; background: #fff; opacity: 0.5;
+      animation: twinkle 3.5s infinite ease-in-out;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.22; transform: scale(0.9); }
+      50% { opacity: 0.85; transform: scale(1.2); }
+    }
+    .app { position: relative; z-index: 1; width: 100%; height: 100%; display: flex; flex-direction: column; }
+    .topbar {
+      height: 62px; padding: 0 14px;
+      background: rgba(15, 23, 42, 0.88); border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+    }
+    .btn-back {
+      background: rgba(30, 41, 59, 0.95); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px; padding: 7px 12px; font-weight: 700; text-decoration: none; font-size: 0.86rem;
+    }
+    .title-wrap { text-align: center; line-height: 1.15; }
+    .title-wrap h1 { margin: 0; font-size: 1.05rem; color: #5eead4; }
+    .title-wrap span { font-size: 0.74rem; color: #94a3b8; }
+    .hud-pills { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 800; }
+    .pill {
+      background: rgba(9, 13, 31, 0.9); border: 1px solid rgba(94, 234, 212, 0.35);
+      color: #99f6e4; border-radius: 999px; padding: 5px 11px; font-variant-numeric: tabular-nums;
+    }
+    .pill.p1 { border-color: rgba(56, 189, 248, 0.65); color: #7dd3fc; }
+    .pill.p2 { border-color: rgba(244, 114, 182, 0.65); color: #f9a8d4; }
+    .stage-wrap {
+      flex: 1; display: flex; align-items: center; justify-content: center; padding: 10px; position: relative;
+    }
+    canvas#rink {
+      width: 100%; height: 100%; max-width: 1080px; max-height: 760px;
+      border-radius: 22px; touch-action: none;
+      box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.35), 0 18px 45px rgba(0, 0, 0, 0.65);
+    }
+    .overlay {
+      position: fixed; inset: 0; background: rgba(4, 6, 17, 0.88); backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 40;
+    }
+    .overlay.hidden { display: none; }
+    .modal {
+      background: #0f172a; border: 1px solid rgba(94, 234, 212, 0.4); border-radius: 20px;
+      padding: 22px; max-width: 520px; width: 100%; color: #f8fafc;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    .modal h2 { margin: 0 0 6px; color: #5eead4; text-align: center; font-size: 1.4rem; }
+    .modal p { margin: 0 0 14px; color: #cbd5e1; text-align: center; font-size: 0.9rem; line-height: 1.45; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .opt-card {
+      background: rgba(9, 13, 31, 0.85); border: 2px solid rgba(148, 163, 184, 0.28);
+      border-radius: 12px; padding: 10px; color: #e2e8f0; cursor: pointer; text-align: left;
+    }
+    .opt-card.active { border-color: #2dd4bf; background: rgba(15, 118, 110, 0.28); color: #99f6e4; }
+    .opt-card strong { display: block; font-size: 0.9rem; }
+    .opt-card small { display: block; font-size: 0.76rem; color: #94a3b8; margin-top: 2px; }
+    .cfg-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: rgba(9, 13, 31, 0.8); border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.88rem;
+    }
+    .cfg-row select, .cfg-row input {
+      background: #1e293b; color: #5eead4; border: 1px solid rgba(94, 234, 212, 0.45);
+      border-radius: 8px; padding: 6px 10px; font-weight: 700;
+    }
+    .controls-tip {
+      background: rgba(9, 13, 31, 0.72); border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px; padding: 10px 12px; font-size: 0.82rem; color: #cbd5e1; margin-bottom: 14px; line-height: 1.45;
+    }
+    .btn-primary {
+      width: 100%; background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff;
+      border: none; border-radius: 12px; padding: 13px; font-weight: 800; font-size: 1rem; cursor: pointer;
+    }
+    .btn-secondary {
+      background: #1e293b; color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 12px; padding: 11px 14px; font-weight: 700; cursor: pointer;
+    }
+    .modal-actions { display: flex; gap: 10px; margin-top: 12px; }
+    .perc-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
+    .perc-btn {
+      background: #1e293b; color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 9px; padding: 7px 11px; font-weight: 700; cursor: pointer; font-size: 0.82rem;
+    }
+    .perc-btn.active { border-color: #2dd4bf; background: rgba(15, 118, 110, 0.4); color: #99f6e4; }
+    .obs-input {
+      width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(9, 13, 31, 0.9); color: #fff; font-size: 0.88rem;
+    }
+    .goal-banner {
+      position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.92); border: 2px solid #5eead4; color: #5eead4;
+      padding: 14px 28px; border-radius: 999px; font-size: 1.6rem; font-weight: 900;
+      z-index: 30; pointer-events: none; opacity: 0; transition: opacity 0.18s ease;
+      text-shadow: 0 0 18px rgba(94, 234, 212, 0.75);
+    }
+    .goal-banner.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div id="starsLayer"></div>
+  <div class="goal-banner" id="goalBanner">¡GOL!</div>
+
+  <div class="app">
+    <header class="topbar">
+      <a href="index.html" class="btn-back">← Portal</a>
+      <div class="title-wrap">
+        <h1>Glow Hockey Visual</h1>
+        <span id="patientLabel">Paciente: Sin nombre</span>
+      </div>
+      <div class="hud-pills">
+        <span class="pill p1" id="hudP1">J1: 0</span>
+        <span class="pill" id="hudClock">7 goles</span>
+        <span class="pill p2" id="hudP2">J2: 0</span>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="rink"></canvas>
+    </main>
+  </div>
+
+  <div class="overlay" id="setupOverlay">
+    <div class="modal">
+      <h2>Glow Hockey Visual (1P / 2P)</h2>
+      <p>Hockey de mesa neón para seguimiento ocular, fijación y coordinación ojo-mano. Ideal para <strong>2 jugadores</strong> en pantalla táctil o <strong>1 jugador vs IA</strong>.</p>
+
+      <div class="grid-2">
+        <button type="button" class="opt-card active" id="mode2pBtn" onclick="setMode('2p')">
+          <strong>👥 2 Jugadores (VS)</strong>
+          <small>Multitáctil o teclado</small>
+        </button>
+        <button type="button" class="opt-card" id="mode1pBtn" onclick="setMode('1p')">
+          <strong>🤖 1 Jugador vs IA</strong>
+          <small>Entrenamiento individual</small>
+        </button>
+      </div>
+
+      <div class="grid-2">
+        <button type="button" class="opt-card active" id="winGoalsBtn" onclick="setWinCondition('goals')">
+          <strong>🥅 Por goles</strong>
+          <small>Primero en llegar a la meta</small>
+        </button>
+        <button type="button" class="opt-card" id="winTimeBtn" onclick="setWinCondition('time')">
+          <strong>⏱️ Contrarreloj</strong>
+          <small>Mayor marcador al terminar</small>
+        </button>
+      </div>
+
+      <div class="cfg-row">
+        <label for="targetGoalsSelect">Meta de goles:</label>
+        <select id="targetGoalsSelect">
+          <option value="5">5 goles</option>
+          <option value="7" selected>7 goles</option>
+          <option value="10">10 goles</option>
+        </select>
+        <label for="matchSecondsInput">Segundos:</label>
+        <input type="number" id="matchSecondsInput" min="20" max="300" value="90" style="width:74px;">
+      </div>
+
+      <div class="cfg-row">
+        <label for="aiLevelSelect">Nivel IA (solo 1P):</label>
+        <select id="aiLevelSelect">
+          <option value="easy">Suave (infantil)</option>
+          <option value="medium" selected>Intermedio</option>
+          <option value="hard">Rápido</option>
+        </select>
+        <label for="anaglyphCheck" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="anaglyphCheck"> Anaglifo R/V
+        </label>
+      </div>
+
+      <div class="controls-tip">
+        <strong>Controles:</strong> Táctil/Mouse multitáctil (J1 abajo, J2 arriba). En teclado: <strong>J1</strong> con <code>WASD</code> o flechas; <strong>J2</strong> con <code>IJKL</code>.
+      </div>
+
+      <button type="button" class="btn-primary" onclick="startMatch()">Comenzar Partido</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="endOverlay">
+    <div class="modal">
+      <h2 id="winnerTitle">¡Victoria!</h2>
+      <p id="winnerSub">Marcador final</p>
+
+      <div class="perc-row">
+        <button type="button" class="perc-btn" onclick="pickFeeling(this, 'Cómodo')">Cómodo</button>
+        <button type="button" class="perc-btn" onclick="pickFeeling(this, 'Exigente')">Exigente</button>
+        <button type="button" class="perc-btn" onclick="pickFeeling(this, 'Fatiga visual')">Fatiga visual</button>
+        <button type="button" class="perc-btn" onclick="pickFeeling(this, 'Diplopía')">Diplopía</button>
+      </div>
+      <input type="text" id="obsInput" class="obs-input" placeholder="Observación clínica opcional (ej. mejor seguimiento hacia derecha)">
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="openSetup()">Configurar</button>
+        <button type="button" class="btn-primary" onclick="saveAndExit()">Guardar y volver</button>
+      </div>
+      <div id="saveMsg" style="text-align:center;color:#5eead4;font-weight:700;font-size:0.86rem;margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const TERAPIA_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwn2s_otWmwmb8YCGZAeGgG9smMUvjZzHuMHvxWc08URXfBRBLWi3vOLAwPHknab3jj/exec";
+
+    const starsLayer = document.getElementById('starsLayer');
+    for (let i = 0; i < 45; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      const sz = (Math.random() * 2.2 + 1).toFixed(1);
+      s.style.width = sz + 'px'; s.style.height = sz + 'px';
+      s.style.left = (Math.random() * 100) + '%'; s.style.top = (Math.random() * 100) + '%';
+      s.style.animationDelay = (Math.random() * 3.5).toFixed(2) + 's';
+      starsLayer.appendChild(s);
+    }
+
+    const patientName = localStorage.getItem('tv_paciente_nombre') || localStorage.getItem('paciente_nombre') || 'Sin nombre';
+    document.getElementById('patientLabel').textContent = 'Paciente: ' + patientName;
+
+    const canvas = document.getElementById('rink');
+    const ctx = canvas.getContext('2d');
+    const goalBanner = document.getElementById('goalBanner');
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function beep(freq, dur = 0.08, type = 'sine', vol = 0.14) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      g.gain.setValueAtTime(vol, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur + 0.01);
+    }
+
+    let gameMode = '2p';
+    let winCondition = 'goals';
+    let targetGoals = 7;
+    let matchSeconds = 90;
+    let timeLeft = 90;
+    let aiLevel = 'medium';
+    let anaglyph = false;
+    let running = false;
+    let goalPause = false;
+    let score1 = 0;
+    let score2 = 0;
+    let feeling = '';
+    let saved = false;
+
+    const state = {
+      w: 900, h: 600,
+      puck: { x: 450, y: 300, vx: 0, vy: 0, r: 22, trail: [] },
+      p1: { x: 450, y: 500, vx: 0, vy: 0, r: 42, pointerId: null },
+      p2: { x: 450, y: 100, vx: 0, vy: 0, r: 42, pointerId: null },
+      goalW: 210
+    };
+
+    const keys = new Set();
+    window.addEventListener('keydown', e => keys.add(e.key.toLowerCase()));
+    window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+
+    function setMode(m) {
+      gameMode = m;
+      document.getElementById('mode2pBtn').classList.toggle('active', m === '2p');
+      document.getElementById('mode1pBtn').classList.toggle('active', m === '1p');
+    }
+
+    function setWinCondition(wc) {
+      winCondition = wc;
+      document.getElementById('winGoalsBtn').classList.toggle('active', wc === 'goals');
+      document.getElementById('winTimeBtn').classList.toggle('active', wc === 'time');
+      updateHudClock();
+    }
+
+    function updateHudClock() {
+      const el = document.getElementById('hudClock');
+      if (winCondition === 'goals') {
+        el.textContent = `${targetGoals} goles`;
+      } else {
+        el.textContent = `${Math.ceil(timeLeft)} s`;
+      }
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = Math.max(320, Math.min(1080, rect.width - 16));
+      const h = Math.max(420, Math.min(760, rect.height - 16));
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      state.w = w;
+      state.h = h;
+      state.puck.r = Math.max(16, Math.min(24, w * 0.026));
+      state.p1.r = Math.max(32, Math.min(46, w * 0.048));
+      state.p2.r = Math.max(32, Math.min(46, w * 0.048));
+      state.goalW = Math.max(140, Math.min(240, w * 0.28));
+      resetPositions(0);
+    }
+
+    function resetPositions(serveDir = 1) {
+      state.puck.x = state.w / 2;
+      state.puck.y = state.h / 2;
+      const angle = (Math.random() * 0.7 - 0.35);
+      const speed = Math.min(state.w, state.h) * 0.62;
+      state.puck.vx = Math.sin(angle) * speed;
+      state.puck.vy = (serveDir || (Math.random() < 0.5 ? 1 : -1)) * Math.cos(angle) * speed;
+      state.puck.trail = [];
+
+      state.p1.x = state.w / 2;
+      state.p1.y = state.h - state.p1.r - 24;
+      state.p2.x = state.w / 2;
+      state.p2.y = state.p2.r + 24;
+    }
+
+    function startMatch() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      targetGoals = parseInt(document.getElementById('targetGoalsSelect').value, 10) || 7;
+      matchSeconds = Math.max(20, Math.min(300, parseInt(document.getElementById('matchSecondsInput').value, 10) || 90));
+      timeLeft = matchSeconds;
+      aiLevel = document.getElementById('aiLevelSelect').value;
+      anaglyph = document.getElementById('anaglyphCheck').checked;
+
+      score1 = 0;
+      score2 = 0;
+      feeling = '';
+      saved = false;
+      goalPause = false;
+      running = true;
+
+      document.getElementById('hudP1').textContent = 'J1: 0';
+      document.getElementById('hudP2').textContent = 'J2: 0';
+      updateHudClock();
+
+      document.getElementById('setupOverlay').classList.add('hidden');
+      document.getElementById('endOverlay').classList.add('hidden');
+      resizeCanvas();
+      resetPositions(Math.random() < 0.5 ? 1 : -1);
+    }
+
+    function openSetup() {
+      running = false;
+      document.getElementById('endOverlay').classList.add('hidden');
+      document.getElementById('setupOverlay').classList.remove('hidden');
+    }
+
+    function pointerToCanvas(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      if (!running || goalPause) return;
+      canvas.setPointerCapture(e.pointerId);
+      const pt = pointerToCanvas(e);
+      if (pt.y >= state.h / 2) {
+        state.p1.pointerId = e.pointerId;
+        moveMallet(state.p1, pt.x, pt.y, true);
+      } else if (gameMode === '2p') {
+        state.p2.pointerId = e.pointerId;
+        moveMallet(state.p2, pt.x, pt.y, false);
+      }
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (!running || goalPause) return;
+      const pt = pointerToCanvas(e);
+      if (state.p1.pointerId === e.pointerId) moveMallet(state.p1, pt.x, pt.y, true);
+      if (state.p2.pointerId === e.pointerId && gameMode === '2p') moveMallet(state.p2, pt.x, pt.y, false);
+    });
+
+    function releasePointer(e) {
+      if (state.p1.pointerId === e.pointerId) state.p1.pointerId = null;
+      if (state.p2.pointerId === e.pointerId) state.p2.pointerId = null;
+    }
+    canvas.addEventListener('pointerup', releasePointer);
+    canvas.addEventListener('pointercancel', releasePointer);
+
+    function moveMallet(m, x, y, isBottom) {
+      const minX = m.r + 8;
+      const maxX = state.w - m.r - 8;
+      const minY = isBottom ? state.h / 2 + m.r + 6 : m.r + 8;
+      const maxY = isBottom ? state.h - m.r - 8 : state.h / 2 - m.r - 6;
+      const nx = Math.max(minX, Math.min(maxX, x));
+      const ny = Math.max(minY, Math.min(maxY, y));
+      m.vx = nx - m.x;
+      m.vy = ny - m.y;
+      m.x = nx;
+      m.y = ny;
+    }
+
+    function updateKeyboard(dt) {
+      const speed = 560 * dt;
+      let dx1 = 0, dy1 = 0;
+      if (keys.has('a') || keys.has('arrowleft')) dx1 -= speed;
+      if (keys.has('d') || keys.has('arrowright')) dx1 += speed;
+      if (keys.has('w') || keys.has('arrowup')) dy1 -= speed;
+      if (keys.has('s') || keys.has('arrowdown')) dy1 += speed;
+      if (dx1 || dy1) moveMallet(state.p1, state.p1.x + dx1, state.p1.y + dy1, true);
+
+      if (gameMode === '2p') {
+        let dx2 = 0, dy2 = 0;
+        if (keys.has('j')) dx2 -= speed;
+        if (keys.has('l')) dx2 += speed;
+        if (keys.has('i')) dy2 -= speed;
+        if (keys.has('k')) dy2 += speed;
+        if (dx2 || dy2) moveMallet(state.p2, state.p2.x + dx2, state.p2.y + dy2, false);
+      }
+    }
+
+    function updateAI(dt) {
+      const ai = state.p2;
+      const puck = state.puck;
+      const cfg = aiLevel === 'easy' ? { spd: 250, homeY: 75 } : aiLevel === 'hard' ? { spd: 560, homeY: 120 } : { spd: 400, homeY: 95 };
+      const targetX = puck.vy < 0 ? puck.x : state.w / 2;
+      const targetY = puck.vy < 0 && puck.y < state.h * 0.55 ? Math.min(state.h * 0.42, puck.y) : cfg.homeY;
+      const dx = targetX - ai.x;
+      const dy = targetY - ai.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const step = Math.min(dist, cfg.spd * dt);
+      moveMallet(ai, ai.x + (dx / dist) * step, ai.y + (dy / dist) * step, false);
+    }
+
+    function collideMallet(m) {
+      const p = state.puck;
+      const dx = p.x - m.x;
+      const dy = p.y - m.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = p.r + m.r;
+      if (dist < minDist && dist > 0.0001) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        p.x = m.x + nx * (minDist + 1);
+        p.y = m.y + ny * (minDist + 1);
+
+        const dot = p.vx * nx + p.vy * ny;
+        p.vx = p.vx - 2 * dot * nx + nx * Math.min(480, Math.hypot(m.vx, m.vy) * 14);
+        p.vy = p.vy - 2 * dot * ny + ny * Math.min(480, Math.hypot(m.vx, m.vy) * 14);
+
+        const speed = Math.hypot(p.vx, p.vy);
+        const maxSpd = Math.min(state.w, state.h) * 1.45;
+        const minSpd = Math.min(state.w, state.h) * 0.52;
+        if (speed > maxSpd) { p.vx = (p.vx / speed) * maxSpd; p.vy = (p.vy / speed) * maxSpd; }
+        if (speed < minSpd) { p.vx = (p.vx / speed) * minSpd; p.vy = (p.vy / speed) * minSpd; }
+        beep(520, 0.06, 'triangle', 0.14);
+      }
+    }
+
+    function showGoal(text) {
+      goalPause = true;
+      goalBanner.textContent = text;
+      goalBanner.classList.add('show');
+      beep(340, 0.14, 'sawtooth', 0.14);
+      setTimeout(() => beep(510, 0.2, 'triangle', 0.16), 120);
+
+      setTimeout(() => {
+        goalBanner.classList.remove('show');
+        if (winCondition === 'goals' && (score1 >= targetGoals || score2 >= targetGoals)) {
+          finishMatch();
+          return;
+        }
+        resetPositions(text.includes('J1') ? -1 : 1);
+        goalPause = false;
+      }, 950);
+    }
+
+    function finishMatch() {
+      running = false;
+      const title = document.getElementById('winnerTitle');
+      const sub = document.getElementById('winnerSub');
+      if (score1 > score2) {
+        title.textContent = '🏆 ¡Gana Jugador 1!';
+      } else if (score2 > score1) {
+        title.textContent = gameMode === '1p' ? '🤖 ¡Gana la IA!' : '🏆 ¡Gana Jugador 2!';
+      } else {
+        title.textContent = '🤝 ¡Empate!';
+      }
+      sub.textContent = `Marcador final: J1 ${score1} – ${score2} ${gameMode === '1p' ? 'IA' : 'J2'}`;
+      document.getElementById('saveMsg').textContent = '';
+      document.getElementById('endOverlay').classList.remove('hidden');
+    }
+
+    function stepPhysics(dt) {
+      if (!running || goalPause) return;
+
+      if (winCondition === 'time') {
+        timeLeft = Math.max(0, timeLeft - dt);
+        updateHudClock();
+        if (timeLeft <= 0) {
+          finishMatch();
+          return;
+        }
+      }
+
+      updateKeyboard(dt);
+      if (gameMode === '1p') updateAI(dt);
+
+      const p = state.puck;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.996;
+      p.vy *= 0.996;
+
+      p.trail.push({ x: p.x, y: p.y });
+      if (p.trail.length > 10) p.trail.shift();
+
+      if (p.x - p.r < 0) { p.x = p.r; p.vx = Math.abs(p.vx); beep(320, 0.04, 'sine', 0.09); }
+      if (p.x + p.r > state.w) { p.x = state.w - p.r; p.vx = -Math.abs(p.vx); beep(320, 0.04, 'sine', 0.09); }
+
+      const goalLeft = (state.w - state.goalW) / 2;
+      const goalRight = (state.w + state.goalW) / 2;
+      const inGoalMouth = p.x > goalLeft && p.x < goalRight;
+
+      if (p.y - p.r < 0) {
+        if (inGoalMouth) {
+          score1++;
+          document.getElementById('hudP1').textContent = `J1: ${score1}`;
+          showGoal('¡GOL J1!');
+          return;
+        }
+        p.y = p.r; p.vy = Math.abs(p.vy); beep(320, 0.04, 'sine', 0.09);
+      }
+
+      if (p.y + p.r > state.h) {
+        if (inGoalMouth) {
+          score2++;
+          document.getElementById('hudP2').textContent = `${gameMode === '1p' ? 'IA' : 'J2'}: ${score2}`;
+          showGoal(gameMode === '1p' ? '¡GOL IA!' : '¡GOL J2!');
+          return;
+        }
+        p.y = state.h - p.r; p.vy = -Math.abs(p.vy); beep(320, 0.04, 'sine', 0.09);
+      }
+
+      collideMallet(state.p1);
+      collideMallet(state.p2);
+    }
+
+    function drawCircle(x, y, r, stroke, fill, glow) {
+      ctx.save();
+      ctx.shadowColor = glow;
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawRink() {
+      const { w, h, goalW, puck, p1, p2 } = state;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.fillStyle = '#071126';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(94, 234, 212, 0.25)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, Math.min(w, h) * 0.14, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const gl = (w - goalW) / 2;
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.fillRect(gl, h - 8, goalW, 8);
+      ctx.fillStyle = 'rgba(244, 114, 182, 0.22)';
+      ctx.fillRect(gl, 0, goalW, 8);
+
+      for (let i = 0; i < puck.trail.length; i++) {
+        const t = puck.trail[i];
+        const alpha = ((i + 1) / puck.trail.length) * 0.35;
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, puck.r * 0.72, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(94, 234, 212, ${alpha})`;
+        ctx.fill();
+      }
+
+      if (anaglyph) {
+        drawCircle(p1.x - 4, p1.y, p1.r, '#ef4444', 'rgba(239,68,68,0.16)', '#ef4444');
+        drawCircle(p2.x + 4, p2.y, p2.r, '#22c55e', 'rgba(34,197,94,0.16)', '#22c55e');
+        drawCircle(puck.x, puck.y, puck.r, '#f8fafc', '#e2e8f0', '#5eead4');
+      } else {
+        drawCircle(p1.x, p1.y, p1.r, '#38bdf8', 'rgba(14,165,233,0.28)', '#38bdf8');
+        drawCircle(p2.x, p2.y, p2.r, '#f472b6', 'rgba(236,72,153,0.28)', '#f472b6');
+        drawCircle(puck.x, puck.y, puck.r, '#5eead4', '#f8fafc', '#2dd4bf');
+      }
+    }
+
+    let lastFrame = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.033, (now - lastFrame) / 1000);
+      lastFrame = now;
+      stepPhysics(dt);
+      drawRink();
+      requestAnimationFrame(loop);
+    }
+
+    function pickFeeling(btn, val) {
+      feeling = val;
+      document.querySelectorAll('.perc-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    async function saveAndExit() {
+      if (saved) return;
+      saved = true;
+      const obs = document.getElementById('obsInput').value.trim();
+      const record = {
+        fecha: new Date().toLocaleString('es-CL'),
+        paciente: patientName,
+        juego: 'Glow Hockey Visual',
+        nivel: gameMode === '1p' ? aiLevel : '2P VS',
+        parametros: `Modo: ${gameMode} · Cierre: ${winCondition} · Marcador: ${score1}-${score2}${anaglyph ? ' · Anaglifo R/V' : ''}`,
+        percepcion: feeling,
+        observacion: obs
+      };
+      const cur = JSON.parse(localStorage.getItem('tv_registros_sesion') || '[]');
+      cur.unshift(record);
+      localStorage.setItem('tv_registros_sesion', JSON.stringify(cur.slice(0, 40)));
+
+      if (TERAPIA_WEBHOOK_URL) {
+        try {
+          await fetch(TERAPIA_WEBHOOK_URL, {
+            method: 'POST', mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(record)
+          });
+        } catch (e) {}
+      }
+      document.getElementById('saveMsg').textContent = '✓ Guardado. Volviendo al portal...';
+      setTimeout(() => { window.location.href = 'index.html'; }, 550);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
