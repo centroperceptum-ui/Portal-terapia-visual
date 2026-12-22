@@ -380,9 +380,18 @@
         <div>
           <span class="game-tag">Ejercicio 10 · Orientación Espacial</span>
           <h3>Orientación Espacial</h3>
-          <p>Rotación mental (0°–270°) y discriminación especular con SVG asimétricos, 3 vidas en ambos modos, pérdida por error y +1 vida cada 7 aciertos.</p>
+          <p>Rotación mental (90°, 180° o 270° con flecha de dirección) y discriminación especular con letras y figuras en modo libre o contrarreloj por figura.</p>
         </div>
         <a href="orientacion-espacial.html" class="btn-play" onclick="registerEntry('Orientación Espacial')">▶ Entrar a Orientación Espacial</a>
+      </div>
+
+      <div class="game-card">
+        <div>
+          <span class="game-tag">Ejercicio 11 · 2 Jugadores / VS</span>
+          <h3>Glow Hockey Visual</h3>
+          <p>Hockey de mesa neón para 2 jugadores (VS) o 1 jugador vs IA, con cierre por goles o contrarreloj y opción de anaglifo rojo/verde.</p>
+        </div>
+        <a href="hockey-visual.html" class="btn-play" onclick="registerEntry('Glow Hockey Visual')">▶ Entrar a Glow Hockey Visual</a>
       </div>
     </main>
 
@@ -506,9 +515,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(record)
           });
-        } catch (e) {
-          // Si falla la red, el registro queda guardado localmente en el dispositivo
-        }
+        } catch (e) {}
       }
       return record;
     }
