@@ -23,7 +23,7 @@
     }
     .app { position: relative; z-index: 1; width: 100%; height: 100%; display: flex; flex-direction: column; }
     .topbar {
-      height: 62px; padding: 0 14px;
+      height: 58px; padding: 0 14px;
       background: rgba(15, 23, 42, 0.88); border-bottom: 1px solid rgba(148, 163, 184, 0.25);
       display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
     }
@@ -43,9 +43,10 @@
     .pill.p2 { border-color: rgba(244, 114, 182, 0.65); color: #f9a8d4; }
     .stage-wrap {
       flex: 1; display: flex; align-items: center; justify-content: center; padding: 10px; position: relative;
+      min-height: 0;
     }
     canvas#rink {
-      width: 100%; height: 100%; max-width: 1080px; max-height: 760px;
+      width: 100%; height: 100%; max-width: 1240px; max-height: 680px;
       border-radius: 22px; touch-action: none;
       box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.35), 0 18px 45px rgba(0, 0, 0, 0.65);
     }
@@ -136,8 +137,8 @@
 
   <div class="overlay" id="setupOverlay">
     <div class="modal">
-      <h2>Glow Hockey Visual (1P / 2P)</h2>
-      <p>Hockey de mesa neón para seguimiento ocular, fijación y coordinación ojo-mano. Ideal para <strong>2 jugadores</strong> en pantalla táctil o <strong>1 jugador vs IA</strong>.</p>
+      <h2>Glow Hockey Visual (Horizontal)</h2>
+      <p>Hockey de mesa neón horizontal para seguimiento ocular, fijación y coordinación ojo-mano. Ideal para <strong>2 jugadores</strong> en pantalla táctil o <strong>1 jugador vs IA</strong>.</p>
 
       <div class="grid-2">
         <button type="button" class="opt-card active" id="mode2pBtn" onclick="setMode('2p')">
@@ -185,7 +186,7 @@
       </div>
 
       <div class="controls-tip">
-        <strong>Controles:</strong> Táctil/Mouse multitáctil (J1 abajo, J2 arriba). En teclado: <strong>J1</strong> con <code>WASD</code> o flechas; <strong>J2</strong> con <code>IJKL</code>.
+        <strong>Controles (horizontal):</strong> Táctil/Mouse multitáctil (<strong>J1 izquierda</strong>, <strong>J2 derecha</strong>). Teclado: <strong>J1</strong> con <code>WASD</code>; <strong>J2</strong> con <code>Flechas</code> o <code>IJKL</code>.
       </div>
 
       <button type="button" class="btn-primary" onclick="startMatch()">Comenzar Partido</button>
@@ -235,7 +236,7 @@
     const goalBanner = document.getElementById('goalBanner');
 
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    function beep(freq, dur = 0.08, type = 'sine', vol = 0.14) {
+    function beep(freq, dur = 0.07, type = 'sine', vol = 0.12) {
       if (audioCtx.state === 'suspended') audioCtx.resume();
       const osc = audioCtx.createOscillator();
       const g = audioCtx.createGain();
@@ -256,17 +257,18 @@
     let anaglyph = false;
     let running = false;
     let goalPause = false;
+    let goalTimerId = null;
     let score1 = 0;
     let score2 = 0;
     let feeling = '';
     let saved = false;
 
     const state = {
-      w: 900, h: 600,
-      puck: { x: 450, y: 300, vx: 0, vy: 0, r: 22, trail: [] },
-      p1: { x: 450, y: 500, vx: 0, vy: 0, r: 42, pointerId: null },
-      p2: { x: 450, y: 100, vx: 0, vy: 0, r: 42, pointerId: null },
-      goalW: 210
+      w: 1080, h: 620,
+      puck: { x: 540, y: 310, vx: 0, vy: 0, r: 20, trail: [], stuckTime: 0 },
+      p1: { x: 110, y: 310, vx: 0, vy: 0, r: 42, pointerId: null },
+      p2: { x: 970, y: 310, vx: 0, vy: 0, r: 42, pointerId: null },
+      goalH: 190
     };
 
     const keys = new Set();
@@ -297,41 +299,56 @@
 
     function resizeCanvas() {
       const rect = canvas.parentElement.getBoundingClientRect();
-      const w = Math.max(320, Math.min(1080, rect.width - 16));
-      const h = Math.max(420, Math.min(760, rect.height - 16));
+      const availW = Math.max(480, rect.width - 16);
+      const availH = Math.max(280, rect.height - 16);
+      // Forzar orientación horizontal (aspecto ~1.72:1)
+      let w = Math.min(1240, availW);
+      let h = Math.min(680, availH, w / 1.55);
+      if (h < 260) {
+        h = Math.min(availH, 320);
+        w = Math.min(availW, h * 1.65);
+      }
+
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      canvas.style.width = w + 'px';
-      canvas.style.height = h + 'px';
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      canvas.style.width = Math.round(w) + 'px';
+      canvas.style.height = Math.round(h) + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       state.w = w;
       state.h = h;
-      state.puck.r = Math.max(16, Math.min(24, w * 0.026));
-      state.p1.r = Math.max(32, Math.min(46, w * 0.048));
-      state.p2.r = Math.max(32, Math.min(46, w * 0.048));
-      state.goalW = Math.max(140, Math.min(240, w * 0.28));
-      resetPositions(0);
+      state.puck.r = Math.max(14, Math.min(22, h * 0.036));
+      state.p1.r = Math.max(30, Math.min(46, h * 0.072));
+      state.p2.r = Math.max(30, Math.min(46, h * 0.072));
+      state.goalH = Math.max(120, Math.min(230, h * 0.34));
+      resetPositions(Math.random() < 0.5 ? 1 : -1);
     }
 
     function resetPositions(serveDir = 1) {
       state.puck.x = state.w / 2;
       state.puck.y = state.h / 2;
-      const angle = (Math.random() * 0.7 - 0.35);
-      const speed = Math.min(state.w, state.h) * 0.62;
-      state.puck.vx = Math.sin(angle) * speed;
-      state.puck.vy = (serveDir || (Math.random() < 0.5 ? 1 : -1)) * Math.cos(angle) * speed;
+      const angle = (Math.random() * 0.65 - 0.325);
+      const speed = Math.min(state.w, state.h) * 0.85;
+      state.puck.vx = (serveDir || (Math.random() < 0.5 ? 1 : -1)) * Math.cos(angle) * speed;
+      state.puck.vy = Math.sin(angle) * speed;
       state.puck.trail = [];
+      state.puck.stuckTime = 0;
 
-      state.p1.x = state.w / 2;
-      state.p1.y = state.h - state.p1.r - 24;
-      state.p2.x = state.w / 2;
-      state.p2.y = state.p2.r + 24;
+      state.p1.x = Math.max(state.p1.r + 24, state.w * 0.14);
+      state.p1.y = state.h / 2;
+      state.p1.vx = 0; state.p1.vy = 0;
+
+      state.p2.x = Math.min(state.w - state.p2.r - 24, state.w * 0.86);
+      state.p2.y = state.h / 2;
+      state.p2.vx = 0; state.p2.vy = 0;
     }
 
     function startMatch() {
       if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (goalTimerId) { clearTimeout(goalTimerId); goalTimerId = null; }
+      goalBanner.classList.remove('show');
+
       targetGoals = parseInt(document.getElementById('targetGoalsSelect').value, 10) || 7;
       matchSeconds = Math.max(20, Math.min(300, parseInt(document.getElementById('matchSecondsInput').value, 10) || 90));
       timeLeft = matchSeconds;
@@ -346,7 +363,7 @@
       running = true;
 
       document.getElementById('hudP1').textContent = 'J1: 0';
-      document.getElementById('hudP2').textContent = 'J2: 0';
+      document.getElementById('hudP2').textContent = `${gameMode === '1p' ? 'IA' : 'J2'}: 0`;
       updateHudClock();
 
       document.getElementById('setupOverlay').classList.add('hidden');
@@ -357,6 +374,9 @@
 
     function openSetup() {
       running = false;
+      goalPause = false;
+      if (goalTimerId) { clearTimeout(goalTimerId); goalTimerId = null; }
+      goalBanner.classList.remove('show');
       document.getElementById('endOverlay').classList.add('hidden');
       document.getElementById('setupOverlay').classList.remove('hidden');
     }
@@ -370,7 +390,7 @@
       if (!running || goalPause) return;
       canvas.setPointerCapture(e.pointerId);
       const pt = pointerToCanvas(e);
-      if (pt.y >= state.h / 2) {
+      if (pt.x <= state.w / 2) {
         state.p1.pointerId = e.pointerId;
         moveMallet(state.p1, pt.x, pt.y, true);
       } else if (gameMode === '2p') {
@@ -393,11 +413,12 @@
     canvas.addEventListener('pointerup', releasePointer);
     canvas.addEventListener('pointercancel', releasePointer);
 
-    function moveMallet(m, x, y, isBottom) {
-      const minX = m.r + 8;
-      const maxX = state.w - m.r - 8;
-      const minY = isBottom ? state.h / 2 + m.r + 6 : m.r + 8;
-      const maxY = isBottom ? state.h - m.r - 8 : state.h / 2 - m.r - 6;
+    function moveMallet(m, x, y, isLeft) {
+      const pad = 10;
+      const minX = isLeft ? m.r + pad : state.w / 2 + m.r + 6;
+      const maxX = isLeft ? state.w / 2 - m.r - 6 : state.w - m.r - pad;
+      const minY = m.r + pad;
+      const maxY = state.h - m.r - pad;
       const nx = Math.max(minX, Math.min(maxX, x));
       const ny = Math.max(minY, Math.min(maxY, y));
       m.vx = nx - m.x;
@@ -407,30 +428,43 @@
     }
 
     function updateKeyboard(dt) {
-      const speed = 560 * dt;
+      const speed = 640 * dt;
       let dx1 = 0, dy1 = 0;
-      if (keys.has('a') || keys.has('arrowleft')) dx1 -= speed;
-      if (keys.has('d') || keys.has('arrowright')) dx1 += speed;
-      if (keys.has('w') || keys.has('arrowup')) dy1 -= speed;
-      if (keys.has('s') || keys.has('arrowdown')) dy1 += speed;
+      if (keys.has('a')) dx1 -= speed;
+      if (keys.has('d')) dx1 += speed;
+      if (keys.has('w')) dy1 -= speed;
+      if (keys.has('s')) dy1 += speed;
       if (dx1 || dy1) moveMallet(state.p1, state.p1.x + dx1, state.p1.y + dy1, true);
 
       if (gameMode === '2p') {
         let dx2 = 0, dy2 = 0;
-        if (keys.has('j')) dx2 -= speed;
-        if (keys.has('l')) dx2 += speed;
-        if (keys.has('i')) dy2 -= speed;
-        if (keys.has('k')) dy2 += speed;
+        if (keys.has('arrowleft') || keys.has('j')) dx2 -= speed;
+        if (keys.has('arrowright') || keys.has('l')) dx2 += speed;
+        if (keys.has('arrowup') || keys.has('i')) dy2 -= speed;
+        if (keys.has('arrowdown') || keys.has('k')) dy2 += speed;
         if (dx2 || dy2) moveMallet(state.p2, state.p2.x + dx2, state.p2.y + dy2, false);
+      } else {
+        if (keys.has('arrowleft')) dx1 -= speed;
+        if (keys.has('arrowright')) dx1 += speed;
+        if (keys.has('arrowup')) dy1 -= speed;
+        if (keys.has('arrowdown')) dy1 += speed;
+        if (dx1 || dy1) moveMallet(state.p1, state.p1.x + dx1, state.p1.y + dy1, true);
       }
     }
 
     function updateAI(dt) {
       const ai = state.p2;
       const puck = state.puck;
-      const cfg = aiLevel === 'easy' ? { spd: 250, homeY: 75 } : aiLevel === 'hard' ? { spd: 560, homeY: 120 } : { spd: 400, homeY: 95 };
-      const targetX = puck.vy < 0 ? puck.x : state.w / 2;
-      const targetY = puck.vy < 0 && puck.y < state.h * 0.55 ? Math.min(state.h * 0.42, puck.y) : cfg.homeY;
+      const cfg = aiLevel === 'easy'
+        ? { spd: 290, homeX: state.w * 0.87 }
+        : aiLevel === 'hard'
+          ? { spd: 640, homeX: state.w * 0.78 }
+          : { spd: 460, homeX: state.w * 0.83 };
+
+      const targetX = puck.vx > 0 && puck.x > state.w * 0.45
+        ? Math.max(state.w * 0.56, Math.min(state.w - ai.r - 18, puck.x + 18))
+        : cfg.homeX;
+      const targetY = puck.vx > 0 ? puck.y : state.h / 2;
       const dx = targetX - ai.x;
       const dy = targetY - ai.y;
       const dist = Math.hypot(dx, dy) || 1;
@@ -438,47 +472,64 @@
       moveMallet(ai, ai.x + (dx / dist) * step, ai.y + (dy / dist) * step, false);
     }
 
-    function collideMallet(m) {
+    function collideMallet(m, subDt) {
       const p = state.puck;
       const dx = p.x - m.x;
       const dy = p.y - m.y;
       const dist = Math.hypot(dx, dy);
       const minDist = p.r + m.r;
-      if (dist < minDist && dist > 0.0001) {
-        const nx = dx / dist;
-        const ny = dy / dist;
-        p.x = m.x + nx * (minDist + 1);
-        p.y = m.y + ny * (minDist + 1);
+      if (dist < minDist) {
+        const nx = dist > 0.0001 ? dx / dist : (m === state.p1 ? 1 : -1);
+        const ny = dist > 0.0001 ? dy / dist : 0;
+        const overlap = minDist - dist + 1.5;
 
-        const dot = p.vx * nx + p.vy * ny;
-        p.vx = p.vx - 2 * dot * nx + nx * Math.min(480, Math.hypot(m.vx, m.vy) * 14);
-        p.vy = p.vy - 2 * dot * ny + ny * Math.min(480, Math.hypot(m.vx, m.vy) * 14);
+        // Empujar el disco fuera sin pegarlo contra bordes
+        p.x += nx * overlap;
+        p.y += ny * overlap;
 
-        const speed = Math.hypot(p.vx, p.vy);
-        const maxSpd = Math.min(state.w, state.h) * 1.45;
-        const minSpd = Math.min(state.w, state.h) * 0.52;
-        if (speed > maxSpd) { p.vx = (p.vx / speed) * maxSpd; p.vy = (p.vy / speed) * maxSpd; }
-        if (speed < minSpd) { p.vx = (p.vx / speed) * minSpd; p.vy = (p.vy / speed) * minSpd; }
-        beep(520, 0.06, 'triangle', 0.14);
+        const rvx = p.vx - (m.vx / Math.max(subDt, 0.001));
+        const rvy = p.vy - (m.vy / Math.max(subDt, 0.001));
+        const relDot = rvx * nx + rvy * ny;
+
+        if (relDot < 0) {
+          const restitution = 1.06;
+          p.vx -= (1 + restitution) * relDot * nx;
+          p.vy -= (1 + restitution) * relDot * ny;
+        }
+
+        // Aporte controlado del golpe del mazo
+        const malletSpd = Math.min(520, Math.hypot(m.vx, m.vy) * 14);
+        p.vx += nx * malletSpd * 0.35;
+        p.vy += ny * malletSpd * 0.35;
+
+        // Evitar trayectorias puramente horizontales o verticales infinitas
+        if (Math.abs(p.vy) < 40) p.vy += (Math.random() < 0.5 ? -1 : 1) * 65;
+
+        const spd = Math.hypot(p.vx, p.vy);
+        const maxSpd = Math.min(state.w, state.h) * 1.95;
+        const minSpd = Math.min(state.w, state.h) * 0.62;
+        if (spd > maxSpd) { p.vx = (p.vx / spd) * maxSpd; p.vy = (p.vy / spd) * maxSpd; }
+        if (spd < minSpd) { p.vx = (p.vx / spd) * minSpd; p.vy = (p.vy / spd) * minSpd; }
+        beep(540, 0.05, 'triangle', 0.12);
       }
     }
 
-    function showGoal(text) {
+    function showGoal(text, scorer) {
       goalPause = true;
       goalBanner.textContent = text;
       goalBanner.classList.add('show');
-      beep(340, 0.14, 'sawtooth', 0.14);
-      setTimeout(() => beep(510, 0.2, 'triangle', 0.16), 120);
+      beep(340, 0.12, 'sawtooth', 0.12);
+      setTimeout(() => beep(520, 0.18, 'triangle', 0.14), 110);
 
-      setTimeout(() => {
+      goalTimerId = setTimeout(() => {
         goalBanner.classList.remove('show');
         if (winCondition === 'goals' && (score1 >= targetGoals || score2 >= targetGoals)) {
           finishMatch();
           return;
         }
-        resetPositions(text.includes('J1') ? -1 : 1);
+        resetPositions(scorer === 1 ? 1 : -1);
         goalPause = false;
-      }, 950);
+      }, 900);
     }
 
     function finishMatch() {
@@ -513,49 +564,85 @@
       if (gameMode === '1p') updateAI(dt);
 
       const p = state.puck;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.vx *= 0.996;
-      p.vy *= 0.996;
+      const subSteps = 5;
+      const subDt = dt / subSteps;
+      const goalTop = (state.h - state.goalH) / 2;
+      const goalBottom = (state.h + state.goalH) / 2;
+
+      for (let s = 0; s < subSteps; s++) {
+        p.x += p.vx * subDt;
+        p.y += p.vy * subDt;
+
+        // Rebote superior / inferior limpio
+        if (p.y - p.r < 0) {
+          p.y = p.r;
+          p.vy = Math.abs(p.vy);
+          beep(300, 0.03, 'sine', 0.07);
+        } else if (p.y + p.r > state.h) {
+          p.y = state.h - p.r;
+          p.vy = -Math.abs(p.vy);
+          beep(300, 0.03, 'sine', 0.07);
+        }
+
+        const inGoalMouth = p.y > goalTop && p.y < goalBottom;
+
+        // Arco izquierdo (gol para J2/IA)
+        if (p.x - p.r < 0) {
+          if (inGoalMouth) {
+            score2++;
+            document.getElementById('hudP2').textContent = `${gameMode === '1p' ? 'IA' : 'J2'}: ${score2}`;
+            showGoal(gameMode === '1p' ? '¡GOL IA!' : '¡GOL J2!', 2);
+            return;
+          }
+          p.x = p.r;
+          p.vx = Math.abs(p.vx);
+          beep(300, 0.03, 'sine', 0.07);
+        }
+
+        // Arco derecho (gol para J1)
+        if (p.x + p.r > state.w) {
+          if (inGoalMouth) {
+            score1++;
+            document.getElementById('hudP1').textContent = `J1: ${score1}`;
+            showGoal('¡GOL J1!', 1);
+            return;
+          }
+          p.x = state.w - p.r;
+          p.vx = -Math.abs(p.vx);
+          beep(300, 0.03, 'sine', 0.07);
+        }
+
+        collideMallet(state.p1, subDt);
+        collideMallet(state.p2, subDt);
+      }
+
+      // Amortiguación suave y seguro anti-atasco en esquinas
+      p.vx *= Math.pow(0.994, dt * 60);
+      p.vy *= Math.pow(0.994, dt * 60);
+
+      const nearCorner = (p.x < p.r * 2.2 || p.x > state.w - p.r * 2.2) &&
+                         (p.y < p.r * 2.2 || p.y > state.h - p.r * 2.2);
+      if (nearCorner && Math.hypot(p.vx, p.vy) < 180) {
+        p.stuckTime += dt;
+        if (p.stuckTime > 0.35) {
+          p.x = state.w / 2;
+          p.y = state.h / 2;
+          p.vx = (Math.random() < 0.5 ? 1 : -1) * 380;
+          p.vy = (Math.random() * 2 - 1) * 220;
+          p.stuckTime = 0;
+        }
+      } else {
+        p.stuckTime = 0;
+      }
 
       p.trail.push({ x: p.x, y: p.y });
       if (p.trail.length > 10) p.trail.shift();
-
-      if (p.x - p.r < 0) { p.x = p.r; p.vx = Math.abs(p.vx); beep(320, 0.04, 'sine', 0.09); }
-      if (p.x + p.r > state.w) { p.x = state.w - p.r; p.vx = -Math.abs(p.vx); beep(320, 0.04, 'sine', 0.09); }
-
-      const goalLeft = (state.w - state.goalW) / 2;
-      const goalRight = (state.w + state.goalW) / 2;
-      const inGoalMouth = p.x > goalLeft && p.x < goalRight;
-
-      if (p.y - p.r < 0) {
-        if (inGoalMouth) {
-          score1++;
-          document.getElementById('hudP1').textContent = `J1: ${score1}`;
-          showGoal('¡GOL J1!');
-          return;
-        }
-        p.y = p.r; p.vy = Math.abs(p.vy); beep(320, 0.04, 'sine', 0.09);
-      }
-
-      if (p.y + p.r > state.h) {
-        if (inGoalMouth) {
-          score2++;
-          document.getElementById('hudP2').textContent = `${gameMode === '1p' ? 'IA' : 'J2'}: ${score2}`;
-          showGoal(gameMode === '1p' ? '¡GOL IA!' : '¡GOL J2!');
-          return;
-        }
-        p.y = state.h - p.r; p.vy = -Math.abs(p.vy); beep(320, 0.04, 'sine', 0.09);
-      }
-
-      collideMallet(state.p1);
-      collideMallet(state.p2);
     }
 
     function drawCircle(x, y, r, stroke, fill, glow) {
       ctx.save();
       ctx.shadowColor = glow;
-      ctx.shadowBlur = 18;
+      ctx.shadowBlur = 16;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       if (fill) { ctx.fillStyle = fill; ctx.fill(); }
@@ -566,31 +653,33 @@
     }
 
     function drawRink() {
-      const { w, h, goalW, puck, p1, p2 } = state;
+      const { w, h, goalH, puck, p1, p2 } = state;
       ctx.clearRect(0, 0, w, h);
 
       ctx.fillStyle = '#071126';
       ctx.fillRect(0, 0, w, h);
 
+      // Línea central vertical
       ctx.strokeStyle = 'rgba(94, 234, 212, 0.25)';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+      ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(w / 2, h / 2, Math.min(w, h) * 0.14, 0, Math.PI * 2);
+      ctx.arc(w / 2, h / 2, Math.min(w, h) * 0.16, 0, Math.PI * 2);
       ctx.stroke();
 
-      const gl = (w - goalW) / 2;
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
-      ctx.fillRect(gl, h - 8, goalW, 8);
-      ctx.fillStyle = 'rgba(244, 114, 182, 0.22)';
-      ctx.fillRect(gl, 0, goalW, 8);
+      // Arcos izquierdo (J1 defiende) y derecho (J2/IA defiende)
+      const gt = (h - goalH) / 2;
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+      ctx.fillRect(0, gt, 8, goalH);
+      ctx.fillStyle = 'rgba(244, 114, 182, 0.24)';
+      ctx.fillRect(w - 8, gt, 8, goalH);
 
       for (let i = 0; i < puck.trail.length; i++) {
         const t = puck.trail[i];
-        const alpha = ((i + 1) / puck.trail.length) * 0.35;
+        const alpha = ((i + 1) / puck.trail.length) * 0.34;
         ctx.beginPath();
         ctx.arc(t.x, t.y, puck.r * 0.72, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(94, 234, 212, ${alpha})`;
@@ -598,8 +687,8 @@
       }
 
       if (anaglyph) {
-        drawCircle(p1.x - 4, p1.y, p1.r, '#ef4444', 'rgba(239,68,68,0.16)', '#ef4444');
-        drawCircle(p2.x + 4, p2.y, p2.r, '#22c55e', 'rgba(34,197,94,0.16)', '#22c55e');
+        drawCircle(p1.x - 5, p1.y, p1.r, '#ef4444', 'rgba(239,68,68,0.16)', '#ef4444');
+        drawCircle(p2.x + 5, p2.y, p2.r, '#22c55e', 'rgba(34,197,94,0.16)', '#22c55e');
         drawCircle(puck.x, puck.y, puck.r, '#f8fafc', '#e2e8f0', '#5eead4');
       } else {
         drawCircle(p1.x, p1.y, p1.r, '#38bdf8', 'rgba(14,165,233,0.28)', '#38bdf8');
@@ -632,7 +721,7 @@
         paciente: patientName,
         juego: 'Glow Hockey Visual',
         nivel: gameMode === '1p' ? aiLevel : '2P VS',
-        parametros: `Modo: ${gameMode} · Cierre: ${winCondition} · Marcador: ${score1}-${score2}${anaglyph ? ' · Anaglifo R/V' : ''}`,
+        parametros: `Horizontal · Modo: ${gameMode} · Cierre: ${winCondition} · Marcador: ${score1}-${score2}${anaglyph ? ' · Anaglifo R/V' : ''}`,
         percepcion: feeling,
         observacion: obs
       };
