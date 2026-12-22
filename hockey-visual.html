@@ -388,8 +388,8 @@
     const state = {
       w: 680, h: 900,
       puck: { x: 340, y: 450, vx: 0, vy: 0, r: 20, trail: [], stuckTime: 0 },
-      p1: { x: 340, y: 760, vx: 0, vy: 0, r: 42, pointerId: null },
-      p2: { x: 340, y: 140, vx: 0, vy: 0, r: 42, pointerId: null },
+      p1: { x: 340, y: 760, vx: 0, vy: 0, prevX: 340, prevY: 760, r: 42, pointerId: null },
+      p2: { x: 340, y: 140, vx: 0, vy: 0, prevX: 340, prevY: 140, r: 42, pointerId: null },
       goalSpan: 200
     };
 
@@ -647,27 +647,48 @@
       const dist = Math.hypot(dx, dy);
       const minDist = p.r + m.r;
       if (dist < minDist) {
-        const nx = dist > 0.0001 ? dx / dist : 0;
-        const ny = dist > 0.0001 ? dy / dist : (m === state.p1 ? -1 : 1);
-        p.x += nx * (minDist - dist + 1.5);
-        p.y += ny * (minDist - dist + 1.5);
+        let nx = dist > 0.0001 ? dx / dist : 0;
+        let ny = dist > 0.0001 ? dy / dist : (m === state.p1 ? -1 : 1);
 
-        const rvx = p.vx - (m.vx / Math.max(subDt, 0.001));
-        const rvy = p.vy - (m.vy / Math.max(subDt, 0.001));
+        // If pinned near a wall/corner, bias normal toward center of rink
+        const nearLeft = p.x < p.r * 2.2;
+        const nearRight = p.x > state.w - p.r * 2.2;
+        const nearTop = p.y < p.r * 2.2;
+        const nearBottom = p.y > state.h - p.r * 2.2;
+        if ((nearLeft || nearRight) && (nearTop || nearBottom)) {
+          const toCenterX = state.w / 2 - p.x;
+          const toCenterY = state.h / 2 - p.y;
+          const len = Math.hypot(toCenterX, toCenterY) || 1;
+          nx = (nx + toCenterX / len) * 0.5;
+          ny = (ny + toCenterY / len) * 0.5;
+          const nlen = Math.hypot(nx, ny) || 1;
+          nx /= nlen; ny /= nlen;
+        }
+
+        const overlap = minDist - dist + 3.0;
+        p.x = Math.max(p.r + 1, Math.min(state.w - p.r - 1, p.x + nx * overlap));
+        p.y = Math.max(p.r + 1, Math.min(state.h - p.r - 1, p.y + ny * overlap));
+
+        const mVx = m.vx / Math.max(subDt, 0.004);
+        const mVy = m.vy / Math.max(subDt, 0.004);
+        const rvx = p.vx - mVx;
+        const rvy = p.vy - mVy;
         const relDot = rvx * nx + rvy * ny;
         if (relDot < 0) {
-          p.vx -= 2.06 * relDot * nx;
-          p.vy -= 2.06 * relDot * ny;
+          p.vx -= 1.95 * relDot * nx;
+          p.vy -= 1.95 * relDot * ny;
         }
-        const malletSpd = Math.min(520, Math.hypot(m.vx, m.vy) * 14);
-        p.vx += nx * malletSpd * 0.35;
-        p.vy += ny * malletSpd * 0.35;
+        // Guarantee a clean outgoing impulse away from mallet
+        const outDot = p.vx * nx + p.vy * ny;
+        const minOut = Math.min(state.w, state.h) * 0.72;
+        if (outDot < minOut) {
+          p.vx += nx * (minOut - outDot);
+          p.vy += ny * (minOut - outDot);
+        }
 
-        const spd = Math.hypot(p.vx, p.vy);
-        const maxSpd = Math.min(state.w, state.h) * 1.9;
-        const minSpd = Math.min(state.w, state.h) * 0.62;
+        const spd = Math.hypot(p.vx, p.vy) || 1;
+        const maxSpd = Math.min(state.w, state.h) * 1.85;
         if (spd > maxSpd) { p.vx = (p.vx / spd) * maxSpd; p.vy = (p.vy / spd) * maxSpd; }
-        if (spd < minSpd) { p.vx = (p.vx / spd) * minSpd; p.vy = (p.vy / spd) * minSpd; }
         beep(540, 0.05, 'triangle', 0.11);
       }
     }
@@ -779,14 +800,21 @@
       p.vx *= Math.pow(0.994, dt * 60);
       p.vy *= Math.pow(0.994, dt * 60);
 
-      const nearCorner = (p.x < p.r * 2.2 || p.x > state.w - p.r * 2.2) &&
-                         (p.y < p.r * 2.2 || p.y > state.h - p.r * 2.2);
-      if (nearCorner && Math.hypot(p.vx, p.vy) < 180) {
+      const distP1 = Math.hypot(p.x - state.p1.x, p.y - state.p1.y);
+      const distP2 = Math.hypot(p.x - state.p2.x, p.y - state.p2.y);
+      const pinnedToMallet = distP1 < p.r + state.p1.r + 2 || distP2 < p.r + state.p2.r + 2;
+      const nearWall = p.x < p.r * 2.6 || p.x > state.w - p.r * 2.6 || p.y < p.r * 2.6 || p.y > state.h - p.r * 2.6;
+      if ((pinnedToMallet && nearWall) || (nearWall && Math.hypot(p.vx, p.vy) < 180)) {
         p.stuckTime += dt;
-        if (p.stuckTime > 0.35) {
-          p.x = state.w / 2; p.y = state.h / 2;
-          p.vx = (Math.random() < 0.5 ? 1 : -1) * 380;
-          p.vy = (Math.random() * 2 - 1) * 220;
+        if (p.stuckTime > 0.16) {
+          const toCenterX = state.w / 2 - p.x;
+          const toCenterY = state.h / 2 - p.y;
+          const len = Math.hypot(toCenterX, toCenterY) || 1;
+          const ejectSpd = Math.min(state.w, state.h) * 0.95;
+          p.x += (toCenterX / len) * (p.r * 2.5);
+          p.y += (toCenterY / len) * (p.r * 2.5);
+          p.vx = (toCenterX / len) * ejectSpd;
+          p.vy = (toCenterY / len) * ejectSpd;
           p.stuckTime = 0;
         }
       } else {
