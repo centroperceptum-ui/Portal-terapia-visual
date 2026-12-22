@@ -23,21 +23,24 @@
     }
     .app { position: relative; z-index: 1; width: 100%; height: 100%; display: flex; flex-direction: column; }
     .topbar {
-      height: 58px; padding: 0 14px;
-      background: rgba(15, 23, 42, 0.88); border-bottom: 1px solid rgba(148, 163, 184, 0.25);
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+      height: 58px; padding: 0 12px;
+      background: rgba(15, 23, 42, 0.9); border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
     }
-    .btn-back {
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 6px; }
+    .btn-top {
       background: rgba(30, 41, 59, 0.95); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.35);
-      border-radius: 10px; padding: 7px 12px; font-weight: 700; text-decoration: none; font-size: 0.86rem;
+      border-radius: 10px; padding: 7px 11px; font-weight: 700; text-decoration: none; font-size: 0.82rem;
+      cursor: pointer; white-space: nowrap;
     }
-    .title-wrap { text-align: center; line-height: 1.15; }
-    .title-wrap h1 { margin: 0; font-size: 1.05rem; color: #5eead4; }
-    .title-wrap span { font-size: 0.74rem; color: #94a3b8; }
-    .hud-pills { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 800; }
+    .btn-top.active { border-color: #2dd4bf; background: rgba(15, 118, 110, 0.35); color: #99f6e4; }
+    .title-wrap { text-align: center; line-height: 1.15; min-width: 0; }
+    .title-wrap h1 { margin: 0; font-size: 0.98rem; color: #5eead4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .title-wrap span { font-size: 0.7rem; color: #94a3b8; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hud-pills { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 800; }
     .pill {
-      background: rgba(9, 13, 31, 0.9); border: 1px solid rgba(94, 234, 212, 0.35);
-      color: #99f6e4; border-radius: 999px; padding: 5px 11px; font-variant-numeric: tabular-nums;
+      background: rgba(9, 13, 31, 0.92); border: 1px solid rgba(94, 234, 212, 0.35);
+      color: #99f6e4; border-radius: 999px; padding: 4px 10px; font-variant-numeric: tabular-nums; white-space: nowrap;
     }
     .pill.p1 { border-color: rgba(56, 189, 248, 0.65); color: #7dd3fc; }
     .pill.p2 { border-color: rgba(244, 114, 182, 0.65); color: #f9a8d4; }
@@ -46,7 +49,7 @@
       min-height: 0;
     }
     canvas#rink {
-      width: 100%; height: 100%; max-width: 1240px; max-height: 680px;
+      width: 100%; height: 100%;
       border-radius: 22px; touch-action: none;
       box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.35), 0 18px 45px rgba(0, 0, 0, 0.65);
     }
@@ -57,35 +60,41 @@
     .overlay.hidden { display: none; }
     .modal {
       background: #0f172a; border: 1px solid rgba(94, 234, 212, 0.4); border-radius: 20px;
-      padding: 22px; max-width: 520px; width: 100%; color: #f8fafc;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      padding: 20px; max-width: 540px; width: 100%; color: #f8fafc;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65); max-height: 92vh; overflow-y: auto;
     }
-    .modal h2 { margin: 0 0 6px; color: #5eead4; text-align: center; font-size: 1.4rem; }
-    .modal p { margin: 0 0 14px; color: #cbd5e1; text-align: center; font-size: 0.9rem; line-height: 1.45; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .modal h2 { margin: 0 0 6px; color: #5eead4; text-align: center; font-size: 1.32rem; }
+    .modal p { margin: 0 0 12px; color: #cbd5e1; text-align: center; font-size: 0.88rem; line-height: 1.45; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
     .opt-card {
       background: rgba(9, 13, 31, 0.85); border: 2px solid rgba(148, 163, 184, 0.28);
-      border-radius: 12px; padding: 10px; color: #e2e8f0; cursor: pointer; text-align: left;
+      border-radius: 12px; padding: 9px 10px; color: #e2e8f0; cursor: pointer; text-align: left;
     }
     .opt-card.active { border-color: #2dd4bf; background: rgba(15, 118, 110, 0.28); color: #99f6e4; }
-    .opt-card strong { display: block; font-size: 0.9rem; }
-    .opt-card small { display: block; font-size: 0.76rem; color: #94a3b8; margin-top: 2px; }
+    .opt-card strong { display: block; font-size: 0.88rem; }
+    .opt-card small { display: block; font-size: 0.74rem; color: #94a3b8; margin-top: 2px; }
     .cfg-row {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
       background: rgba(9, 13, 31, 0.8); border: 1px solid rgba(148, 163, 184, 0.22);
-      border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.88rem;
+      border-radius: 12px; padding: 9px 12px; margin-bottom: 10px; font-size: 0.85rem;
     }
-    .cfg-row select, .cfg-row input {
+    .cfg-row select, .cfg-row input[type="number"] {
       background: #1e293b; color: #5eead4; border: 1px solid rgba(94, 234, 212, 0.45);
-      border-radius: 8px; padding: 6px 10px; font-weight: 700;
+      border-radius: 8px; padding: 5px 9px; font-weight: 700;
+    }
+    .color-legend {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
+    }
+    .legend-box {
+      border-radius: 10px; padding: 8px 10px; font-size: 0.76rem; border: 1px solid rgba(255,255,255,0.18);
     }
     .controls-tip {
       background: rgba(9, 13, 31, 0.72); border: 1px solid rgba(148, 163, 184, 0.2);
-      border-radius: 12px; padding: 10px 12px; font-size: 0.82rem; color: #cbd5e1; margin-bottom: 14px; line-height: 1.45;
+      border-radius: 12px; padding: 9px 12px; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 12px; line-height: 1.42;
     }
     .btn-primary {
       width: 100%; background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff;
-      border: none; border-radius: 12px; padding: 13px; font-weight: 800; font-size: 1rem; cursor: pointer;
+      border: none; border-radius: 12px; padding: 12px; font-weight: 800; font-size: 0.98rem; cursor: pointer;
     }
     .btn-secondary {
       background: #1e293b; color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.35);
@@ -104,8 +113,8 @@
     }
     .goal-banner {
       position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
-      background: rgba(15, 23, 42, 0.92); border: 2px solid #5eead4; color: #5eead4;
-      padding: 14px 28px; border-radius: 999px; font-size: 1.6rem; font-weight: 900;
+      background: rgba(15, 23, 42, 0.94); border: 2px solid #5eead4; color: #5eead4;
+      padding: 14px 28px; border-radius: 999px; font-size: 1.55rem; font-weight: 900;
       z-index: 30; pointer-events: none; opacity: 0; transition: opacity 0.18s ease;
       text-shadow: 0 0 18px rgba(94, 234, 212, 0.75);
     }
@@ -118,15 +127,21 @@
 
   <div class="app">
     <header class="topbar">
-      <a href="index.html" class="btn-back">← Portal</a>
+      <div class="topbar-left">
+        <a href="index.html" class="btn-top">← Portal</a>
+        <button type="button" class="btn-top" id="pauseBtn" onclick="togglePause()">⏸ Pausa</button>
+      </div>
       <div class="title-wrap">
         <h1>Glow Hockey Visual</h1>
         <span id="patientLabel">Paciente: Sin nombre</span>
       </div>
-      <div class="hud-pills">
-        <span class="pill p1" id="hudP1">J1: 0</span>
-        <span class="pill" id="hudClock">7 goles</span>
-        <span class="pill p2" id="hudP2">J2: 0</span>
+      <div class="topbar-right">
+        <div class="hud-pills">
+          <span class="pill p1" id="hudP1">J1: 0</span>
+          <span class="pill" id="hudClock">7 goles</span>
+          <span class="pill p2" id="hudP2">J2: 0</span>
+        </div>
+        <button type="button" class="btn-top active" id="audioBtn" onclick="toggleAudio()">🔊 Música</button>
       </div>
     </header>
 
@@ -137,8 +152,19 @@
 
   <div class="overlay" id="setupOverlay">
     <div class="modal">
-      <h2>Glow Hockey Visual (Horizontal)</h2>
-      <p>Hockey de mesa neón horizontal para seguimiento ocular, fijación y coordinación ojo-mano. Ideal para <strong>2 jugadores</strong> en pantalla táctil o <strong>1 jugador vs IA</strong>.</p>
+      <h2>Glow Hockey Visual</h2>
+      <p>Entrenamiento de <strong>seguimiento, coordinación ojo-mano y rastreo visual</strong>. Optimizado en <strong>vertical para tablet</strong> (con opción horizontal).</p>
+
+      <div class="grid-2">
+        <button type="button" class="opt-card active" id="orientVertBtn" onclick="setOrientation('vertical')">
+          <strong>📱 Vertical (Tablet)</strong>
+          <small>Recomendado · J1 abajo / J2 arriba</small>
+        </button>
+        <button type="button" class="opt-card" id="orientHorizBtn" onclick="setOrientation('horizontal')">
+          <strong>🖥️ Horizontal</strong>
+          <small>J1 izquierda / J2 derecha</small>
+        </button>
+      </div>
 
       <div class="grid-2">
         <button type="button" class="opt-card active" id="mode2pBtn" onclick="setMode('2p')">
@@ -163,33 +189,56 @@
       </div>
 
       <div class="cfg-row">
-        <label for="targetGoalsSelect">Meta de goles:</label>
+        <label for="targetGoalsSelect">Meta:</label>
         <select id="targetGoalsSelect">
           <option value="5">5 goles</option>
           <option value="7" selected>7 goles</option>
           <option value="10">10 goles</option>
         </select>
         <label for="matchSecondsInput">Segundos:</label>
-        <input type="number" id="matchSecondsInput" min="20" max="300" value="90" style="width:74px;">
-      </div>
-
-      <div class="cfg-row">
-        <label for="aiLevelSelect">Nivel IA (solo 1P):</label>
+        <input type="number" id="matchSecondsInput" min="20" max="300" value="90" style="width:72px;">
+        <label for="aiLevelSelect">IA:</label>
         <select id="aiLevelSelect">
-          <option value="easy">Suave (infantil)</option>
+          <option value="easy">Suave</option>
           <option value="medium" selected>Intermedio</option>
           <option value="hard">Rápido</option>
         </select>
-        <label for="anaglyphCheck" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-          <input type="checkbox" id="anaglyphCheck"> Anaglifo R/V
+      </div>
+
+      <div class="cfg-row">
+        <label for="anaglyphSplitCheck" style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;">
+          <input type="checkbox" id="anaglyphSplitCheck" onchange="toggleAnaglyphPreview()"> Modo anaglífico por mitades (Rojo / Verde)
+        </label>
+        <label for="musicCheck" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="musicCheck" checked> Música + Gol
         </label>
       </div>
 
+      <div class="color-legend" id="anaglyphLegend" style="display:none;">
+        <div class="legend-box" style="background:#80322a;color:#fff;">
+          <strong>Mitad Roja (J1)</strong><br>Cancha #80322a · Mazo #69302a
+        </div>
+        <div class="legend-box" style="background:#69913d;color:#fff;">
+          <strong>Mitad Verde (J2/IA)</strong><br>Cancha #69913d · Mazo #6c7b5a
+        </div>
+      </div>
+
       <div class="controls-tip">
-        <strong>Controles (horizontal):</strong> Táctil/Mouse multitáctil (<strong>J1 izquierda</strong>, <strong>J2 derecha</strong>). Teclado: <strong>J1</strong> con <code>WASD</code>; <strong>J2</strong> con <code>Flechas</code> o <code>IJKL</code>.
+        <strong>Controles:</strong> Multitáctil en pantalla. En vertical: J1 abajo, J2 arriba. En horizontal: J1 izquierda, J2 derecha. Teclado: <code>WASD</code> (J1) y <code>Flechas / IJKL</code> (J2).
       </div>
 
       <button type="button" class="btn-primary" onclick="startMatch()">Comenzar Partido</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="pauseOverlay">
+    <div class="modal">
+      <h2>⏸ Partido en Pausa</h2>
+      <p>Descansa la vista o ajusta la configuración antes de continuar.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="openSetupFromPause()">Configurar</button>
+        <button type="button" class="btn-primary" onclick="togglePause()">▶ Reanudar</button>
+      </div>
     </div>
   </div>
 
@@ -236,8 +285,19 @@
     const goalBanner = document.getElementById('goalBanner');
 
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    function beep(freq, dur = 0.07, type = 'sine', vol = 0.12) {
+    let audioEnabled = true;
+    let bgmTimerId = null;
+    let bgmStep = 0;
+    const bgmNotes = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23];
+
+    function ensureAudio() {
+      if (!audioEnabled) return false;
       if (audioCtx.state === 'suspended') audioCtx.resume();
+      return true;
+    }
+
+    function beep(freq, dur = 0.07, type = 'sine', vol = 0.11) {
+      if (!ensureAudio()) return;
       const osc = audioCtx.createOscillator();
       const g = audioCtx.createGain();
       osc.type = type;
@@ -248,14 +308,66 @@
       osc.start(); osc.stop(audioCtx.currentTime + dur + 0.01);
     }
 
+    function playGoalFanfare() {
+      if (!ensureAudio()) return;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, idx) => {
+        setTimeout(() => beep(n, 0.16, 'triangle', 0.16), idx * 85);
+      });
+    }
+
+    function startBgm() {
+      stopBgm();
+      if (!audioEnabled) return;
+      bgmTimerId = setInterval(() => {
+        if (!running || paused || goalPause || !audioEnabled) return;
+        const freq = bgmNotes[bgmStep % bgmNotes.length];
+        bgmStep++;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.025, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + 0.34);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.36);
+      }, 420);
+    }
+
+    function stopBgm() {
+      if (bgmTimerId) { clearInterval(bgmTimerId); bgmTimerId = null; }
+    }
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      document.getElementById('musicCheck').checked = audioEnabled;
+      const btn = document.getElementById('audioBtn');
+      btn.textContent = audioEnabled ? '🔊 Música' : '🔇 Silencio';
+      btn.classList.toggle('active', audioEnabled);
+      if (audioEnabled) {
+        ensureAudio();
+        startBgm();
+      } else {
+        stopBgm();
+      }
+    }
+
+    function toggleAnaglyphPreview() {
+      const checked = document.getElementById('anaglyphSplitCheck').checked;
+      document.getElementById('anaglyphLegend').style.display = checked ? 'grid' : 'none';
+      anaglyphSplit = checked;
+    }
+
+    let orientation = 'vertical';
     let gameMode = '2p';
     let winCondition = 'goals';
     let targetGoals = 7;
     let matchSeconds = 90;
     let timeLeft = 90;
     let aiLevel = 'medium';
-    let anaglyph = false;
+    let anaglyphSplit = false;
     let running = false;
+    let paused = false;
     let goalPause = false;
     let goalTimerId = null;
     let score1 = 0;
@@ -264,16 +376,23 @@
     let saved = false;
 
     const state = {
-      w: 1080, h: 620,
-      puck: { x: 540, y: 310, vx: 0, vy: 0, r: 20, trail: [], stuckTime: 0 },
-      p1: { x: 110, y: 310, vx: 0, vy: 0, r: 42, pointerId: null },
-      p2: { x: 970, y: 310, vx: 0, vy: 0, r: 42, pointerId: null },
-      goalH: 190
+      w: 680, h: 900,
+      puck: { x: 340, y: 450, vx: 0, vy: 0, r: 20, trail: [], stuckTime: 0 },
+      p1: { x: 340, y: 760, vx: 0, vy: 0, r: 42, pointerId: null },
+      p2: { x: 340, y: 140, vx: 0, vy: 0, r: 42, pointerId: null },
+      goalSpan: 200
     };
 
     const keys = new Set();
     window.addEventListener('keydown', e => keys.add(e.key.toLowerCase()));
     window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+
+    function setOrientation(o) {
+      orientation = o;
+      document.getElementById('orientVertBtn').classList.toggle('active', o === 'vertical');
+      document.getElementById('orientHorizBtn').classList.toggle('active', o === 'horizontal');
+      resizeCanvas();
+    }
 
     function setMode(m) {
       gameMode = m;
@@ -290,23 +409,23 @@
 
     function updateHudClock() {
       const el = document.getElementById('hudClock');
-      if (winCondition === 'goals') {
-        el.textContent = `${targetGoals} goles`;
-      } else {
-        el.textContent = `${Math.ceil(timeLeft)} s`;
-      }
+      el.textContent = winCondition === 'goals' ? `${targetGoals} goles` : `${Math.ceil(timeLeft)} s`;
     }
 
     function resizeCanvas() {
       const rect = canvas.parentElement.getBoundingClientRect();
-      const availW = Math.max(480, rect.width - 16);
-      const availH = Math.max(280, rect.height - 16);
-      // Forzar orientación horizontal (aspecto ~1.72:1)
-      let w = Math.min(1240, availW);
-      let h = Math.min(680, availH, w / 1.55);
-      if (h < 260) {
-        h = Math.min(availH, 320);
-        w = Math.min(availW, h * 1.65);
+      const availW = Math.max(320, rect.width - 16);
+      const availH = Math.max(320, rect.height - 16);
+
+      let w, h;
+      if (orientation === 'vertical') {
+        h = Math.min(920, availH);
+        w = Math.min(760, availW, h * 0.78);
+        if (w < 300) { w = availW; h = availH; }
+      } else {
+        w = Math.min(1260, availW);
+        h = Math.min(700, availH, w / 1.55);
+        if (h < 260) { h = availH; w = availW; }
       }
 
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -318,34 +437,44 @@
 
       state.w = w;
       state.h = h;
-      state.puck.r = Math.max(14, Math.min(22, h * 0.036));
-      state.p1.r = Math.max(30, Math.min(46, h * 0.072));
-      state.p2.r = Math.max(30, Math.min(46, h * 0.072));
-      state.goalH = Math.max(120, Math.min(230, h * 0.34));
+      const base = Math.min(w, h);
+      state.puck.r = Math.max(15, Math.min(22, base * 0.036));
+      state.p1.r = Math.max(30, Math.min(46, base * 0.072));
+      state.p2.r = Math.max(30, Math.min(46, base * 0.072));
+      state.goalSpan = orientation === 'vertical'
+        ? Math.max(130, Math.min(240, w * 0.36))
+        : Math.max(120, Math.min(230, h * 0.36));
+
       resetPositions(Math.random() < 0.5 ? 1 : -1);
     }
 
     function resetPositions(serveDir = 1) {
       state.puck.x = state.w / 2;
       state.puck.y = state.h / 2;
-      const angle = (Math.random() * 0.65 - 0.325);
-      const speed = Math.min(state.w, state.h) * 0.85;
-      state.puck.vx = (serveDir || (Math.random() < 0.5 ? 1 : -1)) * Math.cos(angle) * speed;
-      state.puck.vy = Math.sin(angle) * speed;
+      const angle = (Math.random() * 0.6 - 0.3);
+      const speed = Math.min(state.w, state.h) * 0.82;
+      if (orientation === 'vertical') {
+        state.puck.vx = Math.sin(angle) * speed;
+        state.puck.vy = (serveDir || (Math.random() < 0.5 ? 1 : -1)) * Math.cos(angle) * speed;
+        state.p1.x = state.w / 2;
+        state.p1.y = Math.min(state.h - state.p1.r - 24, state.h * 0.84);
+        state.p2.x = state.w / 2;
+        state.p2.y = Math.max(state.p2.r + 24, state.h * 0.16);
+      } else {
+        state.puck.vx = (serveDir || (Math.random() < 0.5 ? 1 : -1)) * Math.cos(angle) * speed;
+        state.puck.vy = Math.sin(angle) * speed;
+        state.p1.x = Math.max(state.p1.r + 24, state.w * 0.15);
+        state.p1.y = state.h / 2;
+        state.p2.x = Math.min(state.w - state.p2.r - 24, state.w * 0.85);
+        state.p2.y = state.h / 2;
+      }
       state.puck.trail = [];
       state.puck.stuckTime = 0;
-
-      state.p1.x = Math.max(state.p1.r + 24, state.w * 0.14);
-      state.p1.y = state.h / 2;
       state.p1.vx = 0; state.p1.vy = 0;
-
-      state.p2.x = Math.min(state.w - state.p2.r - 24, state.w * 0.86);
-      state.p2.y = state.h / 2;
       state.p2.vx = 0; state.p2.vy = 0;
     }
 
     function startMatch() {
-      if (audioCtx.state === 'suspended') audioCtx.resume();
       if (goalTimerId) { clearTimeout(goalTimerId); goalTimerId = null; }
       goalBanner.classList.remove('show');
 
@@ -353,30 +482,55 @@
       matchSeconds = Math.max(20, Math.min(300, parseInt(document.getElementById('matchSecondsInput').value, 10) || 90));
       timeLeft = matchSeconds;
       aiLevel = document.getElementById('aiLevelSelect').value;
-      anaglyph = document.getElementById('anaglyphCheck').checked;
+      anaglyphSplit = document.getElementById('anaglyphSplitCheck').checked;
+      audioEnabled = document.getElementById('musicCheck').checked;
+      document.getElementById('audioBtn').textContent = audioEnabled ? '🔊 Música' : '🔇 Silencio';
+      document.getElementById('audioBtn').classList.toggle('active', audioEnabled);
 
       score1 = 0;
       score2 = 0;
       feeling = '';
       saved = false;
+      paused = false;
       goalPause = false;
       running = true;
 
+      document.getElementById('pauseBtn').textContent = '⏸ Pausa';
       document.getElementById('hudP1').textContent = 'J1: 0';
       document.getElementById('hudP2').textContent = `${gameMode === '1p' ? 'IA' : 'J2'}: 0`;
       updateHudClock();
 
       document.getElementById('setupOverlay').classList.add('hidden');
+      document.getElementById('pauseOverlay').classList.add('hidden');
       document.getElementById('endOverlay').classList.add('hidden');
       resizeCanvas();
       resetPositions(Math.random() < 0.5 ? 1 : -1);
+      startBgm();
+    }
+
+    function togglePause() {
+      if (!running || goalPause) return;
+      paused = !paused;
+      document.getElementById('pauseBtn').textContent = paused ? '▶ Seguir' : '⏸ Pausa';
+      document.getElementById('pauseOverlay').classList.toggle('hidden', !paused);
+    }
+
+    function openSetupFromPause() {
+      paused = false;
+      running = false;
+      stopBgm();
+      document.getElementById('pauseOverlay').classList.add('hidden');
+      document.getElementById('setupOverlay').classList.remove('hidden');
     }
 
     function openSetup() {
       running = false;
+      paused = false;
       goalPause = false;
+      stopBgm();
       if (goalTimerId) { clearTimeout(goalTimerId); goalTimerId = null; }
       goalBanner.classList.remove('show');
+      document.getElementById('pauseOverlay').classList.add('hidden');
       document.getElementById('endOverlay').classList.add('hidden');
       document.getElementById('setupOverlay').classList.remove('hidden');
     }
@@ -387,10 +541,11 @@
     }
 
     canvas.addEventListener('pointerdown', e => {
-      if (!running || goalPause) return;
+      if (!running || paused || goalPause) return;
       canvas.setPointerCapture(e.pointerId);
       const pt = pointerToCanvas(e);
-      if (pt.x <= state.w / 2) {
+      const isP1Side = orientation === 'vertical' ? (pt.y >= state.h / 2) : (pt.x <= state.w / 2);
+      if (isP1Side) {
         state.p1.pointerId = e.pointerId;
         moveMallet(state.p1, pt.x, pt.y, true);
       } else if (gameMode === '2p') {
@@ -400,7 +555,7 @@
     });
 
     canvas.addEventListener('pointermove', e => {
-      if (!running || goalPause) return;
+      if (!running || paused || goalPause) return;
       const pt = pointerToCanvas(e);
       if (state.p1.pointerId === e.pointerId) moveMallet(state.p1, pt.x, pt.y, true);
       if (state.p2.pointerId === e.pointerId && gameMode === '2p') moveMallet(state.p2, pt.x, pt.y, false);
@@ -413,12 +568,17 @@
     canvas.addEventListener('pointerup', releasePointer);
     canvas.addEventListener('pointercancel', releasePointer);
 
-    function moveMallet(m, x, y, isLeft) {
+    function moveMallet(m, x, y, isPlayer1) {
       const pad = 10;
-      const minX = isLeft ? m.r + pad : state.w / 2 + m.r + 6;
-      const maxX = isLeft ? state.w / 2 - m.r - 6 : state.w - m.r - pad;
-      const minY = m.r + pad;
-      const maxY = state.h - m.r - pad;
+      let minX = m.r + pad, maxX = state.w - m.r - pad;
+      let minY = m.r + pad, maxY = state.h - m.r - pad;
+      if (orientation === 'vertical') {
+        if (isPlayer1) minY = state.h / 2 + m.r + 6;
+        else maxY = state.h / 2 - m.r - 6;
+      } else {
+        if (isPlayer1) maxX = state.w / 2 - m.r - 6;
+        else minX = state.w / 2 + m.r + 6;
+      }
       const nx = Math.max(minX, Math.min(maxX, x));
       const ny = Math.max(minY, Math.min(maxY, y));
       m.vx = nx - m.x;
@@ -455,20 +615,18 @@
     function updateAI(dt) {
       const ai = state.p2;
       const puck = state.puck;
-      const cfg = aiLevel === 'easy'
-        ? { spd: 290, homeX: state.w * 0.87 }
-        : aiLevel === 'hard'
-          ? { spd: 640, homeX: state.w * 0.78 }
-          : { spd: 460, homeX: state.w * 0.83 };
-
-      const targetX = puck.vx > 0 && puck.x > state.w * 0.45
-        ? Math.max(state.w * 0.56, Math.min(state.w - ai.r - 18, puck.x + 18))
-        : cfg.homeX;
-      const targetY = puck.vx > 0 ? puck.y : state.h / 2;
-      const dx = targetX - ai.x;
-      const dy = targetY - ai.y;
+      const spd = aiLevel === 'easy' ? 290 : aiLevel === 'hard' ? 640 : 460;
+      let tx = state.w / 2, ty = state.h / 2;
+      if (orientation === 'vertical') {
+        tx = puck.vy < 0 ? puck.x : state.w / 2;
+        ty = puck.vy < 0 && puck.y < state.h * 0.55 ? Math.max(ai.r + 18, Math.min(state.h * 0.42, puck.y - 16)) : state.h * 0.14;
+      } else {
+        tx = puck.vx > 0 && puck.x > state.w * 0.45 ? Math.min(state.w - ai.r - 18, Math.max(state.w * 0.56, puck.x + 16)) : state.w * 0.86;
+        ty = puck.vx > 0 ? puck.y : state.h / 2;
+      }
+      const dx = tx - ai.x, dy = ty - ai.y;
       const dist = Math.hypot(dx, dy) || 1;
-      const step = Math.min(dist, cfg.spd * dt);
+      const step = Math.min(dist, spd * dt);
       moveMallet(ai, ai.x + (dx / dist) * step, ai.y + (dy / dist) * step, false);
     }
 
@@ -479,38 +637,28 @@
       const dist = Math.hypot(dx, dy);
       const minDist = p.r + m.r;
       if (dist < minDist) {
-        const nx = dist > 0.0001 ? dx / dist : (m === state.p1 ? 1 : -1);
-        const ny = dist > 0.0001 ? dy / dist : 0;
-        const overlap = minDist - dist + 1.5;
-
-        // Empujar el disco fuera sin pegarlo contra bordes
-        p.x += nx * overlap;
-        p.y += ny * overlap;
+        const nx = dist > 0.0001 ? dx / dist : 0;
+        const ny = dist > 0.0001 ? dy / dist : (m === state.p1 ? -1 : 1);
+        p.x += nx * (minDist - dist + 1.5);
+        p.y += ny * (minDist - dist + 1.5);
 
         const rvx = p.vx - (m.vx / Math.max(subDt, 0.001));
         const rvy = p.vy - (m.vy / Math.max(subDt, 0.001));
         const relDot = rvx * nx + rvy * ny;
-
         if (relDot < 0) {
-          const restitution = 1.06;
-          p.vx -= (1 + restitution) * relDot * nx;
-          p.vy -= (1 + restitution) * relDot * ny;
+          p.vx -= 2.06 * relDot * nx;
+          p.vy -= 2.06 * relDot * ny;
         }
-
-        // Aporte controlado del golpe del mazo
         const malletSpd = Math.min(520, Math.hypot(m.vx, m.vy) * 14);
         p.vx += nx * malletSpd * 0.35;
         p.vy += ny * malletSpd * 0.35;
 
-        // Evitar trayectorias puramente horizontales o verticales infinitas
-        if (Math.abs(p.vy) < 40) p.vy += (Math.random() < 0.5 ? -1 : 1) * 65;
-
         const spd = Math.hypot(p.vx, p.vy);
-        const maxSpd = Math.min(state.w, state.h) * 1.95;
+        const maxSpd = Math.min(state.w, state.h) * 1.9;
         const minSpd = Math.min(state.w, state.h) * 0.62;
         if (spd > maxSpd) { p.vx = (p.vx / spd) * maxSpd; p.vy = (p.vy / spd) * maxSpd; }
         if (spd < minSpd) { p.vx = (p.vx / spd) * minSpd; p.vy = (p.vy / spd) * minSpd; }
-        beep(540, 0.05, 'triangle', 0.12);
+        beep(540, 0.05, 'triangle', 0.11);
       }
     }
 
@@ -518,8 +666,7 @@
       goalPause = true;
       goalBanner.textContent = text;
       goalBanner.classList.add('show');
-      beep(340, 0.12, 'sawtooth', 0.12);
-      setTimeout(() => beep(520, 0.18, 'triangle', 0.14), 110);
+      playGoalFanfare();
 
       goalTimerId = setTimeout(() => {
         goalBanner.classList.remove('show');
@@ -527,37 +674,31 @@
           finishMatch();
           return;
         }
-        resetPositions(scorer === 1 ? 1 : -1);
+        resetPositions(scorer === 1 ? -1 : 1);
         goalPause = false;
-      }, 900);
+      }, 950);
     }
 
     function finishMatch() {
       running = false;
+      stopBgm();
       const title = document.getElementById('winnerTitle');
       const sub = document.getElementById('winnerSub');
-      if (score1 > score2) {
-        title.textContent = '🏆 ¡Gana Jugador 1!';
-      } else if (score2 > score1) {
-        title.textContent = gameMode === '1p' ? '🤖 ¡Gana la IA!' : '🏆 ¡Gana Jugador 2!';
-      } else {
-        title.textContent = '🤝 ¡Empate!';
-      }
+      if (score1 > score2) title.textContent = '🏆 ¡Gana Jugador 1!';
+      else if (score2 > score1) title.textContent = gameMode === '1p' ? '🤖 ¡Gana la IA!' : '🏆 ¡Gana Jugador 2!';
+      else title.textContent = '🤝 ¡Empate!';
       sub.textContent = `Marcador final: J1 ${score1} – ${score2} ${gameMode === '1p' ? 'IA' : 'J2'}`;
       document.getElementById('saveMsg').textContent = '';
       document.getElementById('endOverlay').classList.remove('hidden');
     }
 
     function stepPhysics(dt) {
-      if (!running || goalPause) return;
+      if (!running || paused || goalPause) return;
 
       if (winCondition === 'time') {
         timeLeft = Math.max(0, timeLeft - dt);
         updateHudClock();
-        if (timeLeft <= 0) {
-          finishMatch();
-          return;
-        }
+        if (timeLeft <= 0) { finishMatch(); return; }
       }
 
       updateKeyboard(dt);
@@ -566,57 +707,65 @@
       const p = state.puck;
       const subSteps = 5;
       const subDt = dt / subSteps;
-      const goalTop = (state.h - state.goalH) / 2;
-      const goalBottom = (state.h + state.goalH) / 2;
 
       for (let s = 0; s < subSteps; s++) {
         p.x += p.vx * subDt;
         p.y += p.vy * subDt;
 
-        // Rebote superior / inferior limpio
-        if (p.y - p.r < 0) {
-          p.y = p.r;
-          p.vy = Math.abs(p.vy);
-          beep(300, 0.03, 'sine', 0.07);
-        } else if (p.y + p.r > state.h) {
-          p.y = state.h - p.r;
-          p.vy = -Math.abs(p.vy);
-          beep(300, 0.03, 'sine', 0.07);
-        }
+        if (orientation === 'vertical') {
+          if (p.x - p.r < 0) { p.x = p.r; p.vx = Math.abs(p.vx); beep(300, 0.03, 'sine', 0.06); }
+          if (p.x + p.r > state.w) { p.x = state.w - p.r; p.vx = -Math.abs(p.vx); beep(300, 0.03, 'sine', 0.06); }
 
-        const inGoalMouth = p.y > goalTop && p.y < goalBottom;
+          const gl = (state.w - state.goalSpan) / 2;
+          const gr = (state.w + state.goalSpan) / 2;
+          const inMouth = p.x > gl && p.x < gr;
 
-        // Arco izquierdo (gol para J2/IA)
-        if (p.x - p.r < 0) {
-          if (inGoalMouth) {
-            score2++;
-            document.getElementById('hudP2').textContent = `${gameMode === '1p' ? 'IA' : 'J2'}: ${score2}`;
-            showGoal(gameMode === '1p' ? '¡GOL IA!' : '¡GOL J2!', 2);
-            return;
+          if (p.y - p.r < 0) {
+            if (inMouth) {
+              score1++;
+              document.getElementById('hudP1').textContent = `J1: ${score1}`;
+              showGoal('¡GOL J1!', 1); return;
+            }
+            p.y = p.r; p.vy = Math.abs(p.vy); beep(300, 0.03, 'sine', 0.06);
           }
-          p.x = p.r;
-          p.vx = Math.abs(p.vx);
-          beep(300, 0.03, 'sine', 0.07);
-        }
-
-        // Arco derecho (gol para J1)
-        if (p.x + p.r > state.w) {
-          if (inGoalMouth) {
-            score1++;
-            document.getElementById('hudP1').textContent = `J1: ${score1}`;
-            showGoal('¡GOL J1!', 1);
-            return;
+          if (p.y + p.r > state.h) {
+            if (inMouth) {
+              score2++;
+              document.getElementById('hudP2').textContent = `${gameMode === '1p' ? 'IA' : 'J2'}: ${score2}`;
+              showGoal(gameMode === '1p' ? '¡GOL IA!' : '¡GOL J2!', 2); return;
+            }
+            p.y = state.h - p.r; p.vy = -Math.abs(p.vy); beep(300, 0.03, 'sine', 0.06);
           }
-          p.x = state.w - p.r;
-          p.vx = -Math.abs(p.vx);
-          beep(300, 0.03, 'sine', 0.07);
+        } else {
+          if (p.y - p.r < 0) { p.y = p.r; p.vy = Math.abs(p.vy); beep(300, 0.03, 'sine', 0.06); }
+          if (p.y + p.r > state.h) { p.y = state.h - p.r; p.vy = -Math.abs(p.vy); beep(300, 0.03, 'sine', 0.06); }
+
+          const gt = (state.h - state.goalSpan) / 2;
+          const gb = (state.h + state.goalSpan) / 2;
+          const inMouth = p.y > gt && p.y < gb;
+
+          if (p.x - p.r < 0) {
+            if (inMouth) {
+              score2++;
+              document.getElementById('hudP2').textContent = `${gameMode === '1p' ? 'IA' : 'J2'}: ${score2}`;
+              showGoal(gameMode === '1p' ? '¡GOL IA!' : '¡GOL J2!', 2); return;
+            }
+            p.x = p.r; p.vx = Math.abs(p.vx); beep(300, 0.03, 'sine', 0.06);
+          }
+          if (p.x + p.r > state.w) {
+            if (inMouth) {
+              score1++;
+              document.getElementById('hudP1').textContent = `J1: ${score1}`;
+              showGoal('¡GOL J1!', 1); return;
+            }
+            p.x = state.w - p.r; p.vx = -Math.abs(p.vx); beep(300, 0.03, 'sine', 0.06);
+          }
         }
 
         collideMallet(state.p1, subDt);
         collideMallet(state.p2, subDt);
       }
 
-      // Amortiguación suave y seguro anti-atasco en esquinas
       p.vx *= Math.pow(0.994, dt * 60);
       p.vy *= Math.pow(0.994, dt * 60);
 
@@ -625,8 +774,7 @@
       if (nearCorner && Math.hypot(p.vx, p.vy) < 180) {
         p.stuckTime += dt;
         if (p.stuckTime > 0.35) {
-          p.x = state.w / 2;
-          p.y = state.h / 2;
+          p.x = state.w / 2; p.y = state.h / 2;
           p.vx = (Math.random() < 0.5 ? 1 : -1) * 380;
           p.vy = (Math.random() * 2 - 1) * 220;
           p.stuckTime = 0;
@@ -642,7 +790,7 @@
     function drawCircle(x, y, r, stroke, fill, glow) {
       ctx.save();
       ctx.shadowColor = glow;
-      ctx.shadowBlur = 16;
+      ctx.shadowBlur = 14;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       if (fill) { ctx.fillStyle = fill; ctx.fill(); }
@@ -653,43 +801,64 @@
     }
 
     function drawRink() {
-      const { w, h, goalH, puck, p1, p2 } = state;
+      const { w, h, goalSpan, puck, p1, p2 } = state;
       ctx.clearRect(0, 0, w, h);
 
-      ctx.fillStyle = '#071126';
-      ctx.fillRect(0, 0, w, h);
+      if (anaglyphSplit) {
+        if (orientation === 'vertical') {
+          ctx.fillStyle = '#69913d'; // mitad superior verde
+          ctx.fillRect(0, 0, w, h / 2);
+          ctx.fillStyle = '#80322a'; // mitad inferior roja
+          ctx.fillRect(0, h / 2, w, h / 2);
+        } else {
+          ctx.fillStyle = '#80322a'; // mitad izquierda roja
+          ctx.fillRect(0, 0, w / 2, h);
+          ctx.fillStyle = '#69913d'; // mitad derecha verde
+          ctx.fillRect(w / 2, 0, w / 2, h);
+        }
+      } else {
+        ctx.fillStyle = '#071126';
+        ctx.fillRect(0, 0, w, h);
+      }
 
-      // Línea central vertical
-      ctx.strokeStyle = 'rgba(94, 234, 212, 0.25)';
+      ctx.strokeStyle = anaglyphSplit ? 'rgba(255,255,255,0.45)' : 'rgba(94,234,212,0.25)';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
+      if (orientation === 'vertical') {
+        ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+      } else {
+        ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
+      }
       ctx.stroke();
 
       ctx.beginPath();
       ctx.arc(w / 2, h / 2, Math.min(w, h) * 0.16, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Arcos izquierdo (J1 defiende) y derecho (J2/IA defiende)
-      const gt = (h - goalH) / 2;
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
-      ctx.fillRect(0, gt, 8, goalH);
-      ctx.fillStyle = 'rgba(244, 114, 182, 0.24)';
-      ctx.fillRect(w - 8, gt, 8, goalH);
+      const gStart = (orientation === 'vertical' ? w - goalSpan : h - goalSpan) / 2;
+      if (orientation === 'vertical') {
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(gStart, 0, goalSpan, 8);
+        ctx.fillRect(gStart, h - 8, goalSpan, 8);
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(0, gStart, 8, goalSpan);
+        ctx.fillRect(w - 8, gStart, 8, goalSpan);
+      }
 
       for (let i = 0; i < puck.trail.length; i++) {
         const t = puck.trail[i];
         const alpha = ((i + 1) / puck.trail.length) * 0.34;
         ctx.beginPath();
         ctx.arc(t.x, t.y, puck.r * 0.72, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(94, 234, 212, ${alpha})`;
+        ctx.fillStyle = anaglyphSplit ? `rgba(255,255,255,${alpha})` : `rgba(94,234,212,${alpha})`;
         ctx.fill();
       }
 
-      if (anaglyph) {
-        drawCircle(p1.x - 5, p1.y, p1.r, '#ef4444', 'rgba(239,68,68,0.16)', '#ef4444');
-        drawCircle(p2.x + 5, p2.y, p2.r, '#22c55e', 'rgba(34,197,94,0.16)', '#22c55e');
-        drawCircle(puck.x, puck.y, puck.r, '#f8fafc', '#e2e8f0', '#5eead4');
+      if (anaglyphSplit) {
+        drawCircle(p1.x, p1.y, p1.r, '#f8fafc', '#69302a', '#69302a');
+        drawCircle(p2.x, p2.y, p2.r, '#f8fafc', '#6c7b5a', '#6c7b5a');
+        drawCircle(puck.x, puck.y, puck.r, '#0f172a', '#f8fafc', '#ffffff');
       } else {
         drawCircle(p1.x, p1.y, p1.r, '#38bdf8', 'rgba(14,165,233,0.28)', '#38bdf8');
         drawCircle(p2.x, p2.y, p2.r, '#f472b6', 'rgba(236,72,153,0.28)', '#f472b6');
@@ -721,7 +890,7 @@
         paciente: patientName,
         juego: 'Glow Hockey Visual',
         nivel: gameMode === '1p' ? aiLevel : '2P VS',
-        parametros: `Horizontal · Modo: ${gameMode} · Cierre: ${winCondition} · Marcador: ${score1}-${score2}${anaglyph ? ' · Anaglifo R/V' : ''}`,
+        parametros: `${orientation} · Modo: ${gameMode} · Cierre: ${winCondition} · Marcador: ${score1}-${score2}${anaglyphSplit ? ' · Anaglifo mitades R/V' : ''}`,
         percepcion: feeling,
         observacion: obs
       };
