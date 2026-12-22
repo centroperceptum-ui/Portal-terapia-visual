@@ -123,7 +123,7 @@
 </head>
 <body>
   <div id="starsLayer"></div>
-  <div class="goal-banner" id="goalBanner">¡GOL!</div>
+  <div class="goal-banner" id="goalBanner">GOOOL!</div>
 
   <div class="app">
     <header class="topbar">
@@ -310,9 +310,19 @@
 
     function playGoalFanfare() {
       if (!ensureAudio()) return;
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((n, idx) => {
-        setTimeout(() => beep(n, 0.16, 'triangle', 0.16), idx * 85);
+      const melody = [
+        { f: 523.25, d: 0.12, t: 0 },
+        { f: 659.25, d: 0.12, t: 80 },
+        { f: 783.99, d: 0.14, t: 160 },
+        { f: 1046.5, d: 0.22, t: 255 },
+        { f: 783.99, d: 0.12, t: 410 },
+        { f: 1046.5, d: 0.36, t: 505 }
+      ];
+      melody.forEach(n => {
+        setTimeout(() => {
+          beep(n.f, n.d, 'triangle', 0.18);
+          beep(n.f * 0.5, n.d * 0.9, 'sine', 0.07);
+        }, n.t);
       });
     }
 
@@ -724,7 +734,7 @@
             if (inMouth) {
               score1++;
               document.getElementById('hudP1').textContent = `J1: ${score1}`;
-              showGoal('¡GOL J1!', 1); return;
+              showGoal('GOOOL J1!', 1); return;
             }
             p.y = p.r; p.vy = Math.abs(p.vy); beep(300, 0.03, 'sine', 0.06);
           }
@@ -756,7 +766,7 @@
             if (inMouth) {
               score1++;
               document.getElementById('hudP1').textContent = `J1: ${score1}`;
-              showGoal('¡GOL J1!', 1); return;
+              showGoal('GOOOL J1!', 1); return;
             }
             p.x = state.w - p.r; p.vx = -Math.abs(p.vx); beep(300, 0.03, 'sine', 0.06);
           }
@@ -856,8 +866,8 @@
       }
 
       if (anaglyphSplit) {
-        drawCircle(p1.x, p1.y, p1.r, '#f8fafc', '#69302a', '#69302a');
-        drawCircle(p2.x, p2.y, p2.r, '#f8fafc', '#6c7b5a', '#6c7b5a');
+        drawCircle(p1.x, p1.y, p1.r, '#69302a', '#69302a', 'rgba(105,48,42,0.45)');
+        drawCircle(p2.x, p2.y, p2.r, '#6c7b5a', '#6c7b5a', 'rgba(108,123,90,0.45)');
         drawCircle(puck.x, puck.y, puck.r, '#0f172a', '#f8fafc', '#ffffff');
       } else {
         drawCircle(p1.x, p1.y, p1.r, '#38bdf8', 'rgba(14,165,233,0.28)', '#38bdf8');
