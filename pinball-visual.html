@@ -9,17 +9,17 @@
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
       font-family: system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at 20% 20%, #16214a 0%, #090d1f 55%, #040611 100%);
+      background: radial-gradient(circle at 25% 15%, #1d2b64 0%, #0b1128 55%, #040713 100%);
       color: #f8fafc;
     }
     #starsLayer { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
     .star {
-      position: absolute; border-radius: 50%; background: #fff; opacity: 0.5;
+      position: absolute; border-radius: 50%; background: #fff; opacity: 0.55;
       animation: twinkle 3.5s infinite ease-in-out;
     }
     @keyframes twinkle {
-      0%, 100% { opacity: 0.22; transform: scale(0.9); }
-      50% { opacity: 0.85; transform: scale(1.2); }
+      0%, 100% { opacity: 0.25; transform: scale(0.9); }
+      50% { opacity: 0.9; transform: scale(1.25); }
     }
     .app { position: relative; z-index: 1; width: 100%; height: 100%; display: flex; flex-direction: column; }
     .topbar {
@@ -50,8 +50,8 @@
     }
     canvas#table {
       width: 100%; height: 100%;
-      border-radius: 26px; touch-action: none;
-      box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.35), 0 18px 45px rgba(0, 0, 0, 0.65);
+      border-radius: 28px; touch-action: none;
+      box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.45), 0 0 38px rgba(56, 189, 248, 0.22), 0 22px 55px rgba(0, 0, 0, 0.75);
     }
     .touch-controls {
       display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
@@ -88,10 +88,6 @@
       background: rgba(9, 13, 31, 0.8); border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: 12px; padding: 9px 12px; margin-bottom: 10px; font-size: 0.85rem;
     }
-    .cfg-row select, .cfg-row input[type="number"] {
-      background: #1e293b; color: #5eead4; border: 1px solid rgba(94, 234, 212, 0.45);
-      border-radius: 8px; padding: 5px 9px; font-weight: 700;
-    }
     .controls-tip {
       background: rgba(9, 13, 31, 0.72); border: 1px solid rgba(148, 163, 184, 0.2);
       border-radius: 12px; padding: 9px 12px; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 12px; line-height: 1.42;
@@ -118,10 +114,10 @@
     }
     .banner {
       position: fixed; left: 50%; top: 44%; transform: translate(-50%, -50%);
-      background: rgba(15, 23, 42, 0.94); border: 2px solid #5eead4; color: #5eead4;
-      padding: 12px 26px; border-radius: 999px; font-size: 1.35rem; font-weight: 900;
+      background: rgba(15, 23, 42, 0.95); border: 2px solid #facc15; color: #fef08a;
+      padding: 12px 26px; border-radius: 999px; font-size: 1.3rem; font-weight: 900;
       z-index: 30; pointer-events: none; opacity: 0; transition: opacity 0.18s ease;
-      text-shadow: 0 0 18px rgba(94, 234, 212, 0.75);
+      text-shadow: 0 0 18px rgba(250, 204, 21, 0.7);
     }
     .banner.show { opacity: 1; }
   </style>
@@ -161,8 +157,8 @@
 
   <div class="overlay" id="setupOverlay">
     <div class="modal">
-      <h2>Pinball Visual</h2>
-      <p>Anticipación temporoespacial, seguimiento de trayectorias y control inhibitorio. Estilo clásico con <strong>2 pelotas (vidas)</strong>.</p>
+      <h2>Pinball Visual · Space Arcade</h2>
+      <p>Anticipación temporoespacial, seguimiento de trayectorias y control inhibitorio. Mesa estilo arcade espacial con <strong>2 pelotas (vidas)</strong>.</p>
 
       <div class="grid-2">
         <button type="button" class="opt-card active" id="speedSlowBtn" onclick="setSpeedMode('slow')">
@@ -171,14 +167,12 @@
         </button>
         <button type="button" class="opt-card" id="speedNormalBtn" onclick="setSpeedMode('normal')">
           <strong>⚡ Velocidad Clásica</strong>
-          <small>Ritmo progresivo estándar</small>
+          <small>Ritmo arcade progresivo</small>
         </button>
       </div>
 
       <div class="cfg-row">
-        <label for="anaglyphCheck" style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;">
-          <input type="checkbox" id="anaglyphCheck"> Modo anaglífico (Rojo / Verde)
-        </label>
+        <span style="font-weight:700;color:#99f6e4;">🎯 Rampas, spinners y objetivos activos</span>
         <label for="soundCheck" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
           <input type="checkbox" id="soundCheck" checked> Sonidos
         </label>
@@ -231,7 +225,7 @@
     const TERAPIA_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwn2s_otWmwmb8YCGZAeGgG9smMUvjZzHuMHvxWc08URXfBRBLWi3vOLAwPHknab3jj/exec";
 
     const starsLayer = document.getElementById('starsLayer');
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 45; i++) {
       const s = document.createElement('div');
       s.className = 'star';
       const sz = (Math.random() * 2.2 + 1).toFixed(1);
@@ -272,22 +266,26 @@
     }
 
     let speedMode = 'slow';
-    let anaglyphMode = false;
     let running = false;
     let paused = false;
     let score = 0;
+    let combo = 0;
     let ballsLeft = 2;
     let feeling = '';
     let saved = false;
     let leftPressed = false;
     let rightPressed = false;
+    let timeAcc = 0;
 
     const state = {
       w: 520, h: 780,
-      ball: { x: 260, y: 620, vx: 0, vy: 0, r: 13, launched: false, trail: [] },
+      ball: { x: 260, y: 620, vx: 0, vy: 0, r: 12, launched: false, trail: [] },
       bumpers: [],
       targets: [],
-      flipperLen: 95,
+      sparks: [],
+      popups: [],
+      spinner: { x: 260, y: 380, angle: 0, spinVel: 0 },
+      flipperLen: 96,
       flipperY: 690
     };
 
@@ -301,8 +299,8 @@
       const rect = canvas.parentElement.getBoundingClientRect();
       const availW = Math.max(300, rect.width - 16);
       const availH = Math.max(360, rect.height - 16);
-      const h = Math.min(860, availH);
-      const w = Math.min(560, availW, h * 0.66);
+      const h = Math.min(880, availH);
+      const w = Math.min(560, availW, h * 0.65);
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
@@ -312,9 +310,9 @@
 
       state.w = w;
       state.h = h;
-      state.ball.r = Math.max(10, Math.min(14, w * 0.026));
-      state.flipperLen = Math.max(72, Math.min(112, w * 0.21));
-      state.flipperY = h - Math.max(82, h * 0.12);
+      state.ball.r = Math.max(10, Math.min(13, w * 0.024));
+      state.flipperLen = Math.max(74, Math.min(114, w * 0.21));
+      state.flipperY = h - Math.max(84, h * 0.12);
 
       buildLayout();
       if (!state.ball.launched) resetBall();
@@ -323,54 +321,76 @@
     function buildLayout() {
       const { w, h } = state;
       state.bumpers = [
-        { x: w * 0.32, y: h * 0.34, r: w * 0.068, pts: 100, hitAnim: 0 },
-        { x: w * 0.68, y: h * 0.34, r: w * 0.068, pts: 100, hitAnim: 0 },
-        { x: w * 0.50, y: h * 0.22, r: w * 0.075, pts: 250, hitAnim: 0 }
+        { x: w * 0.30, y: h * 0.31, r: w * 0.072, pts: 150, hitAnim: 0, color: '#ef4444', ring: '#fde047' },
+        { x: w * 0.70, y: h * 0.31, r: w * 0.072, pts: 150, hitAnim: 0, color: '#3b82f6', ring: '#93c5fd' },
+        { x: w * 0.50, y: h * 0.20, r: w * 0.080, pts: 300, hitAnim: 0, color: '#a855f7', ring: '#f0abfc' }
       ];
       state.targets = [
-        { x: w * 0.20, y: h * 0.52, r: w * 0.042, pts: 150, lit: true },
-        { x: w * 0.50, y: h * 0.48, r: w * 0.042, pts: 200, lit: true },
-        { x: w * 0.80, y: h * 0.52, r: w * 0.042, pts: 150, lit: true }
+        { x: w * 0.19, y: h * 0.49, r: w * 0.038, pts: 200, lit: true, label: '1' },
+        { x: w * 0.39, y: h * 0.44, r: w * 0.038, pts: 200, lit: true, label: '2' },
+        { x: w * 0.61, y: h * 0.44, r: w * 0.038, pts: 200, lit: true, label: '3' },
+        { x: w * 0.81, y: h * 0.49, r: w * 0.038, pts: 200, lit: true, label: '4' }
       ];
+      state.spinner = { x: w * 0.50, y: h * 0.56, angle: 0, spinVel: 0 };
+    }
+
+    function addScore(pts, x, y) {
+      combo = Math.min(5, combo + 1);
+      const total = pts * (combo >= 3 ? 2 : 1);
+      score += total;
+      document.getElementById('hudScore').textContent = `PTS: ${score}`;
+      state.popups.push({ x, y, text: `+${total}`, life: 0.9, color: combo >= 3 ? '#facc15' : '#5eead4' });
+    }
+
+    function spawnSparks(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+        const spd = 80 + Math.random() * 190;
+        state.sparks.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 0.45, color });
+      }
     }
 
     function resetBall() {
-      state.ball.x = state.w * 0.84;
+      state.ball.x = state.w * 0.90;
       state.ball.y = state.flipperY - 40;
       state.ball.vx = 0;
       state.ball.vy = 0;
       state.ball.launched = false;
       state.ball.trail = [];
+      combo = 0;
     }
 
     function launchBall() {
       if (!running || paused || state.ball.launched) return;
-      const baseSpeed = speedMode === 'slow' ? state.h * 0.92 : state.h * 1.18;
-      state.ball.vx = -state.w * (0.14 + Math.random() * 0.14);
+      const baseSpeed = speedMode === 'slow' ? state.h * 0.96 : state.h * 1.24;
+      state.ball.vx = -state.w * (0.16 + Math.random() * 0.14);
       state.ball.vy = -baseSpeed;
       state.ball.launched = true;
-      beep(620, 0.09, 'sine', 0.14);
+      beep(680, 0.09, 'sine', 0.14);
+      spawnSparks(state.ball.x, state.ball.y, '#38bdf8', 10);
     }
 
     function showBanner(text) {
       banner.textContent = text;
       banner.classList.add('show');
       clearTimeout(showBanner._t);
-      showBanner._t = setTimeout(() => banner.classList.remove('show'), 750);
+      showBanner._t = setTimeout(() => banner.classList.remove('show'), 850);
     }
 
     function startGame() {
-      anaglyphMode = document.getElementById('anaglyphCheck').checked;
       audioEnabled = document.getElementById('soundCheck').checked;
       document.getElementById('audioBtn').textContent = audioEnabled ? '🔊 Audio' : '🔇 Silencio';
       document.getElementById('audioBtn').classList.toggle('active', audioEnabled);
 
       score = 0;
+      combo = 0;
       ballsLeft = 2;
       feeling = '';
       saved = false;
       paused = false;
       running = true;
+      state.sparks = [];
+      state.popups = [];
 
       document.getElementById('hudScore').textContent = 'PTS: 0';
       document.getElementById('hudBalls').textContent = '⚾ 2/2';
@@ -451,16 +471,33 @@
     }
 
     function step(dt) {
+      timeAcc += dt;
+      state.spinner.angle += state.spinner.spinVel * dt;
+      state.spinner.spinVel *= Math.pow(0.25, dt);
+
+      for (let i = state.sparks.length - 1; i >= 0; i--) {
+        const sp = state.sparks[i];
+        sp.x += sp.vx * dt; sp.y += sp.vy * dt;
+        sp.life -= dt;
+        if (sp.life <= 0) state.sparks.splice(i, 1);
+      }
+      for (let i = state.popups.length - 1; i >= 0; i--) {
+        const p = state.popups[i];
+        p.y -= 36 * dt;
+        p.life -= dt;
+        if (p.life <= 0) state.popups.splice(i, 1);
+      }
+
       if (!running || paused) return;
       const b = state.ball;
 
       for (const bmp of state.bumpers) {
-        if (bmp.hitAnim > 0) bmp.hitAnim = Math.max(0, bmp.hitAnim - dt * 4);
+        if (bmp.hitAnim > 0) bmp.hitAnim = Math.max(0, bmp.hitAnim - dt * 4.2);
       }
 
       if (!b.launched) return;
 
-      const gravity = speedMode === 'slow' ? state.h * 0.62 : state.h * 0.85;
+      const gravity = speedMode === 'slow' ? state.h * 0.64 : state.h * 0.88;
       const subSteps = 4;
       const subDt = dt / subSteps;
 
@@ -469,10 +506,14 @@
         b.x += b.vx * subDt;
         b.y += b.vy * subDt;
 
-        // Walls
-        if (b.x - b.r < 12) { b.x = 12 + b.r; b.vx = Math.abs(b.vx) * 0.96; beep(320, 0.03, 'sine', 0.06); }
-        if (b.x + b.r > state.w - 12) { b.x = state.w - 12 - b.r; b.vx = -Math.abs(b.vx) * 0.96; beep(320, 0.03, 'sine', 0.06); }
-        if (b.y - b.r < 12) { b.y = 12 + b.r; b.vy = Math.abs(b.vy) * 0.96; beep(320, 0.03, 'sine', 0.06); }
+        // Walls + shooter lane divider
+        const laneX = state.w * 0.84;
+        if (b.x - b.r < 14) { b.x = 14 + b.r; b.vx = Math.abs(b.vx) * 0.96; beep(320, 0.03, 'sine', 0.06); }
+        if (b.x + b.r > state.w - 14) { b.x = state.w - 14 - b.r; b.vx = -Math.abs(b.vx) * 0.96; beep(320, 0.03, 'sine', 0.06); }
+        if (b.y - b.r < 14) { b.y = 14 + b.r; b.vy = Math.abs(b.vy) * 0.96; beep(320, 0.03, 'sine', 0.06); }
+        if (b.y > state.h * 0.34 && b.x > laneX - b.r && b.x < laneX + 10 && b.vx < 0) {
+          b.x = laneX + b.r; b.vx = Math.abs(b.vx) * 0.8;
+        }
 
         // Bumpers
         for (const bmp of state.bumpers) {
@@ -482,16 +523,24 @@
           if (dist < minD) {
             const nx = dist > 0.001 ? dx / dist : 0;
             const ny = dist > 0.001 ? dy / dist : -1;
-            b.x = bmp.x + nx * (minD + 1.5);
-            b.y = bmp.y + ny * (minD + 1.5);
-            const bounce = speedMode === 'slow' ? state.h * 0.98 : state.h * 1.26;
-            b.vx = nx * bounce + (Math.random() - 0.5) * 90;
+            b.x = bmp.x + nx * (minD + 2);
+            b.y = bmp.y + ny * (minD + 2);
+            const bounce = speedMode === 'slow' ? state.h * 1.02 : state.h * 1.32;
+            b.vx = nx * bounce + (Math.random() - 0.5) * 110;
             b.vy = ny * bounce;
             bmp.hitAnim = 1;
-            score += bmp.pts;
-            document.getElementById('hudScore').textContent = `PTS: ${score}`;
-            beep(780, 0.06, 'triangle', 0.13);
+            addScore(bmp.pts, bmp.x, bmp.y - 12);
+            spawnSparks(bmp.x, bmp.y, bmp.ring, 14);
+            beep(820, 0.06, 'triangle', 0.14);
           }
+        }
+
+        // Spinner
+        const sp = state.spinner;
+        if (Math.hypot(b.x - sp.x, b.y - sp.y) < b.r + 24 && Math.abs(b.vy) > 90) {
+          sp.spinVel = 28;
+          addScore(100, sp.x, sp.y - 18);
+          beep(1040, 0.04, 'sine', 0.08);
         }
 
         // Targets
@@ -499,45 +548,44 @@
         for (const t of state.targets) {
           if (t.lit && Math.hypot(b.x - t.x, b.y - t.y) < b.r + t.r) {
             t.lit = false;
-            score += t.pts;
-            document.getElementById('hudScore').textContent = `PTS: ${score}`;
+            addScore(t.pts, t.x, t.y - 12);
+            spawnSparks(t.x, t.y, '#facc15', 10);
             beep(980, 0.08, 'sine', 0.14);
           }
           if (t.lit) allLitOff = false;
         }
         if (allLitOff) {
-          score += 500;
-          document.getElementById('hudScore').textContent = `PTS: ${score}`;
-          showBanner('¡BONUS +500!');
+          addScore(600, state.w * 0.5, state.h * 0.42);
+          showBanner('¡JACKPOT +600!');
           for (const t of state.targets) t.lit = true;
         }
 
         // Flippers
-        const lx1 = state.w * 0.16, ly1 = state.flipperY;
-        const lx2 = lx1 + state.flipperLen, ly2 = ly1 + (leftPressed ? -28 : 16);
-        const rx1 = state.w * 0.84, ry1 = state.flipperY;
-        const rx2 = rx1 - state.flipperLen, ry2 = ry1 + (rightPressed ? -28 : 16);
+        const lx1 = state.w * 0.14, ly1 = flipperY();
+        const lx2 = lx1 + state.flipperLen, ly2 = ly1 + (leftPressed ? -30 : 18);
+        const rx1 = state.w * 0.78, ry1 = flipperY();
+        const rx2 = rx1 - state.flipperLen, ry2 = ry1 + (rightPressed ? -30 : 18);
 
         const dL = distToSegment(b.x, b.y, lx1, ly1, lx2, ly2);
         if (dL.dist < b.r + 8 && b.vy > -180) {
           b.y = dL.projY - (b.r + 9);
-          const kick = leftPressed ? 1.25 : 0.72;
-          b.vy = -Math.min(state.h * 1.48, Math.max(state.h * 0.78, Math.abs(b.vy) * kick + state.h * 0.42));
-          b.vx += (dL.projX - (lx1 + lx2) / 2) * 5.2;
+          const kick = leftPressed ? 1.28 : 0.74;
+          b.vy = -Math.min(state.h * 1.52, Math.max(state.h * 0.80, Math.abs(b.vy) * kick + state.h * 0.44));
+          b.vx += (dL.projX - (lx1 + lx2) / 2) * 5.6;
           beep(leftPressed ? 660 : 420, 0.05, 'square', 0.08);
         }
 
         const dR = distToSegment(b.x, b.y, rx1, ry1, rx2, ry2);
         if (dR.dist < b.r + 8 && b.vy > -180) {
           b.y = dR.projY - (b.r + 9);
-          const kick = rightPressed ? 1.25 : 0.72;
-          b.vy = -Math.min(state.h * 1.48, Math.max(state.h * 0.78, Math.abs(b.vy) * kick + state.h * 0.42));
-          b.vx += (dR.projX - (rx1 + rx2) / 2) * 5.2;
+          const kick = rightPressed ? 1.28 : 0.74;
+          b.vy = -Math.min(state.h * 1.52, Math.max(state.h * 0.80, Math.abs(b.vy) * kick + state.h * 0.44));
+          b.vx += (dR.projX - (rx1 + rx2) / 2) * 5.6;
           beep(rightPressed ? 660 : 420, 0.05, 'square', 0.08);
         }
 
         // Drain
-        if (b.y - b.r > state.h + 12) {
+        if (b.y - b.r > state.h + 14) {
           ballsLeft--;
           document.getElementById('hudBalls').textContent = `⚾ ${Math.max(0, ballsLeft)}/2`;
           beep(220, 0.25, 'sawtooth', 0.12);
@@ -552,8 +600,10 @@
       }
 
       b.trail.push({ x: b.x, y: b.y });
-      if (b.trail.length > 9) b.trail.shift();
+      if (b.trail.length > 12) b.trail.shift();
     }
+
+    function flipperY() { return state.flipperY; }
 
     function finishGame() {
       running = false;
@@ -563,68 +613,145 @@
     }
 
     function draw() {
-      const { w, h, ball, bumpers, targets, flipperLen, flipperY } = state;
+      const { w, h, ball, bumpers, targets, spinner, sparks, popups, flipperLen } = state;
+      const fy = flipperY();
       ctx.clearRect(0, 0, w, h);
 
-      ctx.fillStyle = anaglyphMode ? '#141814' : '#081229';
+      // Space Cadet deck gradient
+      const deck = ctx.createLinearGradient(0, 0, 0, h);
+      deck.addColorStop(0, '#172554');
+      deck.addColorStop(0.5, '#0f172a');
+      deck.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = deck;
       ctx.fillRect(0, 0, w, h);
 
-      ctx.strokeStyle = anaglyphMode ? 'rgba(105,145,61,0.5)' : 'rgba(94,234,212,0.35)';
+      // Subtle circuit/orbit lines
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(w * 0.5, h * 0.36, w * 0.34, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(w * 0.5, h * 0.36, w * 0.20, 0, Math.PI * 2); ctx.stroke();
+
+      // Ramp rails
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.14, h * 0.72);
+      ctx.quadraticCurveTo(w * 0.08, h * 0.26, w * 0.42, h * 0.09);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(w * 0.78, h * 0.72);
+      ctx.quadraticCurveTo(w * 0.86, h * 0.32, w * 0.62, h * 0.09);
+      ctx.stroke();
+
+      // Shooter lane wall
+      const laneX = w * 0.84;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
       ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(laneX, h * 0.34); ctx.lineTo(laneX, h - 14); ctx.stroke();
+
+      // Outer border
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 5;
       ctx.strokeRect(10, 10, w - 20, h - 20);
+
+      // Spinner
+      ctx.save();
+      ctx.translate(spinner.x, spinner.y);
+      ctx.rotate(spinner.angle);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-24, -4, 48, 8);
+      ctx.restore();
 
       // Targets
       for (const t of targets) {
         ctx.beginPath();
         ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
-        ctx.fillStyle = t.lit ? (anaglyphMode ? '#69913d' : 'rgba(45,212,191,0.35)') : 'rgba(148,163,184,0.14)';
+        ctx.fillStyle = t.lit ? '#0ea5e9' : 'rgba(51, 65, 85, 0.65)';
         ctx.fill();
         ctx.lineWidth = 2.5;
-        ctx.strokeStyle = t.lit ? '#99f6e4' : '#64748b';
+        ctx.strokeStyle = t.lit ? '#fef08a' : '#64748b';
         ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.font = '800 13px system-ui';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(t.label, t.x, t.y);
       }
 
-      // Bumpers
+      // Pop-bumpers (Space Cadet style)
       for (const bmp of bumpers) {
-        const r = bmp.r + bmp.hitAnim * 5;
+        const pulse = bmp.hitAnim * 7;
         ctx.beginPath();
-        ctx.arc(bmp.x, bmp.y, r, 0, Math.PI * 2);
-        ctx.fillStyle = anaglyphMode ? '#80322a' : 'rgba(244,114,182,0.28)';
+        ctx.arc(bmp.x, bmp.y, bmp.r + pulse, 0, Math.PI * 2);
+        ctx.fillStyle = bmp.color;
+        ctx.shadowColor = bmp.ring;
+        ctx.shadowBlur = 14 + bmp.hitAnim * 16;
         ctx.fill();
-        ctx.lineWidth = 3.5;
-        ctx.strokeStyle = anaglyphMode ? '#69302a' : '#f472b6';
+        ctx.shadowBlur = 0;
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = bmp.ring;
         ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(bmp.x, bmp.y, bmp.r * 0.48, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff';
+        ctx.fill();
       }
 
       // Flippers
-      const lx1 = w * 0.16, ly1 = flipperY;
-      const lx2 = lx1 + flipperLen, ly2 = ly1 + (leftPressed ? -28 : 16);
-      const rx1 = w * 0.84, ry1 = flipperY;
-      const rx2 = rx1 - flipperLen, ry2 = ry1 + (rightPressed ? -28 : 16);
+      const lx1 = w * 0.14, ly1 = fy;
+      const lx2 = lx1 + flipperLen, ly2 = ly1 + (leftPressed ? -30 : 18);
+      const rx1 = w * 0.78, ry1 = fy;
+      const rx2 = rx1 - flipperLen, ry2 = ry1 + (rightPressed ? -30 : 18);
 
       ctx.lineCap = 'round';
-      ctx.lineWidth = 14;
-      ctx.strokeStyle = anaglyphMode ? '#69302a' : '#38bdf8';
+      ctx.shadowColor = '#facc15';
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 15;
+      ctx.strokeStyle = '#ef4444';
       ctx.beginPath(); ctx.moveTo(lx1, ly1); ctx.lineTo(lx2, ly2); ctx.stroke();
 
-      ctx.strokeStyle = anaglyphMode ? '#6c7b5a' : '#5eead4';
+      ctx.strokeStyle = '#f97316';
       ctx.beginPath(); ctx.moveTo(rx1, ry1); ctx.lineTo(rx2, ry2); ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Sparks
+      for (const sp of sparks) {
+        ctx.globalAlpha = Math.max(0, sp.life / 0.45);
+        ctx.fillStyle = sp.color;
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, 3.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
 
       // Trail & Ball
       for (let i = 0; i < ball.trail.length; i++) {
         const t = ball.trail[i];
         ctx.beginPath();
         ctx.arc(t.x, t.y, ball.r * 0.65, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255,255,255,${((i + 1) / ball.trail.length) * 0.25})`;
+        ctx.fillStyle = `rgba(125, 211, 252, ${((i + 1) / ball.trail.length) * 0.28})`;
         ctx.fill();
       }
       ctx.beginPath();
       ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
-      ctx.fillStyle = '#f8fafc';
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 14;
       ctx.fill();
+      ctx.shadowBlur = 0;
       ctx.lineWidth = 2.5;
-      ctx.strokeStyle = anaglyphMode ? '#0f172a' : '#2dd4bf';
+      ctx.strokeStyle = '#0284c7';
       ctx.stroke();
+
+      // Score popups
+      for (const p of popups) {
+        ctx.globalAlpha = Math.max(0, p.life / 0.9);
+        ctx.fillStyle = p.color;
+        ctx.font = '900 15px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.text, p.x, p.y);
+      }
+      ctx.globalAlpha = 1;
     }
 
     let last = performance.now();
@@ -651,7 +778,7 @@
         paciente: patientName,
         juego: 'Pinball Visual',
         nivel: speedMode,
-        parametros: `Puntaje: ${score} · Vidas iniciales: 2${anaglyphMode ? ' · Anaglifo R/V' : ''}`,
+        parametros: `Puntaje: ${score} · Vidas iniciales: 2 · Space Arcade`,
         percepcion: feeling,
         observacion: obs
       };
