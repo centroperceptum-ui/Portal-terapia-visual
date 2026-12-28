@@ -3,575 +3,901 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Portal de Terapia Visual</title>
+  <title>Cascada Visual Arcade · Portal de Terapia Visual</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-    body {
-      margin: 0;
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
       font-family: system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at 20% 20%, #16214a 0%, #090d1f 55%, #040611 100%);
+      background: radial-gradient(circle at 20% 15%, #16214a 0%, #080d22 55%, #030510 100%);
       color: #f8fafc;
-      min-height: 100vh;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      position: relative;
-      overflow-x: hidden;
     }
-    #starsLayer {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-    }
+    #starsLayer { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
     .star {
-      position: absolute;
-      border-radius: 50%;
-      background: #ffffff;
-      opacity: 0.55;
-      animation: twinkle 3.5s infinite ease-in-out;
+      position: absolute; border-radius: 50%; background: #fff; opacity: 0.5;
+      animation: twinkle 3.2s infinite ease-in-out;
     }
     @keyframes twinkle {
-      0%, 100% { opacity: 0.25; transform: scale(0.9); }
-      50% { opacity: 0.85; transform: scale(1.2); }
+      0%, 100% { opacity: 0.2; transform: scale(0.9); }
+      50% { opacity: 0.9; transform: scale(1.25); }
     }
-    .content {
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      max-width: 820px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+    .app { position: relative; z-index: 1; width: 100%; height: 100%; display: flex; flex-direction: column; }
+
+    .topbar {
+      height: 58px; padding: 0 12px;
+      background: rgba(10, 18, 36, 0.94);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
     }
-    header {
-      text-align: center;
-      margin-bottom: 20px;
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 6px; }
+    .btn-top {
+      background: rgba(30, 41, 59, 0.95); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px; padding: 7px 11px; font-weight: 700; text-decoration: none; font-size: 0.8rem;
+      cursor: pointer; white-space: nowrap;
     }
-    h1 {
-      margin: 0 0 8px;
-      font-size: 1.9rem;
-      color: #5eead4;
+    .btn-top.active { border-color: #2dd4bf; background: rgba(15, 118, 110, 0.35); color: #99f6e4; }
+
+    .hud-center { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0; }
+    .pill {
+      background: rgba(9, 13, 31, 0.94); border: 1px solid rgba(94, 234, 212, 0.35);
+      color: #99f6e4; border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; font-weight: 800;
+      font-variant-numeric: tabular-nums; white-space: nowrap;
     }
-    .subtitle {
-      margin: 0;
-      color: #cbd5e1;
-      font-size: 1rem;
+    .pill.score { border-color: rgba(56, 189, 248, 0.75); color: #7dd3fc; }
+    .pill.best { border-color: rgba(250, 204, 21, 0.7); color: #fef08a; }
+    .pill.streak { border-color: rgba(244, 114, 182, 0.75); color: #f9a8d4; }
+    .pill.lives { border-color: rgba(251, 146, 60, 0.75); color: #fed7aa; }
+
+    .rule-bar {
+      height: 50px; padding: 0 14px;
+      background: rgba(15, 23, 42, 0.85);
+      border-bottom: 1px solid rgba(45, 212, 191, 0.32);
+      display: flex; align-items: center; justify-content: center; gap: 14px; flex-shrink: 0;
     }
-    .box-card {
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      border-radius: 18px;
-      padding: 20px;
-      max-width: 560px;
-      width: 100%;
-      margin-bottom: 22px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    .rule-badge {
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(4, 9, 24, 0.9); border: 2px solid #2dd4bf;
+      border-radius: 999px; padding: 4px 14px;
+      font-size: 0.86rem; font-weight: 800; color: #f8fafc;
+      box-shadow: 0 0 18px rgba(45, 212, 191, 0.25);
     }
-    .patient-box h2, .calibration-box h2 {
-      margin: 0 0 8px;
-      font-size: 1.15rem;
-      color: #f8fafc;
-      text-align: center;
+    .rule-preview {
+      width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
     }
-    .patient-box p, .calibration-box p {
-      margin: 0 0 14px;
-      font-size: 0.9rem;
-      color: #cbd5e1;
-      line-height: 1.4;
-      text-align: center;
+    .rule-progress {
+      font-size: 0.78rem; color: #94a3b8; font-weight: 700; white-space: nowrap;
     }
-    .patient-row {
-      display: flex;
-      gap: 10px;
-      align-items: center;
+
+    .stage-wrap {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 8px; position: relative; min-height: 0;
     }
-    .patient-input {
-      flex: 1;
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: 1px solid rgba(148, 163, 184, 0.45);
-      background: rgba(9, 13, 31, 0.9);
-      color: #ffffff;
-      font-size: 0.98rem;
-      user-select: text;
+    canvas#gameCanvas {
+      width: 100%; height: 100%; max-width: 960px;
+      border-radius: 20px; touch-action: none;
+      background: rgba(5, 10, 26, 0.86);
+      box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.45), 0 0 36px rgba(56, 189, 248, 0.22), 0 20px 50px rgba(0, 0, 0, 0.7);
     }
-    .patient-input:focus {
-      outline: 2px solid #2dd4bf;
-      border-color: #2dd4bf;
+
+    .basket-controls {
+      display: none; grid-template-columns: 1fr 1fr; gap: 10px;
+      padding: 0 12px 10px; flex-shrink: 0;
     }
-    .btn-save-name {
-      background: #0f766e;
-      color: #ffffff;
-      border: none;
-      border-radius: 12px;
-      padding: 12px 16px;
-      font-weight: 700;
-      font-size: 0.92rem;
-      cursor: pointer;
-      white-space: nowrap;
+    .basket-controls.show { display: grid; }
+    .move-btn {
+      background: rgba(15, 23, 42, 0.94); border: 2px solid rgba(94, 234, 212, 0.45);
+      color: #99f6e4; border-radius: 12px; padding: 11px; font-weight: 900; font-size: 0.95rem;
+      cursor: pointer; touch-action: none;
     }
-    .patient-status {
-      margin-top: 10px;
-      font-size: 0.85rem;
-      color: #5eead4;
-      text-align: center;
-      font-weight: 600;
-      min-height: 1.2em;
+    .move-btn.pressed { background: rgba(20, 184, 166, 0.35); border-color: #5eead4; }
+
+    .banner {
+      position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.96); border: 2px solid #facc15; color: #fef08a;
+      padding: 12px 26px; border-radius: 999px; font-size: 1.25rem; font-weight: 900;
+      z-index: 30; pointer-events: none; opacity: 0; transition: opacity 0.16s ease;
+      text-align: center; box-shadow: 0 0 30px rgba(250, 204, 21, 0.4);
     }
-    .card-preview {
-      height: 108px;
-      background: linear-gradient(135deg, #0f766e, #0d9488);
-      border-radius: 12px;
-      margin: 0 auto 16px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #ffffff;
-      font-weight: 700;
-      font-size: 0.95rem;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      box-shadow: 0 4px 14px rgba(20, 184, 166, 0.3);
-      transition: width 0.05s;
+    .banner.show { opacity: 1; }
+
+    .overlay {
+      position: fixed; inset: 0; background: rgba(3, 6, 18, 0.9); backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
-    input[type="range"] {
-      width: 100%;
-      accent-color: #14b8a6;
-      cursor: pointer;
+    .overlay.hidden { display: none; }
+    .modal {
+      background: #0f172a; border: 1px solid rgba(94, 234, 212, 0.45); border-radius: 20px;
+      padding: 20px; max-width: 560px; width: 100%; color: #f8fafc;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.72); max-height: 92vh; overflow-y: auto;
     }
-    .cal-status {
-      margin-top: 8px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: #2dd4bf;
-      text-align: center;
+    .modal h2 { margin: 0 0 6px; color: #5eead4; text-align: center; font-size: 1.35rem; }
+    .modal p { margin: 0 0 12px; color: #cbd5e1; text-align: center; font-size: 0.88rem; line-height: 1.45; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .opt-card {
+      background: rgba(9, 13, 31, 0.88); border: 2px solid rgba(148, 163, 184, 0.28);
+      border-radius: 12px; padding: 9px 10px; color: #e2e8f0; cursor: pointer; text-align: left;
     }
-    .games-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 20px;
-      width: 100%;
+    .opt-card.active { border-color: #2dd4bf; background: rgba(15, 118, 110, 0.3); color: #99f6e4; }
+    .opt-card strong { display: block; font-size: 0.86rem; }
+    .opt-card small { display: block; font-size: 0.72rem; color: #94a3b8; margin-top: 2px; }
+    .cfg-label { font-size: 0.78rem; color: #94a3b8; font-weight: 700; margin: 6px 0 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .btn-primary {
+      width: 100%; background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff;
+      border: none; border-radius: 12px; padding: 12px; font-weight: 800; font-size: 0.98rem; cursor: pointer;
     }
-    .game-card {
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 18px;
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    .btn-secondary {
+      background: #1e293b; color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 12px; padding: 11px 14px; font-weight: 700; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
     }
-    .game-tag {
-      display: inline-block;
-      background: rgba(20, 184, 166, 0.18);
-      color: #5eead4;
-      border: 1px solid rgba(94, 234, 212, 0.35);
-      font-size: 0.76rem;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 20px;
-      margin-bottom: 10px;
-      width: fit-content;
+    .modal-actions { display: flex; gap: 10px; margin-top: 12px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+    .stat-card {
+      background: rgba(9, 13, 31, 0.9); border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px; padding: 9px; text-align: center;
     }
-    .game-card h3 {
-      margin: 0 0 8px;
-      font-size: 1.25rem;
-      color: #ffffff;
+    .stat-card small { display: block; color: #94a3b8; font-size: 0.72rem; }
+    .stat-card strong { font-size: 1.15rem; color: #7dd3fc; }
+    .perc-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
+    .perc-btn {
+      background: #1e293b; color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 9px; padding: 7px 11px; font-weight: 700; cursor: pointer; font-size: 0.82rem;
     }
-    .game-card p {
-      margin: 0 0 18px;
-      color: #cbd5e1;
-      font-size: 0.92rem;
-      line-height: 1.45;
+    .perc-btn.active { border-color: #2dd4bf; background: rgba(15, 118, 110, 0.4); color: #99f6e4; }
+    .obs-input {
+      width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(9, 13, 31, 0.9); color: #fff; font-size: 0.88rem;
     }
-    .btn-play {
-      background: linear-gradient(135deg, #0f766e, #0d9488);
-      color: #ffffff;
-      border: none;
-      border-radius: 12px;
-      padding: 14px;
-      font-size: 1.02rem;
-      font-weight: 800;
-      text-decoration: none;
-      text-align: center;
-      display: block;
-      cursor: pointer;
-    }
-    .btn-play:active {
-      transform: scale(0.98);
-    }
-    .history-box {
-      margin-top: 22px;
-      max-width: 820px;
-      width: 100%;
-    }
-    .history-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-    }
-    .history-header h2 {
-      margin: 0;
-      font-size: 1.1rem;
-      color: #5eead4;
-    }
-    .btn-mini {
-      background: rgba(30, 41, 59, 0.95);
-      color: #e2e8f0;
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      border-radius: 9px;
-      padding: 7px 12px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .history-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .history-item {
-      background: rgba(15, 23, 42, 0.78);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      border-radius: 12px;
-      padding: 11px 14px;
-      font-size: 0.88rem;
-      color: #e2e8f0;
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .history-meta {
-      color: #94a3b8;
-      font-size: 0.8rem;
-    }
-    .distance-reminder {
-      margin-top: 22px;
-      background: rgba(254, 243, 199, 0.14);
-      border: 1px solid rgba(251, 191, 36, 0.45);
-      color: #fde68a;
-      padding: 12px 18px;
-      border-radius: 12px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      text-align: center;
-      max-width: 620px;
+    @media (max-width: 720px) {
+      .pill.best, .rule-progress { display: none; }
+      .grid-3 { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <div id="starsLayer"></div>
+  <div class="banner" id="banner">¡COMBO x2!</div>
 
-  <div class="content">
-    <header>
-      <h1>Portal de Terapia Visual</h1>
-      <p class="subtitle">Entrenamiento de rastreo ocular, sacádicos y atención visual</p>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a href="index.html" class="btn-top">← Portal</a>
+        <button type="button" class="btn-top" id="pauseBtn" onclick="togglePause()">⏸ Pausa</button>
+      </div>
+
+      <div class="hud-center">
+        <span class="pill score" id="hudScore">PTS: 0</span>
+        <span class="pill best" id="hudBest">🏆 RÉCORD: 0</span>
+        <span class="pill streak" id="hudStreak">🔥 Racha: 0</span>
+        <span class="pill lives" id="hudLives">❤️ 3</span>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="btn-top active" id="musicBtn" onclick="toggleMusic()">🎵 Música</button>
+      </div>
     </header>
 
-    <section class="box-card patient-box">
-      <h2>👤 Identificación del Paciente</h2>
-      <p>Ingresa el nombre de quien realizará el ejercicio para dejar registro de su avance.</p>
-      <div class="patient-row">
-        <input type="text" id="patientNameInput" class="patient-input" placeholder="Nombre y apellido del paciente">
-        <button type="button" class="btn-save-name" onclick="savePatientName()">Guardar</button>
+    <div class="rule-bar">
+      <div class="rule-badge">
+        <span>OBJETIVO:</span>
+        <span class="rule-preview" id="rulePreview"></span>
+        <span id="ruleText">Círculo celeste</span>
       </div>
-      <div class="patient-status" id="patientStatus"></div>
-    </section>
+      <span class="rule-progress" id="ruleProgress">Vida extra en 10 aciertos</span>
+    </div>
 
-    <section class="box-card calibration-box">
-      <h2>📏 Calibración de Pantalla</h2>
-      <p>Coloca una <strong>tarjeta bancaria o cédula de identidad</strong> sobre el recuadro y ajusta el control hasta que coincidan de ancho.</p>
-      <div id="cardPreview" class="card-preview" style="width: 280px;">
-        <span id="cardPxLabel">280 px · 85.6 mm</span>
-      </div>
-      <input type="range" id="calSlider" min="140" max="620" value="280">
-      <div class="cal-status" id="calStatus">✓ Escala lista para trabajar a 40 cm</div>
-    </section>
-
-    <main class="games-grid">
-      <div class="game-card">
-        <div>
-          <span class="game-tag">Ejercicio 1 · Sacádicos y Rastreo</span>
-          <h3>Radar Estelar</h3>
-          <p>Busca y toca rápidamente el número (1 al 50) o letra en la lupa. Desde el nivel 10 incluye rondas múltiples de hasta 4 objetivos.</p>
-        </div>
-        <a href="radar-estelar.html" class="btn-play" onclick="registerEntry('Radar Estelar')">▶ Entrar a Radar Estelar</a>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <span class="game-tag">Ejercicio 2 · Agudeza Visual Estática</span>
-          <h3>Foco Estático</h3>
-          <p>Encuentra el optotipo intruso (Landolt, E direccional y contornos finos) en modo libre o cronometrado, con 3 vidas y niveles infinitos.</p>
-        </div>
-        <a href="foco-estatico.html" class="btn-play" onclick="registerEntry('Foco Estático')">▶ Entrar a Foco Estático</a>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <span class="game-tag">Ejercicio 3 · Agudeza Visual Dinámica</span>
-          <h3>Agudeza Dinámica</h3>
-          <p>Toca secuencias numéricas en orden ascendente entre letras y figuras, con reubicación sorpresa de los números pendientes cuando vas rápido.</p>
-        </div>
-        <a href="agudeza-dinamica.html" class="btn-play" onclick="registerEntry('Agudeza Dinámica')">▶ Entrar a Agudeza Dinámica</a>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <span class="game-tag">Ejercicio 4 · Memoria Visual</span>
-          <h3>Memoria Visual</h3>
-          <p>Gira y empareja cartas en cuadrículas de alta exigencia (desde 6×4 hasta 10×8 con 80 cartas) sin límite de vidas, con registro de tiempo.</p>
-        </div>
-        <a href="memoria-visual.html" class="btn-play" onclick="registerEntry('Memoria Visual')">▶ Entrar a Memoria Visual</a>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <span class="game-tag">Ejercicio 5 · Atención Dividida</span>
-          <h3>Atención Dividida</h3>
-          <p>Coordina dos tareas en paralelo con 3 vidas: aplica la regla de inhibición al centro mientras respondes a señales periféricas en la cuadrícula lateral.</p>
-        </div>
-        <a href="atencion-dividida.html" class="btn-play" onclick="registerEntry('Atención Dividida')">▶ Entrar a Atención Dividida</a>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <span class="game-tag">Ejercicio 6 · Rastreo Errático</span>
-          <h3>Rastreo de Trayectoria</h3>
-          <p>Elige avión, auto, cohete, estrella o círculo; sigue la figura encerrada al inicio cuando desaparece el círculo y todas se mueven de forma fluida y errática por toda la superficie.</p>
-        </div>
-        <a href="rastreo-trayectoria.html" class="btn-play" onclick="registerEntry('Rastreo de Trayectoria')">▶ Entrar a Rastreo de Trayectoria</a>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <span class="game-tag">Ejercicio 7 · Movimientos Sacádicos</span>
-          <h3>Movimientos Sacádicos</h3>
-          <p>Lectura en voz alta al ritmo con permiso de micrófono: modalidad horizontal (cartilla de Hart de bordes) y multidireccional con mezcla de 1–20, letras y figuras, aviso rojo y reinicio con otro tipo al fallar.</p>
-        </div>
-        <a href="sacadicos.html" class="btn-play" onclick="registerEntry('Movimientos Sacádicos')">▶ Entrar a Movimientos Sacádicos</a>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <span class="game-tag">Ejercicio 8 · Flexibilidad Acomodativa</span>
-          <h3>Flexibilidad Acomodativa</h3>
-          <p>Alterna entre estímulos de cerca (tamaños reducidos y aclarado progresivo) y lejos con ritmo por ciclo, pausa, 3 vidas y registro de sesión.</p>
-        </div>
-        <a href="acomodacion.html" class="btn-play" onclick="registerEntry('Flexibilidad Acomodativa')">▶ Entrar a Flexibilidad Acomodativa</a>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <span class="game-tag">Ejercicio 9 · Vergencias y Fusión</span>
-          <h3>Vergencias, Fusión y Estereopsis</h3>
-          <p>Entrena disparidad horizontal, fusión binocular o diplopía y control de supresión con calibración de intensidad rojo/verde para gafas anaglíficas a 40 cm.</p>
-        </div>
-        <a href="vergencias.html" class="btn-play" onclick="registerEntry('Vergencias, Fusión y Estereopsis')">▶ Entrar a Vergencias y Fusión</a>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <span class="game-tag">Ejercicio 10 · Orientación Espacial</span>
-          <h3>Orientación Espacial</h3>
-          <p>Rotación mental (90°, 180° o 270° con flecha de dirección) y discriminación especular con letras y figuras en modo libre o contrarreloj por figura.</p>
-        </div>
-        <a href="orientacion-espacial.html" class="btn-play" onclick="registerEntry('Orientación Espacial')">▶ Entrar a Orientación Espacial</a>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <span class="game-tag">Ejercicio 11 · 2 Jugadores / VS</span>
-          <h3>Glow Hockey Visual</h3>
-          <p>Hockey de mesa neón para 2 jugadores (VS) o 1 jugador vs IA, con cierre por goles o contrarreloj y opción de anaglifo rojo/verde.</p>
-        </div>
-        <a href="hockey-visual.html" class="btn-play" onclick="registerEntry('Glow Hockey Visual')">▶ Entrar a Glow Hockey Visual</a>
-      </div>
-
+    <main class="stage-wrap">
+      <canvas id="gameCanvas"></canvas>
     </main>
 
-    <section class="box-card history-box">
-      <div class="history-header">
-        <h2>📋 Registro reciente en este dispositivo</h2>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="btn-mini" onclick="copyHistorySummary()">Copiar resumen</button>
-          <button type="button" class="btn-mini" onclick="clearLocalHistory()">Limpiar</button>
-        </div>
-      </div>
-      <div class="history-list" id="historyList"></div>
-    </section>
+    <div class="basket-controls" id="basketControls">
+      <button type="button" class="move-btn" id="btnLeft">◀ Mover Izquierda (A / ←)</button>
+      <button type="button" class="move-btn" id="btnRight">Mover Derecha (D / →) ▶</button>
+    </div>
+  </div>
 
-    <div class="distance-reminder">
-      👁️ Recuerda mantener la pantalla a <strong>40 cm de distancia</strong> de tus ojos durante toda la sesión.
+  <div class="overlay" id="setupOverlay">
+    <div class="modal">
+      <h2>Cascada Visual Arcade</h2>
+      <p>Discriminación visual en cascada con control inhibitorio, música arcade sintetizada, rachas y <strong>+1 vida extra cada 10 aciertos</strong>. Niveles infinitos a 40 cm.</p>
+
+      <div class="cfg-label">Modo de control</div>
+      <div class="grid-2">
+        <button type="button" class="opt-card active" id="ctrlTouchBtn" onclick="setControlMode('touch')">
+          <strong>👆 Modo Touch / Clic</strong>
+          <small>Toca directamente el estímulo correcto</small>
+        </button>
+        <button type="button" class="opt-card" id="ctrlBasketBtn" onclick="setControlMode('basket')">
+          <strong>🧺 Modo Canasta Arcade</strong>
+          <small>Atrapa válidos y esquiva distractores</small>
+        </button>
+      </div>
+
+      <div class="cfg-label">Tipo de estímulos</div>
+      <div class="grid-3">
+        <button type="button" class="opt-card active" id="stimShapesBtn" onclick="setStimMode('shapes')">
+          <strong>🔷 Formas</strong>
+          <small>Color + geometría</small>
+        </button>
+        <button type="button" class="opt-card" id="stimOptoBtn" onclick="setStimMode('optotypes')">
+          <strong>👁️ Optotipos</strong>
+          <small>E direccional / C</small>
+        </button>
+        <button type="button" class="opt-card" id="stimLettersBtn" onclick="setStimMode('letters')">
+          <strong>🔤 Espejo</strong>
+          <small>b / d / p / q</small>
+        </button>
+      </div>
+
+      <div class="cfg-label">Ritmo inicial</div>
+      <div class="grid-3">
+        <button type="button" class="opt-card active" id="spdSlowBtn" onclick="setSpeedMode('slow')">
+          <strong>🐢 Suave</strong>
+          <small>Inicio / pediátrico</small>
+        </button>
+        <button type="button" class="opt-card" id="spdMedBtn" onclick="setSpeedMode('medium')">
+          <strong>⚡ Medio</strong>
+          <small>Ritmo dinámico</small>
+        </button>
+        <button type="button" class="opt-card" id="spdFastBtn" onclick="setSpeedMode('fast')">
+          <strong>🚀 Arcade</strong>
+          <small>Alta exigencia</small>
+        </button>
+      </div>
+
+      <div class="modal-actions">
+        <a href="index.html" class="btn-secondary">← Portal</a>
+        <button type="button" class="btn-primary" onclick="startGame()">▶ ¡Jugar Ahora!</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="pauseOverlay">
+    <div class="modal">
+      <h2>⏸ Partida en Pausa</h2>
+      <p>Descansa la vista o cambia el modo de juego cuando quieras.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="openSetup()">Configurar</button>
+        <button type="button" class="btn-primary" onclick="togglePause()">▶ Reanudar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="endOverlay">
+    <div class="modal">
+      <h2>🏁 Fin de la Partida</h2>
+      <p id="endSubtitle">Resumen de rendimiento</p>
+      <div class="stats-grid">
+        <div class="stat-card"><small>Puntaje Final</small><strong id="statScore">0</strong></div>
+        <div class="stat-card"><small>Récord Histórico</small><strong id="statBest">0</strong></div>
+        <div class="stat-card"><small>Aciertos / Omisiones</small><strong id="statHits">0 / 0</strong></div>
+        <div class="stat-card"><small>Falsos Positivos</small><strong id="statFP">0</strong></div>
+      </div>
+
+      <div class="perc-row">
+        <button type="button" class="perc-btn" onclick="pickFeeling(this, 'Cómodo')">Cómodo</button>
+        <button type="button" class="perc-btn" onclick="pickFeeling(this, 'Exigente')">Exigente</button>
+        <button type="button" class="perc-btn" onclick="pickFeeling(this, 'Fatiga visual')">Fatiga visual</button>
+        <button type="button" class="perc-btn" onclick="pickFeeling(this, 'Diplopía')">Diplopía</button>
+      </div>
+      <input type="text" id="obsInput" class="obs-input" placeholder="Observación clínica opcional">
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="openSetup()">Volver a jugar</button>
+        <button type="button" class="btn-primary" onclick="saveAndExit()">Guardar y salir</button>
+      </div>
+      <div id="saveMsg" style="text-align:center;color:#5eead4;font-weight:700;font-size:0.85rem;margin-top:8px;"></div>
     </div>
   </div>
 
   <script>
     const TERAPIA_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwn2s_otWmwmb8YCGZAeGgG9smMUvjZzHuMHvxWc08URXfBRBLWi3vOLAwPHknab3jj/exec";
+    const BEST_SCORE_KEY = "tv_cascada_best_score_v1";
 
+    // Stars
     const starsLayer = document.getElementById('starsLayer');
-    for (let i = 0; i < 55; i++) {
+    for (let i = 0; i < 48; i++) {
       const s = document.createElement('div');
       s.className = 'star';
-      const size = (Math.random() * 2.5 + 1).toFixed(1);
-      s.style.width = size + 'px';
-      s.style.height = size + 'px';
-      s.style.left = (Math.random() * 100) + '%';
-      s.style.top = (Math.random() * 100) + '%';
-      s.style.animationDelay = (Math.random() * 3.5).toFixed(2) + 's';
+      const sz = (Math.random() * 2.2 + 1).toFixed(1);
+      s.style.width = sz + 'px'; s.style.height = sz + 'px';
+      s.style.left = (Math.random() * 100) + '%'; s.style.top = (Math.random() * 100) + '%';
+      s.style.animationDelay = (Math.random() * 3.2).toFixed(2) + 's';
       starsLayer.appendChild(s);
     }
 
-    const nameInput = document.getElementById('patientNameInput');
-    const patientStatus = document.getElementById('patientStatus');
+    const patientName = localStorage.getItem('tv_paciente_nombre') || localStorage.getItem('paciente_nombre') || 'Sin nombre';
 
-    function getCurrentPatientName() {
-      const fromInput = (nameInput && nameInput.value ? nameInput.value : '').trim();
-      if (fromInput) return fromInput;
-      return (localStorage.getItem('tv_paciente_nombre') || localStorage.getItem('paciente_nombre') || 'Sin nombre').trim() || 'Sin nombre';
+    // Audio & Chiptune Music Engine (Web Audio API)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let musicEnabled = true;
+    let musicTimer = null;
+    let musicStep = 0;
+    const bassLine = [130.81, 130.81, 164.81, 196.00, 146.83, 146.83, 174.61, 196.00];
+    const leadLine = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 783.99];
+
+    function playTone(freq, dur, type = 'triangle', vol = 0.08) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur + 0.01);
     }
 
-    function savePatientName() {
-      const clean = (nameInput && nameInput.value ? nameInput.value : '').trim();
-      if (!clean) {
-        patientStatus.textContent = 'Escribe un nombre antes de guardar.';
+    function startMusicLoop() {
+      stopMusicLoop();
+      if (!musicEnabled || !running || paused) return;
+      const tempoMs = Math.max(155, 250 - Math.min(80, (level - 1) * 8));
+      musicTimer = setInterval(() => {
+        if (!musicEnabled || !running || paused) return;
+        const b = bassLine[musicStep % bassLine.length];
+        const l = leadLine[musicStep % leadLine.length];
+        playTone(b, 0.14, 'square', 0.022);
+        if (musicStep % 2 === 0) playTone(l, 0.12, 'triangle', 0.028);
+        musicStep++;
+      }, tempoMs);
+    }
+    function stopMusicLoop() {
+      if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+    }
+    function toggleMusic() {
+      musicEnabled = !musicEnabled;
+      const btn = document.getElementById('musicBtn');
+      btn.textContent = musicEnabled ? '🎵 Música' : '🔇 Silencio';
+      btn.classList.toggle('active', musicEnabled);
+      if (musicEnabled && running && !paused) startMusicLoop();
+      else stopMusicLoop();
+    }
+
+    function sfxHit(combo) {
+      if (!musicEnabled) return;
+      playTone(520 + Math.min(480, combo * 55), 0.08, 'triangle', 0.12);
+    }
+    function sfxMiss() {
+      if (!musicEnabled) return;
+      playTone(190, 0.2, 'sawtooth', 0.11);
+    }
+    function sfxLifeUp() {
+      if (!musicEnabled) return;
+      playTone(587.33, 0.08, 'triangle', 0.13);
+      setTimeout(() => playTone(783.99, 0.08, 'triangle', 0.13), 80);
+      setTimeout(() => playTone(1046.5, 0.16, 'triangle', 0.14), 160);
+    }
+    function sfxRuleChange() {
+      if (!musicEnabled) return;
+      playTone(660, 0.09, 'sine', 0.12);
+      setTimeout(() => playTone(880, 0.14, 'sine', 0.12), 100);
+    }
+
+    // Config & State
+    let controlMode = 'touch';
+    let stimMode = 'shapes';
+    let speedMode = 'slow';
+    let running = false, paused = false, saved = false;
+    let score = 0, bestScore = Number(localStorage.getItem(BEST_SCORE_KEY) || 0);
+    let streak = 0, maxStreak = 0, lives = 3, maxLives = 5;
+    let hits = 0, misses = 0, falsePos = 0, level = 1;
+    let hitsSinceLife = 0, hitsSinceRule = 0;
+    let feeling = '';
+
+    const LIFE_EVERY = 10;
+    const RULE_EVERY = 12;
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const banner = document.getElementById('banner');
+
+    let cw = 800, ch = 560;
+    let items = [], particles = [], popups = [];
+    let spawnTimer = 0;
+    let currentRule = null;
+    let rulePause = 0;
+
+    // Basket state
+    const basket = { x: 400, w: 112, h: 24, speed: 540, left: false, right: false };
+
+    function setControlMode(m) {
+      controlMode = m;
+      document.getElementById('ctrlTouchBtn').classList.toggle('active', m === 'touch');
+      document.getElementById('ctrlBasketBtn').classList.toggle('active', m === 'basket');
+    }
+    function setStimMode(m) {
+      stimMode = m;
+      document.getElementById('stimShapesBtn').classList.toggle('active', m === 'shapes');
+      document.getElementById('stimOptoBtn').classList.toggle('active', m === 'optotypes');
+      document.getElementById('stimLettersBtn').classList.toggle('active', m === 'letters');
+    }
+    function setSpeedMode(m) {
+      speedMode = m;
+      document.getElementById('spdSlowBtn').classList.toggle('active', m === 'slow');
+      document.getElementById('spdMedBtn').classList.toggle('active', m === 'medium');
+      document.getElementById('spdFastBtn').classList.toggle('active', m === 'fast');
+    }
+
+    const SHAPE_POOL = [
+      { id: 'circle_cyan', kind: 'circle', color: '#38bdf8', label: 'Círculo celeste' },
+      { id: 'square_amber', kind: 'square', color: '#fbbf24', label: 'Cuadrado amarillo' },
+      { id: 'tri_pink', kind: 'triangle', color: '#f472b6', label: 'Triángulo rosado' },
+      { id: 'diamond_green', kind: 'diamond', color: '#34d399', label: 'Rombo verde' }
+    ];
+    const OPTO_POOL = [
+      { id: 'E_0', kind: 'E', rot: 0, color: '#5eead4', label: 'E → derecha' },
+      { id: 'E_90', kind: 'E', rot: Math.PI / 2, color: '#5eead4', label: 'E ↓ abajo' },
+      { id: 'E_180', kind: 'E', rot: Math.PI, color: '#5eead4', label: 'E ← izquierda' },
+      { id: 'E_270', kind: 'E', rot: -Math.PI / 2, color: '#5eead4', label: 'E ↑ arriba' }
+    ];
+    const LETTER_POOL = [
+      { id: 'let_b', kind: 'letter', char: 'b', color: '#7dd3fc', label: 'Letra b' },
+      { id: 'let_d', kind: 'letter', char: 'd', color: '#fde047', label: 'Letra d' },
+      { id: 'let_p', kind: 'letter', char: 'p', color: '#f9a8d4', label: 'Letra p' },
+      { id: 'let_q', kind: 'letter', char: 'q', color: '#6ee7b7', label: 'Letra q' }
+    ];
+
+    function getPool() {
+      if (stimMode === 'optotypes') return OPTO_POOL;
+      if (stimMode === 'letters') return LETTER_POOL;
+      return SHAPE_POOL;
+    }
+
+    function pickNewRule(announce = false) {
+      const pool = getPool();
+      const candidates = currentRule ? pool.filter(x => x.id !== currentRule.id) : pool;
+      currentRule = candidates[Math.floor(Math.random() * candidates.length)];
+      document.getElementById('ruleText').textContent = currentRule.label;
+      renderRulePreview();
+      if (announce) {
+        rulePause = 0.85;
+        showBanner(`¡NUEVO OBJETIVO: ${currentRule.label.toUpperCase()}!`);
+        sfxRuleChange();
+      }
+    }
+
+    function renderRulePreview() {
+      const el = document.getElementById('rulePreview');
+      const r = currentRule;
+      if (!r) return;
+      if (r.kind === 'circle') el.innerHTML = `<svg width="26" height="26"><circle cx="13" cy="13" r="10" fill="${r.color}"/></svg>`;
+      else if (r.kind === 'square') el.innerHTML = `<svg width="26" height="26"><rect x="4" y="4" width="18" height="18" rx="3" fill="${r.color}"/></svg>`;
+      else if (r.kind === 'triangle') el.innerHTML = `<svg width="26" height="26"><polygon points="13,3 23,22 3,22" fill="${r.color}"/></svg>`;
+      else if (r.kind === 'diamond') el.innerHTML = `<svg width="26" height="26"><polygon points="13,2 24,13 13,24 2,13" fill="${r.color}"/></svg>`;
+      else if (r.kind === 'E') {
+        const deg = Math.round((r.rot || 0) * 180 / Math.PI);
+        el.innerHTML = `<span style="display:inline-block;font-size:22px;font-weight:900;color:${r.color};transform:rotate(${deg}deg)">E</span>`;
+      } else {
+        el.innerHTML = `<span style="font-size:22px;font-weight:900;color:${r.color}">${r.char}</span>`;
+      }
+    }
+
+    function syncHUD() {
+      document.getElementById('hudScore').textContent = `PTS: ${score}`;
+      document.getElementById('hudBest').textContent = `🏆 RÉCORD: ${Math.max(bestScore, score)}`;
+      document.getElementById('hudStreak').textContent = `🔥 Racha: ${streak}`;
+      document.getElementById('hudLives').textContent = `❤️ ${lives}`;
+      const rem = LIFE_EVERY - hitsSinceLife;
+      document.getElementById('ruleProgress').textContent = `Vida extra en ${rem} acierto${rem === 1 ? '' : 's'} · Nivel ${level}`;
+    }
+
+    function showBanner(text) {
+      banner.textContent = text;
+      banner.classList.add('show');
+      clearTimeout(showBanner._t);
+      showBanner._t = setTimeout(() => banner.classList.remove('show'), 950);
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      cw = Math.max(300, Math.min(960, rect.width - 12));
+      ch = Math.max(320, rect.height - 10);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+      canvas.style.width = Math.round(cw) + 'px';
+      canvas.style.height = Math.round(ch) + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      basket.w = Math.max(88, Math.min(130, cw * 0.16));
+      basket.x = Math.max(basket.w / 2, Math.min(cw - basket.w / 2, basket.x));
+    }
+
+    function spawnItem() {
+      const pool = getPool();
+      const isTarget = Math.random() < 0.36;
+      const spec = isTarget
+        ? currentRule
+        : pool.filter(x => x.id !== currentRule.id)[Math.floor(Math.random() * (pool.length - 1))];
+
+      const r = Math.max(22, Math.min(30, cw * 0.036));
+      const pad = r + 18;
+      const x = pad + Math.random() * Math.max(40, cw - pad * 2);
+
+      const baseSpd = speedMode === 'slow' ? 92 : speedMode === 'medium' ? 132 : 178;
+      const lvlBoost = Math.min(140, (level - 1) * 14);
+      const vy = baseSpd + lvlBoost + Math.random() * 48;
+
+      items.push({
+        spec,
+        isTarget,
+        x,
+        y: -r - 8,
+        r,
+        vy,
+        swayAmp: Math.random() * 14,
+        swaySpd: 1.5 + Math.random() * 1.5,
+        phase: Math.random() * Math.PI * 2,
+        hit: false
+      });
+    }
+
+    function burst(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const s = 70 + Math.random() * 160;
+        particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.42, color });
+      }
+    }
+
+    function onCorrect(item) {
+      hits++;
+      streak++;
+      maxStreak = Math.max(maxStreak, streak);
+      hitsSinceLife++;
+      hitsSinceRule++;
+
+      const mult = streak >= 10 ? 3 : streak >= 5 ? 2 : 1;
+      const pts = 100 * mult;
+      score += pts;
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem(BEST_SCORE_KEY, String(bestScore));
+      }
+
+      level = 1 + Math.floor(hits / 8);
+      popups.push({ x: item.x, y: item.y, text: mult > 1 ? `+${pts} (x${mult})` : `+${pts}`, life: 0.75, color: '#fde047' });
+      burst(item.x, item.y, item.spec.color, 12);
+      sfxHit(streak);
+
+      if (hitsSinceLife >= LIFE_EVERY) {
+        hitsSinceLife = 0;
+        if (lives < maxLives) {
+          lives++;
+          showBanner('❤️ +1 VIDA EXTRA!');
+          sfxLifeUp();
+        } else {
+          score += 300;
+          showBanner('¡BONUS +300 PTS!');
+        }
+      }
+      if (hitsSinceRule >= RULE_EVERY) {
+        hitsSinceRule = 0;
+        pickNewRule(true);
+      }
+      syncHUD();
+    }
+
+    function onWrong(x, y, reason) {
+      streak = 0;
+      hitsSinceLife = 0;
+      lives = Math.max(0, lives - 1);
+      if (reason === 'fp') falsePos++;
+      else misses++;
+
+      popups.push({ x, y, text: reason === 'fp' ? '¡NO!' : '¡SE FUE!', life: 0.8, color: '#f87171' });
+      burst(x, y, '#ef4444', 14);
+      sfxMiss();
+      syncHUD();
+
+      if (lives <= 0) {
+        finishGame();
+      }
+    }
+
+    function startGame() {
+      score = 0; streak = 0; maxStreak = 0; lives = 3;
+      hits = 0; misses = 0; falsePos = 0; level = 1;
+      hitsSinceLife = 0; hitsSinceRule = 0;
+      feeling = ''; saved = false; paused = false; running = true;
+      items = []; particles = []; popups = []; spawnTimer = 0.25; rulePause = 0;
+
+      document.getElementById('basketControls').classList.toggle('show', controlMode === 'basket');
+      document.getElementById('pauseBtn').textContent = '⏸ Pausa';
+      document.getElementById('setupOverlay').classList.add('hidden');
+      document.getElementById('pauseOverlay').classList.add('hidden');
+      document.getElementById('endOverlay').classList.add('hidden');
+
+      resizeCanvas();
+      basket.x = cw / 2;
+      pickNewRule(false);
+      syncHUD();
+      startMusicLoop();
+    }
+
+    function togglePause() {
+      if (!running) return;
+      paused = !paused;
+      document.getElementById('pauseBtn').textContent = paused ? '▶ Seguir' : '⏸ Pausa';
+      document.getElementById('pauseOverlay').classList.toggle('hidden', !paused);
+      if (paused) stopMusicLoop();
+      else startMusicLoop();
+    }
+
+    function openSetup() {
+      running = false; paused = false; stopMusicLoop();
+      document.getElementById('pauseOverlay').classList.add('hidden');
+      document.getElementById('endOverlay').classList.add('hidden');
+      document.getElementById('setupOverlay').classList.remove('hidden');
+    }
+
+    function finishGame() {
+      running = false; stopMusicLoop();
+      document.getElementById('statScore').textContent = String(score);
+      document.getElementById('statBest').textContent = String(bestScore);
+      document.getElementById('statHits').textContent = `${hits} / ${misses}`;
+      document.getElementById('statFP').textContent = String(falsePos);
+      document.getElementById('endSubtitle').textContent = `Racha máx: ${maxStreak} · Nivel alcanzado: ${level}`;
+      document.getElementById('saveMsg').textContent = '';
+      document.getElementById('endOverlay').classList.remove('hidden');
+    }
+
+    // Touch/Click interaction
+    canvas.addEventListener('pointerdown', e => {
+      if (!running || paused) return;
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+
+      if (controlMode === 'basket') {
+        basket.x = Math.max(basket.w / 2, Math.min(cw - basket.w / 2, px));
         return;
       }
-      localStorage.setItem('tv_paciente_nombre', clean);
-      localStorage.setItem('paciente_nombre', clean);
-      patientStatus.textContent = `✓ Paciente guardado: ${clean}`;
-      renderHistory();
-    }
 
-    const savedName = localStorage.getItem('tv_paciente_nombre') || localStorage.getItem('paciente_nombre') || '';
-    if (savedName) {
-      nameInput.value = savedName;
-      localStorage.setItem('tv_paciente_nombre', savedName);
-      localStorage.setItem('paciente_nombre', savedName);
-      patientStatus.textContent = `✓ Paciente activo: ${savedName}`;
-    }
-
-    nameInput.addEventListener('input', () => {
-      const clean = nameInput.value.trim();
-      if (clean) {
-        localStorage.setItem('tv_paciente_nombre', clean);
-        localStorage.setItem('paciente_nombre', clean);
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        if (Math.hypot(px - it.x, py - it.y) <= it.r + 14) {
+          items.splice(i, 1);
+          if (it.isTarget) onCorrect(it);
+          else onWrong(it.x, it.y, 'fp');
+          return;
+        }
       }
     });
-    nameInput.addEventListener('change', savePatientName);
 
-    const slider = document.getElementById('calSlider');
-    const preview = document.getElementById('cardPreview');
-    const status = document.getElementById('calStatus');
-    const cardPxLabel = document.getElementById('cardPxLabel');
-
-    function applyCalibrationPx(rawPx) {
-      const px = Math.max(140, Math.min(620, Math.round(Number(rawPx) || 280)));
-      slider.value = String(px);
-      preview.style.width = px + 'px';
-      if (cardPxLabel) cardPxLabel.textContent = px + ' px · 85.6 mm';
-      const pxPerMm = (px / 85.6).toFixed(3);
-      localStorage.setItem('tv_card_px', String(px));
-      localStorage.setItem('tv_px_per_mm', pxPerMm);
-      localStorage.setItem('px_per_mm', pxPerMm);
-      status.textContent = `✓ Escala calibrada (${Number(pxPerMm).toFixed(2)} px/mm · ${px} px)`;
-    }
-
-    const savedWidth = localStorage.getItem('tv_card_px') || localStorage.getItem('terapia_card_px');
-    applyCalibrationPx(savedWidth || slider.value);
-
-    ['input', 'change', 'pointermove', 'touchmove'].forEach(evtName => {
-      slider.addEventListener(evtName, (e) => {
-        applyCalibrationPx(e.target.value);
-      }, { passive: true });
+    canvas.addEventListener('pointermove', e => {
+      if (!running || paused || controlMode !== 'basket') return;
+      if (e.buttons === 1 || e.pointerType === 'touch') {
+        const rect = canvas.getBoundingClientRect();
+        basket.x = Math.max(basket.w / 2, Math.min(cw - basket.w / 2, e.clientX - rect.left));
+      }
     });
 
-    async function enviarRegistroTerapia(payload) {
+    const btnLeft = document.getElementById('btnLeft');
+    const btnRight = document.getElementById('btnRight');
+    btnLeft.addEventListener('pointerdown', e => { e.preventDefault(); basket.left = true; btnLeft.classList.add('pressed'); });
+    btnLeft.addEventListener('pointerup', () => { basket.left = false; btnLeft.classList.remove('pressed'); });
+    btnLeft.addEventListener('pointercancel', () => { basket.left = false; btnLeft.classList.remove('pressed'); });
+    btnRight.addEventListener('pointerdown', e => { e.preventDefault(); basket.right = true; btnRight.classList.add('pressed'); });
+    btnRight.addEventListener('pointerup', () => { basket.right = false; btnRight.classList.remove('pressed'); });
+    btnRight.addEventListener('pointercancel', () => { basket.right = false; btnRight.classList.remove('pressed'); });
+
+    window.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      if (k === 'a' || e.key === 'ArrowLeft') basket.left = true;
+      if (k === 'd' || e.key === 'ArrowRight') basket.right = true;
+      if (k === 'p') togglePause();
+    });
+    window.addEventListener('keyup', e => {
+      const k = e.key.toLowerCase();
+      if (k === 'a' || e.key === 'ArrowLeft') basket.left = false;
+      if (k === 'd' || e.key === 'ArrowRight') basket.right = false;
+    });
+
+    function step(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const p = popups[i];
+        p.y -= 42 * dt; p.life -= dt;
+        if (p.life <= 0) popups.splice(i, 1);
+      }
+
+      if (!running || paused) return;
+
+      if (controlMode === 'basket') {
+        if (basket.left) basket.x -= basket.speed * dt;
+        if (basket.right) basket.x += basket.speed * dt;
+        basket.x = Math.max(basket.w / 2, Math.min(cw - basket.w / 2, basket.x));
+      }
+
+      if (rulePause > 0) {
+        rulePause = Math.max(0, rulePause - dt);
+        return;
+      }
+
+      spawnTimer -= dt;
+      const baseInterval = speedMode === 'slow' ? 1.05 : speedMode === 'medium' ? 0.78 : 0.56;
+      const spawnInterval = Math.max(0.32, baseInterval - Math.min(0.32, (level - 1) * 0.03));
+      if (spawnTimer <= 0) {
+        spawnItem();
+        spawnTimer = spawnInterval;
+      }
+
+      const basketY = ch - 36;
+
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        it.y += it.vy * dt;
+        it.phase += it.swaySpd * dt;
+        const drawX = it.x + Math.sin(it.phase) * it.swayAmp;
+
+        if (controlMode === 'basket') {
+          const hitBasket =
+            it.y + it.r >= basketY - basket.h / 2 &&
+            it.y - it.r <= basketY + basket.h / 2 &&
+            drawX + it.r * 0.7 >= basket.x - basket.w / 2 &&
+            drawX - it.r * 0.7 <= basket.x + basket.w / 2;
+
+          if (hitBasket) {
+            it.x = drawX;
+            items.splice(i, 1);
+            if (it.isTarget) onCorrect(it);
+            else onWrong(drawX, basketY - 16, 'fp');
+            continue;
+          }
+        }
+
+        if (it.y - it.r > ch + 10) {
+          items.splice(i, 1);
+          if (it.isTarget) onWrong(drawX, ch - 26, 'miss');
+        }
+      }
+    }
+
+    function drawStimulus(it) {
+      const s = it.spec;
+      const x = it.x + Math.sin(it.phase) * it.swayAmp;
+      const y = it.y;
+      const r = it.r;
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Soft neon halo behind each falling object
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.05, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.stroke();
+
+      if (s.kind === 'circle') {
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2);
+        ctx.fillStyle = s.color; ctx.shadowColor = s.color; ctx.shadowBlur = 12; ctx.fill();
+      } else if (s.kind === 'square') {
+        ctx.fillStyle = s.color; ctx.shadowColor = s.color; ctx.shadowBlur = 12;
+        ctx.fillRect(-r * 0.6, -r * 0.6, r * 1.2, r * 1.2);
+      } else if (s.kind === 'triangle') {
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.72); ctx.lineTo(r * 0.72, r * 0.6); ctx.lineTo(-r * 0.72, r * 0.6); ctx.closePath();
+        ctx.fillStyle = s.color; ctx.shadowColor = s.color; ctx.shadowBlur = 12; ctx.fill();
+      } else if (s.kind === 'diamond') {
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.76); ctx.lineTo(r * 0.72, 0); ctx.lineTo(0, r * 0.76); ctx.lineTo(-r * 0.72, 0); ctx.closePath();
+        ctx.fillStyle = s.color; ctx.shadowColor = s.color; ctx.shadowBlur = 12; ctx.fill();
+      } else if (s.kind === 'E') {
+        ctx.rotate(s.rot || 0);
+        ctx.fillStyle = s.color; ctx.shadowColor = s.color; ctx.shadowBlur = 10;
+        ctx.font = `900 ${Math.round(r * 1.25)}px system-ui`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('E', 0, 1);
+      } else if (s.kind === 'letter') {
+        ctx.fillStyle = s.color; ctx.shadowColor = s.color; ctx.shadowBlur = 10;
+        ctx.font = `900 ${Math.round(r * 1.32)}px system-ui`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(s.char, 0, 1);
+      }
+
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, cw, ch);
+
+      // Subtle arcade grid lanes
+      ctx.strokeStyle = 'rgba(45, 212, 191, 0.08)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 6; i++) {
+        const lx = (cw / 6) * i;
+        ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, ch); ctx.stroke();
+      }
+
+      for (const it of items) drawStimulus(it);
+
+      if (controlMode === 'basket') {
+        const by = ch - 36;
+        ctx.save();
+        ctx.shadowColor = '#2dd4bf'; ctx.shadowBlur = 16;
+        ctx.fillStyle = '#0f766e';
+        ctx.strokeStyle = '#5eead4';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(basket.x - basket.w / 2, by - basket.h / 2, basket.w, basket.h, 10);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life / 0.42);
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      for (const pop of popups) {
+        ctx.globalAlpha = Math.max(0, pop.life / 0.8);
+        ctx.fillStyle = pop.color;
+        ctx.font = '900 17px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(pop.text, pop.x, pop.y);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.035, (now - lastTime) / 1000);
+      lastTime = now;
+      step(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function pickFeeling(btn, val) {
+      feeling = val;
+      document.querySelectorAll('.perc-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    async function saveAndExit() {
+      if (saved) return;
+      saved = true;
+      const obs = document.getElementById('obsInput').value.trim();
       const record = {
         fecha: new Date().toLocaleString('es-CL'),
-        paciente: getCurrentPatientName(),
-        juego: payload.juego || 'Portal',
-        nivel: payload.nivel ?? '-',
-        parametros: payload.parametros || '',
-        percepcion: payload.percepcion || '',
-        observacion: payload.observacion || ''
+        paciente: patientName,
+        juego: 'Cascada Visual Arcade',
+        nivel: level,
+        parametros: `Modo: ${controlMode} · Estímulo: ${stimMode} · PTS: ${score} · Racha máx: ${maxStreak} · Aciertos: ${hits} · Omisiones: ${misses} · FP: ${falsePos}`,
+        percepcion: feeling,
+        observacion: obs
       };
-
-      const current = JSON.parse(localStorage.getItem('tv_registros_sesion') || '[]');
-      current.unshift(record);
-      localStorage.setItem('tv_registros_sesion', JSON.stringify(current.slice(0, 40)));
-      renderHistory();
+      const cur = JSON.parse(localStorage.getItem('tv_registros_sesion') || '[]');
+      cur.unshift(record);
+      localStorage.setItem('tv_registros_sesion', JSON.stringify(cur.slice(0, 40)));
 
       if (TERAPIA_WEBHOOK_URL) {
         try {
           await fetch(TERAPIA_WEBHOOK_URL, {
-            method: 'POST',
-            mode: 'no-cors',
+            method: 'POST', mode: 'no-cors',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(record)
           });
         } catch (e) {}
       }
-      return record;
+      document.getElementById('saveMsg').textContent = '✓ Guardado. Volviendo al portal...';
+      setTimeout(() => { window.location.href = 'index.html'; }, 550);
     }
 
-    function registerEntry(gameName) {
-      const clean = nameInput.value.trim();
-      if (clean) {
-        localStorage.setItem('tv_paciente_nombre', clean);
-        localStorage.setItem('paciente_nombre', clean);
-      }
-      enviarRegistroTerapia({
-        juego: gameName,
-        nivel: 'Ingreso',
-        parametros: 'Entró al ejercicio desde el portal'
-      });
-    }
-
-    function renderHistory() {
-      const listEl = document.getElementById('historyList');
-      const items = JSON.parse(localStorage.getItem('tv_registros_sesion') || '[]');
-      if (!items.length) {
-        listEl.innerHTML = '<div class="history-item"><span>Aún no hay registros guardados en este dispositivo.</span></div>';
-        return;
-      }
-      listEl.innerHTML = items.slice(0, 8).map(r => {
-        const extra = [r.parametros, r.percepcion, r.observacion ? `"${r.observacion}"` : ''].filter(Boolean).join(' · ');
-        return `
-          <div class="history-item">
-            <div>
-              <strong>${r.paciente}</strong> → <strong>${r.juego}</strong> (Nivel: <strong>${r.nivel}</strong>)
-              ${extra ? `<div class="history-meta">${extra}</div>` : ''}
-            </div>
-            <div class="history-meta">${r.fecha}</div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function copyHistorySummary() {
-      const items = JSON.parse(localStorage.getItem('tv_registros_sesion') || '[]');
-      if (!items.length) return;
-      const text = items.slice(0, 10).map(r =>
-        `${r.fecha} | ${r.paciente} | ${r.juego} | Nivel: ${r.nivel}${r.parametros ? ` | ${r.parametros}` : ''}${r.percepcion ? ` | ${r.percepcion}` : ''}${r.observacion ? ` | Obs: ${r.observacion}` : ''}`
-      ).join('
-');
-      navigator.clipboard?.writeText(text);
-      alert('Resumen copiado al portapapeles.');
-    }
-
-    function clearLocalHistory() {
-      localStorage.removeItem('tv_registros_sesion');
-      renderHistory();
-    }
-
-    renderHistory();
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    syncHUD();
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
