@@ -169,7 +169,7 @@
   <div class="overlay" id="setupOverlay">
     <div class="modal">
       <h2>Laberinto Visual</h2>
-      <p>Rastreo oculomotor y disociación binocular. En modo <strong>Anaglífico</strong>, la mitad izquierda es roja (fondo <code>#80322a</code> / estímulo <code>#69302a</code>) y la derecha verde (fondo <code>#69913d</code> / estímulo <code>#6c7b5a</code>), con círculos sólidos sin borde blanco.</p>
+      <p>Rastreo oculomotor y disociación binocular. En modo <strong>Anaglífico</strong>, la mitad izquierda es roja (<code>#80322a</code> / <code>#69302a</code>) y la derecha verde (<code>#69913d</code> / <code>#6c7b5a</code>), con corte exacto al centro.</p>
 
       <div class="cfg-label">Tipo de laberinto</div>
       <div class="grid-2">
@@ -233,23 +233,30 @@
   <script>
     const TERAPIA_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwn2s_otWmwmb8YCGZAeGgG9smMUvjZzHuMHvxWc08URXfBRBLWi3vOLAwPHknab3jj/exec";
 
-    // Paleta anaglífica exacta indicada por el usuario (sin amarillos)
-    const RED_BG = "#80322a";     // fondo rojo
-    const RED_FIG = "#69302a";    // figura / muros / estímulo en mitad roja
-    const GREEN_BG = "#69913d";   // fondo verde
-    const GREEN_FIG = "#6c7b5a";  // figura / muros / estímulo en mitad verde
+    // Paleta anaglífica exacta
+    const RED_BG = "#80322a";
+    const RED_FIG = "#69302a";
+    const GREEN_BG = "#69913d";
+    const GREEN_FIG = "#6c7b5a";
 
     const patientName = localStorage.getItem('tv_paciente_nombre') || localStorage.getItem('paciente_nombre') || 'Sin nombre';
 
-    // Audio & Arcade Music Engine (Web Audio API)
+    // Motor de música arcade dinámica (Web Audio API)
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     let musicEnabled = true;
     let musicTimer = null;
     let musicStep = 0;
-    const bassLine = [130.81, 164.81, 196.00, 220.00, 146.83, 174.61, 196.00, 246.94];
-    const leadLine = [523.25, 659.25, 783.99, 1046.5, 587.33, 698.46, 880.00, 783.99];
 
-    function playTone(freq, dur, type = 'triangle', vol = 0.06) {
+    const arpPattern = [
+      523.25, 659.25, 783.99, 1046.5, 783.99, 659.25, 783.99, 987.77,
+      587.33, 739.99, 880.00, 1174.66, 880.00, 739.99, 880.00, 1046.5
+    ];
+    const bassPattern = [
+      130.81, 261.63, 130.81, 261.63, 196.00, 392.00, 196.00, 246.94,
+      146.83, 293.66, 146.83, 293.66, 196.00, 392.00, 164.81, 196.00
+    ];
+
+    function playTone(freq, dur, type = 'square', vol = 0.03) {
       if (audioCtx.state === 'suspended') audioCtx.resume();
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -261,17 +268,34 @@
       osc.start(); osc.stop(audioCtx.currentTime + dur + 0.01);
     }
 
+    function playPulse(step) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (step % 4 === 0) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(125, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(42, audioCtx.currentTime + 0.09);
+        gain.gain.setValueAtTime(0.07, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.11);
+      } else if (step % 2 === 0) {
+        playTone(4200 + (step % 4) * 650, 0.025, 'triangle', 0.012);
+      }
+    }
+
     function startMusicLoop() {
       stopMusicLoop();
-      if (!musicEnabled || !running || paused) return;
+      if (!musicEnabled || !running || paused || goalBannerTimer) return;
       if (audioCtx.state === 'suspended') audioCtx.resume();
-      const tempoMs = Math.max(145, 240 - Math.min(90, (level - 1) * 10));
+      const tempoMs = Math.max(115, 175 - Math.min(55, (level - 1) * 7));
       musicTimer = setInterval(() => {
-        if (!musicEnabled || !running || paused) return;
-        const b = bassLine[musicStep % bassLine.length];
-        const l = leadLine[musicStep % leadLine.length];
-        playTone(b, 0.13, 'triangle', 0.032);
-        if (musicStep % 2 === 0) playTone(l, 0.11, 'sine', 0.03);
+        if (!musicEnabled || !running || paused || goalBannerTimer) return;
+        const i = musicStep % arpPattern.length;
+        playPulse(musicStep);
+        playTone(bassPattern[i], 0.11, 'triangle', 0.036);
+        playTone(arpPattern[i], 0.09, 'square', 0.018);
         musicStep++;
       }, tempoMs);
     }
@@ -291,7 +315,7 @@
 
     function sfxStep() {
       if (!musicEnabled) return;
-      playTone(440, 0.04, 'sine', 0.04);
+      playTone(520, 0.035, 'sine', 0.035);
     }
 
     function sfxBump() {
@@ -299,11 +323,12 @@
       playTone(170, 0.12, 'sawtooth', 0.08);
     }
 
-    function sfxLevelUp() {
+    function sfxGoalFanfare() {
       if (!musicEnabled) return;
-      playTone(587.33, 0.08, 'triangle', 0.12);
-      setTimeout(() => playTone(783.99, 0.08, 'triangle', 0.12), 80);
-      setTimeout(() => playTone(1046.5, 0.16, 'triangle', 0.14), 160);
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+      notes.forEach((n, idx) => {
+        setTimeout(() => playTone(n, 0.14, 'square', 0.05), idx * 70);
+      });
     }
 
     function sfxTimeOver() {
@@ -318,6 +343,8 @@
     let lives = 3;
     let timeLeft = 60;
     let running = false, paused = false, saved = false;
+    let goalBannerTimer = null;
+    let showGoalBanner = false;
     let feeling = '';
 
     let cols = 15, rows = 11, grid = [];
@@ -331,6 +358,7 @@
     function goToPortal(e) {
       if (e) e.preventDefault();
       running = false; paused = false;
+      if (goalBannerTimer) { clearTimeout(goalBannerTimer); goalBannerTimer = null; }
       stopMusicLoop();
       try { if (audioCtx && audioCtx.state === 'running') audioCtx.suspend(); } catch (_) {}
       const base = window.location.href.split('?')[0].split('#')[0];
@@ -426,7 +454,7 @@
     }
 
     function moveStep(dc, dr) {
-      if (!running || paused) return;
+      if (!running || paused || goalBannerTimer) return;
       const cell = grid[player.r]?.[player.c];
       if (!cell) return;
 
@@ -441,9 +469,7 @@
           lives = Math.max(0, lives - 1);
           sfxBump();
           syncHUD();
-          if (lives <= 0) {
-            finishGame('lives');
-          }
+          if (lives <= 0) finishGame('lives');
         }
         return;
       }
@@ -458,18 +484,57 @@
         completedLevels++;
         const bonus = timeLimit > 0 ? Math.ceil(timeLeft) * 10 : 250;
         score += 300 + bonus;
-        level++;
-        sfxLevelUp();
-        const nextCols = Math.min(27, 13 + level * 2);
-        const nextRows = Math.min(19, 9 + level * 2);
-        generateMaze(nextCols, nextRows);
-        timeLeft = timeLimit > 0 ? Math.max(25, timeLimit - Math.min(15, (level - 1) * 2)) : 0;
-        startMusicLoop();
-      } else {
-        sfxStep();
+        syncHUD();
+        draw();
+
+        showGoalBanner = true;
+        stopMusicLoop();
+        sfxGoalFanfare();
+        draw();
+
+        goalBannerTimer = setTimeout(() => {
+          goalBannerTimer = null;
+          showGoalBanner = false;
+          level++;
+          const nextCols = Math.min(27, 13 + level * 2);
+          const nextRows = Math.min(19, 9 + level * 2);
+          generateMaze(nextCols, nextRows);
+          timeLeft = timeLimit > 0 ? Math.max(25, timeLimit - Math.min(15, (level - 1) * 2)) : 0;
+          syncHUD();
+          draw();
+          startMusicLoop();
+        }, 900);
+        return;
       }
+
+      sfxStep();
       syncHUD();
       draw();
+    }
+
+    function drawMazeWallsHalf(cellW, cellH, midX, isLeftHalf) {
+      ctx.save();
+      ctx.beginPath();
+      if (isLeftHalf) ctx.rect(0, 0, midX, ch);
+      else ctx.rect(midX, 0, cw - midX, ch);
+      ctx.clip();
+
+      ctx.strokeStyle = isLeftHalf ? RED_FIG : GREEN_FIG;
+      ctx.lineWidth = Math.max(2, Math.min(4, Math.min(cellW, cellH) * 0.1));
+      ctx.beginPath();
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = grid[r][c];
+          const x = c * cellW;
+          const y = r * cellH;
+          if (cell.walls[0]) { ctx.moveTo(x, y); ctx.lineTo(x + cellW, y); }
+          if (cell.walls[1]) { ctx.moveTo(x + cellW, y); ctx.lineTo(x + cellW, y + cellH); }
+          if (cell.walls[2]) { ctx.moveTo(x, y + cellH); ctx.lineTo(x + cellW, y + cellH); }
+          if (cell.walls[3]) { ctx.moveTo(x, y); ctx.lineTo(x, y + cellH); }
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
     }
 
     function draw() {
@@ -480,12 +545,14 @@
       const cellH = ch / rows;
       const midX = cw / 2;
 
-      // Fondo: mitad/mitad en anaglífico o degradado arcade
       if (mazeMode === 'anaglyph') {
         ctx.fillStyle = RED_BG;
         ctx.fillRect(0, 0, midX, ch);
         ctx.fillStyle = GREEN_BG;
         ctx.fillRect(midX, 0, cw - midX, ch);
+
+        drawMazeWallsHalf(cellW, cellH, midX, true);
+        drawMazeWallsHalf(cellW, cellH, midX, false);
       } else {
         const g = ctx.createLinearGradient(0, 0, cw, ch);
         g.addColorStop(0, '#172554');
@@ -493,63 +560,67 @@
         g.addColorStop(1, '#0f766e');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, cw, ch);
-      }
 
-      // Muros
-      ctx.lineWidth = Math.max(2, Math.min(4, Math.min(cellW, cellH) * 0.1));
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const cell = grid[r][c];
-          const x = c * cellW;
-          const y = r * cellH;
-          const onRedHalf = (x + cellW / 2) < midX;
-
-          if (mazeMode === 'anaglyph') {
-            ctx.strokeStyle = onRedHalf ? RED_FIG : GREEN_FIG;
-          } else {
-            ctx.strokeStyle = '#7dd3fc';
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = Math.max(2, Math.min(4, Math.min(cellW, cellH) * 0.1));
+        ctx.beginPath();
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cell = grid[r][c];
+            const x = c * cellW;
+            const y = r * cellH;
+            if (cell.walls[0]) { ctx.moveTo(x, y); ctx.lineTo(x + cellW, y); }
+            if (cell.walls[1]) { ctx.moveTo(x + cellW, y); ctx.lineTo(x + cellW, y + cellH); }
+            if (cell.walls[2]) { ctx.moveTo(x, y + cellH); ctx.lineTo(x + cellW, y + cellH); }
+            if (cell.walls[3]) { ctx.moveTo(x, y); ctx.lineTo(x, y + cellH); }
           }
-
-          ctx.beginPath();
-          if (cell.walls[0]) { ctx.moveTo(x, y); ctx.lineTo(x + cellW, y); }
-          if (cell.walls[1]) { ctx.moveTo(x + cellW, y); ctx.lineTo(x + cellW, y + cellH); }
-          if (cell.walls[2]) { ctx.moveTo(x, y + cellH); ctx.lineTo(x + cellW, y + cellH); }
-          if (cell.walls[3]) { ctx.moveTo(x, y); ctx.lineTo(x, y + cellH); }
-          ctx.stroke();
         }
+        ctx.stroke();
       }
 
-      // Meta (sólida, sin borde blanco y sin amarillo en anaglífico)
+      // Meta sólida (sin borde blanco)
       const gx = goal.c * cellW + cellW / 2;
       const gy = goal.r * cellH + cellH / 2;
-      const goalOnRedHalf = gx < midX;
       ctx.save();
-      ctx.fillStyle = mazeMode === 'anaglyph' ? (goalOnRedHalf ? RED_FIG : GREEN_FIG) : '#facc15';
+      ctx.fillStyle = mazeMode === 'anaglyph' ? (gx < midX ? RED_FIG : GREEN_FIG) : '#facc15';
       ctx.beginPath();
       ctx.arc(gx, gy, Math.min(cellW, cellH) * 0.34, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      // Ficha del paciente (sólida sin borde blanco; mismo par color/fondo de su mitad en anaglífico)
+      // Ficha del paciente sólida (sin borde blanco)
       const px = player.c * cellW + cellW / 2;
       const py = player.r * cellH + cellH / 2;
-      const onRedHalf = px < midX;
-      let tokenColor = '#38bdf8';
-      if (mazeMode === 'anaglyph') {
-        tokenColor = onRedHalf ? RED_FIG : GREEN_FIG;
-      }
-
       ctx.save();
-      ctx.fillStyle = tokenColor;
+      ctx.fillStyle = mazeMode === 'anaglyph' ? (px < midX ? RED_FIG : GREEN_FIG) : '#38bdf8';
       ctx.beginPath();
       ctx.arc(px, py, Math.min(cellW, cellH) * 0.34, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+
+      // Banner de META al llegar
+      if (showGoalBanner) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        const bw = Math.min(300, cw * 0.65);
+        const bh = 68;
+        ctx.beginPath();
+        ctx.roundRect((cw - bw) / 2, (ch - bh) / 2, bw, bh, 16);
+        ctx.fill();
+        ctx.fillStyle = '#5eead4';
+        ctx.font = '900 28px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('¡META!', cw / 2, ch / 2);
+        ctx.restore();
+      }
     }
 
     function startGame() {
       level = 1; score = 0; completedLevels = 0; lives = 3;
       feeling = ''; saved = false; paused = false; running = true;
+      showGoalBanner = false;
+      if (goalBannerTimer) { clearTimeout(goalBannerTimer); goalBannerTimer = null; }
       timeLeft = timeLimit > 0 ? timeLimit : 0;
 
       document.getElementById('setupOverlay').classList.add('hidden');
@@ -564,7 +635,7 @@
     }
 
     function togglePause() {
-      if (!running) return;
+      if (!running || goalBannerTimer) return;
       paused = !paused;
       document.getElementById('pauseBtn').textContent = paused ? '▶ Seguir' : '⏸ Pausa';
       document.getElementById('pauseOverlay').classList.toggle('hidden', !paused);
@@ -573,7 +644,8 @@
     }
 
     function openSetup() {
-      running = false; paused = false;
+      running = false; paused = false; showGoalBanner = false;
+      if (goalBannerTimer) { clearTimeout(goalBannerTimer); goalBannerTimer = null; }
       stopMusicLoop();
       document.getElementById('pauseOverlay').classList.add('hidden');
       document.getElementById('endOverlay').classList.add('hidden');
@@ -581,7 +653,8 @@
     }
 
     function finishGame(reason) {
-      running = false;
+      running = false; showGoalBanner = false;
+      if (goalBannerTimer) { clearTimeout(goalBannerTimer); goalBannerTimer = null; }
       stopMusicLoop();
       if (reason === 'time' || reason === 'lives') sfxTimeOver();
       document.getElementById('endTitle').textContent =
@@ -601,7 +674,7 @@
     });
 
     canvas.addEventListener('pointerdown', e => {
-      if (!running || paused) return;
+      if (!running || paused || goalBannerTimer) return;
       const rect = canvas.getBoundingClientRect();
       const px = e.clientX - rect.left;
       const py = e.clientY - rect.top;
@@ -615,7 +688,7 @@
     });
 
     setInterval(() => {
-      if (!running || paused || timeLimit === 0) return;
+      if (!running || paused || goalBannerTimer || timeLimit === 0) return;
       timeLeft -= 0.25;
       syncHUD();
       if (timeLeft <= 0) finishGame('time');
