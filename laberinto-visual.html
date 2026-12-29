@@ -37,6 +37,7 @@
     }
     .pill.time { border-color: #facc15; color: #fef08a; }
     .pill.time.danger { border-color: #fb7185; color: #fecdd3; background: rgba(159, 18, 57, 0.55); }
+    .pill.lives { border-color: #fb7185; color: #fecdd3; }
     .pill.score { border-color: #38bdf8; color: #bae6fd; }
     .pill.level { border-color: #4ade80; color: #dcfce7; }
 
@@ -137,6 +138,7 @@
       <div class="hud-center">
         <span class="pill level" id="hudLevel">Nivel 1</span>
         <span class="pill score" id="hudScore">PTS: 0</span>
+        <span class="pill lives" id="hudLives" style="display:none;">❤️❤️❤️</span>
         <span class="pill time" id="hudTime">⏱ 60s</span>
       </div>
       <div class="topbar-right">
@@ -147,7 +149,7 @@
 
     <div class="subbar">
       <span class="badge-mode" id="modeBadge">Modo Arcade</span>
-      <span id="filterHint">Lleva la ficha hasta la meta dorada · Distancia sugerida: 40 cm</span>
+      <span id="filterHint">Lleva la ficha hasta la meta · Distancia sugerida: 40 cm</span>
     </div>
 
     <main class="stage-wrap">
@@ -167,7 +169,7 @@
   <div class="overlay" id="setupOverlay">
     <div class="modal">
       <h2>Laberinto Visual</h2>
-      <p>Rastreo oculomotor y disociación binocular. En modo <strong>Anaglífico</strong>, la mitad izquierda es roja (fondo <code>#80322a</code> / muros <code>#69302a</code>) y la derecha verde (fondo <code>#69913d</code> / muros <code>#6c7b5a</code>); la ficha cambia al color inverso.</p>
+      <p>Rastreo oculomotor y disociación binocular. En modo <strong>Anaglífico</strong>, la mitad izquierda es roja (fondo <code>#80322a</code> / estímulo <code>#69302a</code>) y la derecha verde (fondo <code>#69913d</code> / estímulo <code>#6c7b5a</code>), con círculos sólidos sin borde blanco.</p>
 
       <div class="cfg-label">Tipo de laberinto</div>
       <div class="grid-2">
@@ -177,7 +179,7 @@
         </button>
         <button type="button" class="opt-card" id="modeAnagBtn" onclick="setMazeMode('anaglyph')">
           <strong>👓 Anaglífico Mitad/Mitad</strong>
-          <small>Rojo izq / Verde der · Ficha inversa</small>
+          <small>Rojo #80322a/#69302a · Verde #69913d/#6c7b5a</small>
         </button>
       </div>
 
@@ -186,7 +188,7 @@
         <button type="button" class="opt-card" id="t30Btn" onclick="setTimeLimit(30)"><strong>30 s</strong><small>Rápido</small></button>
         <button type="button" class="opt-card active" id="t60Btn" onclick="setTimeLimit(60)"><strong>60 s</strong><small>Estándar</small></button>
         <button type="button" class="opt-card" id="t90Btn" onclick="setTimeLimit(90)"><strong>90 s</strong><small>Amplio</small></button>
-        <button type="button" class="opt-card" id="t0Btn" onclick="setTimeLimit(0)"><strong>Libre</strong><small>Sin límite</small></button>
+        <button type="button" class="opt-card" id="t0Btn" onclick="setTimeLimit(0)"><strong>Libre</strong><small>Sin límite · 3 vidas</small></button>
       </div>
 
       <div class="modal-actions">
@@ -231,11 +233,11 @@
   <script>
     const TERAPIA_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwn2s_otWmwmb8YCGZAeGgG9smMUvjZzHuMHvxWc08URXfBRBLWi3vOLAwPHknab3jj/exec";
 
-    // Paleta anaglífica exacta indicada por el usuario
+    // Paleta anaglífica exacta indicada por el usuario (sin amarillos)
     const RED_BG = "#80322a";     // fondo rojo
-    const RED_FIG = "#69302a";    // figura / muros / estímulo rojo
+    const RED_FIG = "#69302a";    // figura / muros / estímulo en mitad roja
     const GREEN_BG = "#69913d";   // fondo verde
-    const GREEN_FIG = "#6c7b5a";  // figura / muros / estímulo verde
+    const GREEN_FIG = "#6c7b5a";  // figura / muros / estímulo en mitad verde
 
     const patientName = localStorage.getItem('tv_paciente_nombre') || localStorage.getItem('paciente_nombre') || 'Sin nombre';
 
@@ -262,6 +264,7 @@
     function startMusicLoop() {
       stopMusicLoop();
       if (!musicEnabled || !running || paused) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
       const tempoMs = Math.max(145, 240 - Math.min(90, (level - 1) * 10));
       musicTimer = setInterval(() => {
         if (!musicEnabled || !running || paused) return;
@@ -291,6 +294,11 @@
       playTone(440, 0.04, 'sine', 0.04);
     }
 
+    function sfxBump() {
+      if (!musicEnabled) return;
+      playTone(170, 0.12, 'sawtooth', 0.08);
+    }
+
     function sfxLevelUp() {
       if (!musicEnabled) return;
       playTone(587.33, 0.08, 'triangle', 0.12);
@@ -307,6 +315,7 @@
     let mazeMode = 'arcade';
     let timeLimit = 60;
     let level = 1, score = 0, completedLevels = 0;
+    let lives = 3;
     let timeLeft = 60;
     let running = false, paused = false, saved = false;
     let feeling = '';
@@ -383,19 +392,24 @@
     function syncHUD() {
       document.getElementById('hudLevel').textContent = `Nivel ${level}`;
       document.getElementById('hudScore').textContent = `PTS: ${score}`;
+      const livesEl = document.getElementById('hudLives');
       const timeEl = document.getElementById('hudTime');
+
       if (timeLimit === 0) {
         timeEl.textContent = '⏱ Libre';
         timeEl.classList.remove('danger');
+        livesEl.style.display = 'inline-block';
+        livesEl.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
       } else {
         const t = Math.max(0, Math.ceil(timeLeft));
         timeEl.textContent = `⏱ ${t}s`;
         timeEl.classList.toggle('danger', t <= 10);
+        livesEl.style.display = 'none';
       }
       document.getElementById('modeBadge').textContent = mazeMode === 'anaglyph' ? '👓 Anaglífico Mitad/Mitad' : '🌈 Arcade Color';
       document.getElementById('filterHint').textContent = mazeMode === 'anaglyph'
-        ? 'Mitad roja → ficha #6c7b5a · Mitad verde → ficha #69302a'
-        : 'Lleva la ficha hasta la meta dorada · Distancia sugerida: 40 cm';
+        ? 'Mitad roja → #69302a sobre #80322a · Mitad verde → #6c7b5a sobre #69913d'
+        : 'Lleva la ficha hasta la meta · Distancia sugerida: 40 cm';
     }
 
     function resizeCanvas() {
@@ -422,7 +436,17 @@
       if (dr === 1 && !cell.walls[2]) canMove = true;
       if (dc === -1 && !cell.walls[3]) canMove = true;
 
-      if (!canMove) return;
+      if (!canMove) {
+        if (timeLimit === 0) {
+          lives = Math.max(0, lives - 1);
+          sfxBump();
+          syncHUD();
+          if (lives <= 0) {
+            finishGame('lives');
+          }
+        }
+        return;
+      }
       const nc = player.c + dc;
       const nr = player.r + dr;
       if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) return;
@@ -495,46 +519,36 @@
         }
       }
 
-      // Línea divisoria central en modo anaglífico
-      if (mazeMode === 'anaglyph') {
-        ctx.save();
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(midX, 0); ctx.lineTo(midX, ch); ctx.stroke();
-        ctx.restore();
-      }
-
-      // Meta
+      // Meta (sólida, sin borde blanco y sin amarillo en anaglífico)
       const gx = goal.c * cellW + cellW / 2;
       const gy = goal.r * cellH + cellH / 2;
+      const goalOnRedHalf = gx < midX;
       ctx.save();
-      ctx.fillStyle = '#facc15';
+      ctx.fillStyle = mazeMode === 'anaglyph' ? (goalOnRedHalf ? RED_FIG : GREEN_FIG) : '#facc15';
       ctx.beginPath();
       ctx.arc(gx, gy, Math.min(cellW, cellH) * 0.34, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      // Ficha del paciente (color de estímulo opuesto al lado del laberinto en modo anaglífico)
+      // Ficha del paciente (sólida sin borde blanco; mismo par color/fondo de su mitad en anaglífico)
       const px = player.c * cellW + cellW / 2;
       const py = player.r * cellH + cellH / 2;
       const onRedHalf = px < midX;
-      let tokenColor = '#fde047';
+      let tokenColor = '#38bdf8';
       if (mazeMode === 'anaglyph') {
-        tokenColor = onRedHalf ? GREEN_FIG : RED_FIG;
+        tokenColor = onRedHalf ? RED_FIG : GREEN_FIG;
       }
 
       ctx.save();
       ctx.fillStyle = tokenColor;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(px, py, Math.min(cellW, cellH) * 0.34, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
+      ctx.fill();
       ctx.restore();
     }
 
     function startGame() {
-      level = 1; score = 0; completedLevels = 0;
+      level = 1; score = 0; completedLevels = 0; lives = 3;
       feeling = ''; saved = false; paused = false; running = true;
       timeLeft = timeLimit > 0 ? timeLimit : 0;
 
@@ -569,8 +583,10 @@
     function finishGame(reason) {
       running = false;
       stopMusicLoop();
-      if (reason === 'time') sfxTimeOver();
-      document.getElementById('endTitle').textContent = reason === 'time' ? '⏱ Tiempo Agotado' : '🏁 Sesión Finalizada';
+      if (reason === 'time' || reason === 'lives') sfxTimeOver();
+      document.getElementById('endTitle').textContent =
+        reason === 'time' ? '⏱ Tiempo Agotado' :
+        reason === 'lives' ? '💔 Sin Vidas' : '🏁 Sesión Finalizada';
       document.getElementById('endSummary').textContent = `Nivel alcanzado: ${level} · Laberintos resueltos: ${completedLevels} · PTS: ${score}`;
       document.getElementById('saveMsg').textContent = '';
       document.getElementById('endOverlay').classList.remove('hidden');
@@ -620,7 +636,7 @@
         paciente: patientName,
         juego: 'Laberinto Visual',
         nivel: level,
-        parametros: `Modo: ${mazeMode} · Límite: ${timeLimit ? timeLimit + 's' : 'Libre'} · Resueltos: ${completedLevels} · PTS: ${score}`,
+        parametros: `Modo: ${mazeMode} · Límite: ${timeLimit ? timeLimit + 's' : 'Libre (3 vidas)'} · Resueltos: ${completedLevels} · PTS: ${score}`,
         percepcion: feeling,
         observacion: obs
       };
