@@ -27,7 +27,7 @@
       cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;
     }
     .btn-top:hover { border-color: #fde047; color: #fef08a; }
-    .btn-top.active { border-color: #fde047; background: rgba(13, 148, 136, 0.5); color: #fef08a; }
+    .btn-top.active { border-color: #2dd4bf; background: rgba(13, 148, 136, 0.45); color: #99f6e4; }
 
     .hud-center { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0; }
     .pill {
@@ -140,6 +140,7 @@
         <span class="pill time" id="hudTime">⏱ 60s</span>
       </div>
       <div class="topbar-right">
+        <button type="button" class="btn-top active" id="musicBtn" onclick="toggleMusic()">🎵 Música</button>
         <button type="button" class="btn-top" onclick="openSetup()">⚙ Config</button>
       </div>
     </header>
@@ -166,7 +167,7 @@
   <div class="overlay" id="setupOverlay">
     <div class="modal">
       <h2>Laberinto Visual</h2>
-      <p>Rastreo oculomotor y disociación binocular. En modo <strong>Anaglífico</strong>, la mitad izquierda es roja y la derecha verde; el estímulo cambia al color opuesto para exigir transferencia.</p>
+      <p>Rastreo oculomotor y disociación binocular. En modo <strong>Anaglífico</strong>, la mitad izquierda es roja (fondo <code>#80322a</code> / muros <code>#69302a</code>) y la derecha verde (fondo <code>#69913d</code> / muros <code>#6c7b5a</code>); la ficha cambia al color inverso.</p>
 
       <div class="cfg-label">Tipo de laberinto</div>
       <div class="grid-2">
@@ -230,13 +231,78 @@
   <script>
     const TERAPIA_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwn2s_otWmwmb8YCGZAeGgG9smMUvjZzHuMHvxWc08URXfBRBLWi3vOLAwPHknab3jj/exec";
 
-    // Paleta anaglífica indicada por el usuario
-    const RED_BG = "#69302a";
-    const RED_WALL = "#80322a";
-    const GREEN_BG = "#6c7b5a";
-    const GREEN_WALL = "#69913d";
+    // Paleta anaglífica exacta indicada por el usuario
+    const RED_BG = "#80322a";     // fondo rojo
+    const RED_FIG = "#69302a";    // figura / muros / estímulo rojo
+    const GREEN_BG = "#69913d";   // fondo verde
+    const GREEN_FIG = "#6c7b5a";  // figura / muros / estímulo verde
 
     const patientName = localStorage.getItem('tv_paciente_nombre') || localStorage.getItem('paciente_nombre') || 'Sin nombre';
+
+    // Audio & Arcade Music Engine (Web Audio API)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let musicEnabled = true;
+    let musicTimer = null;
+    let musicStep = 0;
+    const bassLine = [130.81, 164.81, 196.00, 220.00, 146.83, 174.61, 196.00, 246.94];
+    const leadLine = [523.25, 659.25, 783.99, 1046.5, 587.33, 698.46, 880.00, 783.99];
+
+    function playTone(freq, dur, type = 'triangle', vol = 0.06) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur + 0.01);
+    }
+
+    function startMusicLoop() {
+      stopMusicLoop();
+      if (!musicEnabled || !running || paused) return;
+      const tempoMs = Math.max(145, 240 - Math.min(90, (level - 1) * 10));
+      musicTimer = setInterval(() => {
+        if (!musicEnabled || !running || paused) return;
+        const b = bassLine[musicStep % bassLine.length];
+        const l = leadLine[musicStep % leadLine.length];
+        playTone(b, 0.13, 'triangle', 0.032);
+        if (musicStep % 2 === 0) playTone(l, 0.11, 'sine', 0.03);
+        musicStep++;
+      }, tempoMs);
+    }
+
+    function stopMusicLoop() {
+      if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+    }
+
+    function toggleMusic() {
+      musicEnabled = !musicEnabled;
+      const btn = document.getElementById('musicBtn');
+      btn.textContent = musicEnabled ? '🎵 Música' : '🔇 Silencio';
+      btn.classList.toggle('active', musicEnabled);
+      if (musicEnabled && running && !paused) startMusicLoop();
+      else stopMusicLoop();
+    }
+
+    function sfxStep() {
+      if (!musicEnabled) return;
+      playTone(440, 0.04, 'sine', 0.04);
+    }
+
+    function sfxLevelUp() {
+      if (!musicEnabled) return;
+      playTone(587.33, 0.08, 'triangle', 0.12);
+      setTimeout(() => playTone(783.99, 0.08, 'triangle', 0.12), 80);
+      setTimeout(() => playTone(1046.5, 0.16, 'triangle', 0.14), 160);
+    }
+
+    function sfxTimeOver() {
+      if (!musicEnabled) return;
+      playTone(220, 0.18, 'sawtooth', 0.1);
+      setTimeout(() => playTone(165, 0.25, 'sawtooth', 0.1), 160);
+    }
 
     let mazeMode = 'arcade';
     let timeLimit = 60;
@@ -256,6 +322,8 @@
     function goToPortal(e) {
       if (e) e.preventDefault();
       running = false; paused = false;
+      stopMusicLoop();
+      try { if (audioCtx && audioCtx.state === 'running') audioCtx.suspend(); } catch (_) {}
       const base = window.location.href.split('?')[0].split('#')[0];
       window.location.replace(base.replace(/[^/]*$/, 'index.html'));
     }
@@ -326,7 +394,7 @@
       }
       document.getElementById('modeBadge').textContent = mazeMode === 'anaglyph' ? '👓 Anaglífico Mitad/Mitad' : '🌈 Arcade Color';
       document.getElementById('filterHint').textContent = mazeMode === 'anaglyph'
-        ? 'Mitad roja → ficha VERDE · Mitad verde → ficha ROJA (filtro inverso)'
+        ? 'Mitad roja → ficha #6c7b5a · Mitad verde → ficha #69302a'
         : 'Lleva la ficha hasta la meta dorada · Distancia sugerida: 40 cm';
     }
 
@@ -367,10 +435,14 @@
         const bonus = timeLimit > 0 ? Math.ceil(timeLeft) * 10 : 250;
         score += 300 + bonus;
         level++;
+        sfxLevelUp();
         const nextCols = Math.min(27, 13 + level * 2);
         const nextRows = Math.min(19, 9 + level * 2);
         generateMaze(nextCols, nextRows);
         timeLeft = timeLimit > 0 ? Math.max(25, timeLimit - Math.min(15, (level - 1) * 2)) : 0;
+        startMusicLoop();
+      } else {
+        sfxStep();
       }
       syncHUD();
       draw();
@@ -409,7 +481,7 @@
           const onRedHalf = (x + cellW / 2) < midX;
 
           if (mazeMode === 'anaglyph') {
-            ctx.strokeStyle = onRedHalf ? RED_WALL : GREEN_WALL;
+            ctx.strokeStyle = onRedHalf ? RED_FIG : GREEN_FIG;
           } else {
             ctx.strokeStyle = '#7dd3fc';
           }
@@ -442,13 +514,13 @@
       ctx.fill();
       ctx.restore();
 
-      // Ficha del paciente (color inverso al lado del laberinto en modo anaglífico)
+      // Ficha del paciente (color de estímulo opuesto al lado del laberinto en modo anaglífico)
       const px = player.c * cellW + cellW / 2;
       const py = player.r * cellH + cellH / 2;
       const onRedHalf = px < midX;
       let tokenColor = '#fde047';
       if (mazeMode === 'anaglyph') {
-        tokenColor = onRedHalf ? GREEN_WALL : RED_WALL;
+        tokenColor = onRedHalf ? GREEN_FIG : RED_FIG;
       }
 
       ctx.save();
@@ -474,6 +546,7 @@
       generateMaze(15, 11);
       syncHUD();
       resizeCanvas();
+      startMusicLoop();
     }
 
     function togglePause() {
@@ -481,10 +554,13 @@
       paused = !paused;
       document.getElementById('pauseBtn').textContent = paused ? '▶ Seguir' : '⏸ Pausa';
       document.getElementById('pauseOverlay').classList.toggle('hidden', !paused);
+      if (paused) stopMusicLoop();
+      else startMusicLoop();
     }
 
     function openSetup() {
       running = false; paused = false;
+      stopMusicLoop();
       document.getElementById('pauseOverlay').classList.add('hidden');
       document.getElementById('endOverlay').classList.add('hidden');
       document.getElementById('setupOverlay').classList.remove('hidden');
@@ -492,6 +568,8 @@
 
     function finishGame(reason) {
       running = false;
+      stopMusicLoop();
+      if (reason === 'time') sfxTimeOver();
       document.getElementById('endTitle').textContent = reason === 'time' ? '⏱ Tiempo Agotado' : '🏁 Sesión Finalizada';
       document.getElementById('endSummary').textContent = `Nivel alcanzado: ${level} · Laberintos resueltos: ${completedLevels} · PTS: ${score}`;
       document.getElementById('saveMsg').textContent = '';
@@ -506,7 +584,6 @@
       if (e.key.toLowerCase() === 'p') togglePause();
     });
 
-    // Click / tap adyacente o arrastre simple
     canvas.addEventListener('pointerdown', e => {
       if (!running || paused) return;
       const rect = canvas.getBoundingClientRect();
