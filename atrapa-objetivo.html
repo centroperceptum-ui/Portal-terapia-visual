@@ -162,7 +162,7 @@
   <div class="overlay" id="setupOverlay">
     <div class="modal">
       <h2>🎯 Atrapa el Objetivo</h2>
-      <p>Discriminación visual fina + sacádicos + tiempo de reacción. Encuentra la <strong>figura correcta</strong> entre distractores parecidos (ej.: estrella de 5 puntas vs. 6 puntas). Distancia sugerida: <strong>40 cm</strong>.</p>
+      <p>Discriminación visual fina + sacádicos + tiempo de reacción. Cada <strong>3 aciertos</strong> rota el estímulo pedido (ej.: estrella de 5 → 4 → 6 → 8 puntas). Distancia sugerida: <strong>40 cm</strong>.</p>
 
       <div class="cfg-label">Modo visual</div>
       <div class="grid-2">
@@ -180,19 +180,19 @@
       <div class="grid-4">
         <button type="button" class="opt-card active" id="mMixBtn" onclick="setMissionPack('mix')">
           <strong>🎲 Rotativo</strong>
-          <small>Cambia cada 5 aciertos</small>
+          <small>Cambia cada 3 aciertos</small>
         </button>
-        <button type="button" class="opt-card" id="mStarBtn" onclick="setMissionPack('star5')">
-          <strong>⭐ Estrella 5</strong>
-          <small>vs. 6 y 4 puntas</small>
+        <button type="button" class="opt-card" id="mStarBtn" onclick="setMissionPack('stars')">
+          <strong>⭐ Estrellas</strong>
+          <small>4, 5, 6 y 8 puntas</small>
         </button>
-        <button type="button" class="opt-card" id="mPolyBtn" onclick="setMissionPack('poly5')">
-          <strong>⬟ Pentágono</strong>
-          <small>vs. hexágono/cuadrado</small>
+        <button type="button" class="opt-card" id="mPolyBtn" onclick="setMissionPack('polys')">
+          <strong>⬟ Polígonos</strong>
+          <small>3, 4, 5, 6 y 8 lados</small>
         </button>
-        <button type="button" class="opt-card" id="mArrowBtn" onclick="setMissionPack('arrowUp')">
-          <strong>⬆ Flecha ↑</strong>
-          <small>vs. ← → ↓</small>
+        <button type="button" class="opt-card" id="mArrowBtn" onclick="setMissionPack('arrows')">
+          <strong>⬆ Flechas / Anillos</strong>
+          <small>↑ ↓ ← → rotativos</small>
         </button>
       </div>
 
@@ -262,7 +262,6 @@
   <script>
     const TERAPIA_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwn2s_otWmwmb8YCGZAeGgG9smMUvjZzHuMHvxWc08URXfBRBLWi3vOLAwPHknab3jj/exec";
 
-    // Paleta anaglífica exacta
     const RED_BG = "#80322a";
     const RED_FIG = "#69302a";
     const GREEN_BG = "#69913d";
@@ -270,20 +269,18 @@
 
     const patientName = localStorage.getItem('tv_paciente_nombre') || localStorage.getItem('paciente_nombre') || 'Sin nombre';
 
-    // === MÚSICA ARCADE NUEVA (Retro Funky Mi Menor / Sol Mayor) ===
+    // === MÚSICA ARCADE (Retro Funky Mi menor / Sol mayor) ===
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     let musicEnabled = true;
     let musicTimer = null;
     let musicStep = 0;
 
-    // Lead sincopado estilo arcade japonés (E minor pentatonic / Dorian)
     const leadSeq = [
       659.25, 0, 783.99, 659.25, 987.77, 0, 880.00, 783.99,
       659.25, 0, 587.33, 659.25, 783.99, 0, 987.77, 0,
       1046.50, 0, 987.77, 783.99, 880.00, 0, 783.99, 659.25,
       587.33, 659.25, 0, 783.99, 659.25, 0, 493.88, 0
     ];
-    // Bajo groovy con saltos de octava
     const bassSeq = [
       82.41, 164.81, 82.41, 164.81, 98.00, 196.00, 98.00, 196.00,
       110.00, 220.00, 110.00, 220.00, 98.00, 196.00, 123.47, 146.83
@@ -320,7 +317,6 @@
     function playDrums(step) {
       const s = step % 8;
       if (s === 0 || s === 3 || s === 4) {
-        // Kick con pegada
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'sine';
@@ -331,13 +327,8 @@
         osc.connect(gain); gain.connect(audioCtx.destination);
         osc.start(); osc.stop(audioCtx.currentTime + 0.1);
       }
-      if (s === 2 || s === 6) {
-        // Snare / clap retro
-        playNoiseBurst(0.06, 0.026);
-      } else if (step % 2 === 1) {
-        // Hi-hat brillante
-        playNoiseBurst(0.022, 0.012);
-      }
+      if (s === 2 || s === 6) playNoiseBurst(0.06, 0.026);
+      else if (step % 2 === 1) playNoiseBurst(0.022, 0.012);
     }
 
     function startMusicLoop() {
@@ -348,8 +339,7 @@
       musicTimer = setInterval(() => {
         if (!musicEnabled || !running || paused) return;
         playDrums(musicStep);
-        const bassF = bassSeq[musicStep % bassSeq.length];
-        playTone(bassF, 0.1, 'sawtooth', 0.026);
+        playTone(bassSeq[musicStep % bassSeq.length], 0.1, 'sawtooth', 0.026);
         const leadF = leadSeq[musicStep % leadSeq.length];
         if (leadF) playTone(leadF, 0.12, 'triangle', 0.032);
         musicStep++;
@@ -386,38 +376,56 @@
       [659.25, 783.99, 1046.5].forEach((n, i) => setTimeout(() => playTone(n, 0.08, 'triangle', 0.05), i * 55));
     }
 
-    // === MISIONES DE DISCRIMINACIÓN FINA ===
-    const MISSIONS = {
-      star5: {
-        id: 'star5',
-        label: 'Toca la estrella de 5 puntas',
-        target: 'star5',
-        distractors: ['star6', 'star4']
+    // === ROTACIÓN DINÁMICA CADA 3 ACIERTOS ===
+    const FAMILIES = {
+      stars: {
+        shapes: [
+          { id: 'star4', label: 'Toca la estrella de 4 puntas' },
+          { id: 'star5', label: 'Toca la estrella de 5 puntas' },
+          { id: 'star6', label: 'Toca la estrella de 6 puntas' },
+          { id: 'star8', label: 'Toca la estrella de 8 puntas' }
+        ]
       },
-      poly5: {
-        id: 'poly5',
-        label: 'Toca el pentágono (5 lados)',
-        target: 'pentagon',
-        distractors: ['hexagon', 'square']
+      polys: {
+        shapes: [
+          { id: 'triangle', label: 'Toca el triángulo (3 lados)' },
+          { id: 'square', label: 'Toca el cuadrado (4 lados)' },
+          { id: 'pentagon', label: 'Toca el pentágono (5 lados)' },
+          { id: 'hexagon', label: 'Toca el hexágono (6 lados)' },
+          { id: 'octagon', label: 'Toca el octágono (8 lados)' }
+        ]
       },
-      arrowUp: {
-        id: 'arrowUp',
-        label: 'Toca la flecha hacia ARRIBA ↑',
-        target: 'arrowUp',
-        distractors: ['arrowLeft', 'arrowRight', 'arrowDown']
-      },
-      ringUp: {
-        id: 'ringUp',
-        label: 'Toca el anillo abierto ARRIBA',
-        target: 'ringUp',
-        distractors: ['ringDown', 'ringLeft', 'ringRight']
+      arrows: {
+        shapes: [
+          { id: 'arrowUp', label: 'Toca la flecha hacia ARRIBA ↑' },
+          { id: 'arrowRight', label: 'Toca la flecha hacia la DERECHA →' },
+          { id: 'arrowDown', label: 'Toca la flecha hacia ABAJO ↓' },
+          { id: 'arrowLeft', label: 'Toca la flecha hacia la IZQUIERDA ←' },
+          { id: 'ringUp', label: 'Toca el anillo abierto ARRIBA' },
+          { id: 'ringRight', label: 'Toca el anillo abierto DERECHA' },
+          { id: 'ringDown', label: 'Toca el anillo abierto ABAJO' },
+          { id: 'ringLeft', label: 'Toca el anillo abierto IZQUIERDA' }
+        ]
       }
     };
-    const MISSION_ORDER = ['star5', 'poly5', 'arrowUp', 'ringUp'];
+    const FAMILY_ORDER = ['stars', 'polys', 'arrows'];
+    let currentMission = { family: 'stars', target: 'star5', label: 'Toca la estrella de 5 puntas', distractors: ['star4', 'star6', 'star8'] };
+    let missionHits = 0;
+
+    function pickNextMission(pack, forceFamilyKey = null) {
+      const famKey = forceFamilyKey || (pack === 'mix'
+        ? FAMILY_ORDER[(FAMILY_ORDER.indexOf(currentMission.family) + 1) % FAMILY_ORDER.length]
+        : pack);
+      const fam = FAMILIES[famKey] || FAMILIES.stars;
+      const candidates = fam.shapes.filter(s => s.id !== currentMission.target);
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)] || fam.shapes[0];
+      const distractors = fam.shapes.filter(s => s.id !== chosen.id).map(s => s.id);
+      currentMission = { family: famKey, target: chosen.id, label: chosen.label, distractors };
+      missionHits = 0;
+    }
 
     let visualMode = 'arcade';
     let missionPack = 'mix';
-    let activeMissionKey = 'star5';
     let jumpMode = 'free';
     let timeLimit = 60;
 
@@ -460,10 +468,9 @@
     function setMissionPack(p) {
       missionPack = p;
       ['mMixBtn', 'mStarBtn', 'mPolyBtn', 'mArrowBtn'].forEach(id => document.getElementById(id).classList.remove('active'));
-      if (p === 'mix') { document.getElementById('mMixBtn').classList.add('active'); activeMissionKey = 'star5'; }
-      if (p === 'star5') { document.getElementById('mStarBtn').classList.add('active'); activeMissionKey = 'star5'; }
-      if (p === 'poly5') { document.getElementById('mPolyBtn').classList.add('active'); activeMissionKey = 'poly5'; }
-      if (p === 'arrowUp') { document.getElementById('mArrowBtn').classList.add('active'); activeMissionKey = 'arrowUp'; }
+      const map = { mix: 'mMixBtn', stars: 'mStarBtn', polys: 'mPolyBtn', arrows: 'mArrowBtn' };
+      if (map[p]) document.getElementById(map[p]).classList.add('active');
+      pickNextMission(p, p === 'mix' ? 'stars' : p);
       renderMissionHeader();
     }
 
@@ -491,9 +498,9 @@
       targetCtx.fillStyle = color;
       targetCtx.strokeStyle = color;
 
-      if (shape === 'star5' || shape === 'star6' || shape === 'star4') {
-        const points = shape === 'star5' ? 5 : shape === 'star6' ? 6 : 4;
-        const inner = shape === 'star4' ? r * 0.36 : r * 0.48;
+      if (shape === 'star4' || shape === 'star5' || shape === 'star6' || shape === 'star8') {
+        const points = shape === 'star8' ? 8 : shape === 'star6' ? 6 : shape === 'star5' ? 5 : 4;
+        const inner = shape === 'star4' ? r * 0.36 : shape === 'star8' ? r * 0.56 : r * 0.48;
         targetCtx.beginPath();
         for (let i = 0; i < points * 2; i++) {
           const rad = i % 2 === 0 ? r : inner;
@@ -505,9 +512,9 @@
         }
         targetCtx.closePath();
         targetCtx.fill();
-      } else if (shape === 'pentagon' || shape === 'hexagon' || shape === 'square') {
-        const sides = shape === 'pentagon' ? 5 : shape === 'hexagon' ? 6 : 4;
-        const rotOffset = sides === 4 ? Math.PI / 4 : -Math.PI / 2;
+      } else if (shape === 'triangle' || shape === 'square' || shape === 'pentagon' || shape === 'hexagon' || shape === 'octagon') {
+        const sides = shape === 'triangle' ? 3 : shape === 'square' ? 4 : shape === 'pentagon' ? 5 : shape === 'hexagon' ? 6 : 8;
+        const rotOffset = sides === 4 ? Math.PI / 4 : sides === 8 ? Math.PI / 8 : -Math.PI / 2;
         targetCtx.beginPath();
         for (let i = 0; i < sides; i++) {
           const ang = rotOffset + (i * Math.PI * 2) / sides;
@@ -547,10 +554,10 @@
     }
 
     function renderMissionHeader() {
-      const m = MISSIONS[activeMissionKey];
-      document.getElementById('missionText').textContent = m.label;
+      const rem = Math.max(1, 3 - missionHits);
+      document.getElementById('missionText').textContent = `${currentMission.label} (${rem})`;
       mCtx.clearRect(0, 0, 44, 44);
-      drawShape(mCtx, 22, 22, 16, m.target, '#fde047');
+      drawShape(mCtx, 22, 22, 16, currentMission.target, '#fde047');
     }
 
     function syncHUD() {
@@ -610,7 +617,7 @@
     let lastTargetPos = null;
 
     function spawnRound() {
-      const m = MISSIONS[activeMissionKey];
+      const m = currentMission;
       const r = Math.max(30, Math.min(46, Math.min(cw, ch) * 0.08));
       const pad = r + 20;
       const midX = cw / 2;
@@ -640,7 +647,6 @@
       const distractorCount = Math.min(5, 2 + Math.floor(hits / 4));
       const arcadeCols = ['#38bdf8', '#fb7185', '#a78bfa', '#34d399', '#fb923c'];
       for (let i = 0; i < distractorCount; i++) {
-        // Evitar cortar en la línea media en modo anaglífico
         const pickLeft = Math.random() < 0.5;
         const dxMin = visualMode === 'anaglyph' ? (pickLeft ? pad : midX + r + 12) : pad;
         const dxMax = visualMode === 'anaglyph' ? (pickLeft ? midX - r - 12 : cw - pad) : cw - pad;
@@ -683,7 +689,6 @@
         ctx.fillRect(0, 0, cw, ch);
       }
 
-      // Dibujar estímulos con animación pop-in y flotación sutil
       for (const it of items) {
         const age = Math.min(1, (now - it.spawnMs) / 160);
         const popScale = age < 1 ? 0.4 + 0.6 * (1 - Math.pow(1 - age, 3)) : 1;
@@ -692,7 +697,6 @@
         drawShape(ctx, it.x, it.y + bob, it.r * popScale, it.shape, col);
       }
 
-      // Partículas
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.x += p.vx; p.y += p.vy; p.life -= 0.045;
@@ -704,7 +708,6 @@
         ctx.restore();
       }
 
-      // Popups de RT / Error
       for (let i = popups.length - 1; i >= 0; i--) {
         const pp = popups[i];
         pp.y -= 0.7; pp.life -= 0.028;
@@ -713,10 +716,10 @@
         ctx.globalAlpha = Math.min(1, pp.life * 1.4);
         ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
         ctx.beginPath();
-        ctx.roundRect(pp.x - 56, pp.y - 19, 112, 38, 12);
+        ctx.roundRect(pp.x - 110, pp.y - 19, 220, 38, 12);
         ctx.fill();
         ctx.fillStyle = pp.ok ? '#5eead4' : '#fda4af';
-        ctx.font = '900 15px system-ui, -apple-system, sans-serif';
+        ctx.font = '900 14px system-ui, -apple-system, sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(pp.text, pp.x, pp.y);
         ctx.restore();
@@ -734,8 +737,7 @@
       lastSide = 'right'; quadIndex = 0; lastTargetPos = null;
       timeLeft = timeLimit > 0 ? timeLimit : 0;
 
-      if (missionPack === 'mix') activeMissionKey = MISSION_ORDER[0];
-      else activeMissionKey = missionPack;
+      pickNextMission(missionPack, missionPack === 'mix' ? 'stars' : missionPack);
 
       document.getElementById('setupOverlay').classList.add('hidden');
       document.getElementById('pauseOverlay').classList.add('hidden');
@@ -801,14 +803,16 @@
         spawnBurst(hitItem.x, hitItem.y, visualMode === 'anaglyph' ? (hitItem.x < cw / 2 ? RED_FIG : GREEN_FIG) : '#fde047');
         popups.push({ x: hitItem.x, y: hitItem.y, text: `${rt} ms`, ok: true, life: 1 });
 
-        if (missionPack === 'mix' && hits % 5 === 0) {
-          const nextIdx = (MISSION_ORDER.indexOf(activeMissionKey) + 1) % MISSION_ORDER.length;
-          activeMissionKey = MISSION_ORDER[nextIdx];
-          renderMissionHeader();
+        missionHits++;
+        if (missionHits >= 3) {
+          if (missionPack === 'mix') pickNextMission('mix');
+          else pickNextMission(missionPack, currentMission.family);
           sfxMissionSwap();
-          popups.push({ x: cw / 2, y: ch / 2, text: '¡CAMBIO!', ok: true, life: 1.2 });
+          const shortNotice = currentMission.label.replace(/^Toca (la|el) /i, '¡Nuevo: ');
+          popups.push({ x: cw / 2, y: ch / 2, text: shortNotice, ok: true, life: 1.35 });
         }
 
+        renderMissionHeader();
         spawnRound();
         syncHUD();
       } else {
