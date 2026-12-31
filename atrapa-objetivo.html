@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Atrapa el Objetivo · Portal de Terapia Visual</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #2563eb 0%, #1d4ed8 30%, #0f172a 80%, #090d1f 100%);
+      color: #f8fafc;
+    }
+    .app { width: 100%; height: 100%; display: flex; flex-direction: column; }
+
+    .topbar {
+      height: 58px; padding: 0 12px;
+      background: linear-gradient(90deg, rgba(15, 23, 42, 0.95), rgba(30, 58, 138, 0.92), rgba(15, 23, 42, 0.95));
+      border-bottom: 2px solid rgba(56, 189, 248, 0.55);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 6px; }
+    .btn-top {
+      background: rgba(30, 41, 59, 0.95); color: #f8fafc; border: 1.5px solid rgba(125, 211, 252, 0.55);
+      border-radius: 10px; padding: 7px 12px; font-weight: 800; text-decoration: none; font-size: 0.82rem;
+      cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn-top:hover { border-color: #fde047; color: #fef08a; }
+    .btn-top.active { border-color: #2dd4bf; background: rgba(13, 148, 136, 0.45); color: #99f6e4; }
+
+    .hud-center { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0; }
+    .pill {
+      background: rgba(15, 23, 42, 0.92); border: 1.5px solid rgba(94, 234, 212, 0.55);
+      color: #99f6e4; border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; font-weight: 900;
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .pill.time { border-color: #facc15; color: #fef08a; }
+    .pill.time.danger { border-color: #fb7185; color: #fecdd3; background: rgba(159, 18, 57, 0.55); }
+    .pill.lives { border-color: #fb7185; color: #fecdd3; }
+    .pill.score { border-color: #38bdf8; color: #bae6fd; }
+    .pill.rt { border-color: #4ade80; color: #dcfce7; }
+
+    .subbar {
+      height: 44px; padding: 0 14px;
+      background: rgba(15, 23, 42, 0.82);
+      border-bottom: 1px solid rgba(125, 211, 252, 0.3);
+      display: flex; align-items: center; justify-content: center; gap: 14px; flex-shrink: 0;
+      font-size: 0.82rem; font-weight: 800; color: #e0f2fe;
+    }
+    .subbar .badge-mode {
+      background: rgba(30, 58, 138, 0.85); border: 1.5px solid #fde047; color: #fef08a;
+      border-radius: 999px; padding: 3px 12px;
+    }
+
+    .stage-wrap {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 10px; min-height: 0; position: relative;
+    }
+    canvas#gameCanvas {
+      width: 100%; height: 100%; max-width: 960px; max-height: 680px;
+      border-radius: 20px; touch-action: none;
+      box-shadow: 0 0 0 3px #38bdf8, 0 18px 45px rgba(0, 0, 0, 0.55);
+      background: #0f172a;
+    }
+
+    .overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.84); backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .overlay.hidden { display: none; }
+    .modal {
+      background: linear-gradient(160deg, #1e293b 0%, #1e3a8a 100%);
+      border: 2px solid #38bdf8; border-radius: 22px;
+      padding: 20px; max-width: 610px; width: 100%; color: #f8fafc;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65); max-height: 92vh; overflow-y: auto;
+    }
+    .modal h2 { margin: 0 0 6px; color: #fde047; text-align: center; font-size: 1.4rem; }
+    .modal p { margin: 0 0 12px; color: #e0f2fe; text-align: center; font-size: 0.9rem; line-height: 1.45; }
+    .cfg-label { font-size: 0.78rem; color: #fde047; font-weight: 800; margin: 8px 0 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+    .opt-card {
+      background: rgba(15, 23, 42, 0.78); border: 2px solid rgba(125, 211, 252, 0.35);
+      border-radius: 12px; padding: 9px 10px; color: #f8fafc; cursor: pointer; text-align: left;
+    }
+    .opt-card.active {
+      border-color: #fde047;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.45), rgba(13, 148, 136, 0.55));
+      color: #fef9c3;
+    }
+    .opt-card strong { display: block; font-size: 0.85rem; }
+    .opt-card small { display: block; font-size: 0.72rem; color: #cbd5e1; margin-top: 2px; }
+    .btn-primary {
+      width: 100%; background: linear-gradient(135deg, #f59e0b, #eab308); color: #0f172a;
+      border: 2px solid #ffffff; border-radius: 12px; padding: 12px; font-weight: 950; font-size: 1rem; cursor: pointer;
+    }
+    .btn-secondary {
+      background: rgba(15, 23, 42, 0.9); color: #f8fafc; border: 1.5px solid #7dd3fc;
+      border-radius: 12px; padding: 11px 14px; font-weight: 800; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+    }
+    .modal-actions { display: flex; gap: 10px; margin-top: 12px; }
+    .perc-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
+    .perc-btn {
+      background: rgba(15, 23, 42, 0.85); color: #f8fafc; border: 1.5px solid rgba(125, 211, 252, 0.4);
+      border-radius: 9px; padding: 7px 11px; font-weight: 700; cursor: pointer; font-size: 0.82rem;
+    }
+    .perc-btn.active { border-color: #fde047; background: rgba(13, 148, 136, 0.55); color: #fef08a; }
+    .obs-input {
+      width: 100%; padding: 9px 12px; border-radius: 10px; border: 1.5px solid rgba(125, 211, 252, 0.45);
+      background: rgba(15, 23, 42, 0.9); color: #fff; font-size: 0.88rem;
+    }
+    @media (max-width: 640px) {
+      .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a href="./index.html" class="btn-top" onclick="goToPortal(event)">← Portal</a>
+        <button type="button" class="btn-top" id="pauseBtn" onclick="togglePause()">⏸ Pausa</button>
+      </div>
+      <div class="hud-center">
+        <span class="pill score" id="hudScore">PTS: 0</span>
+        <span class="pill rt" id="hudRt">TR: -- ms</span>
+        <span class="pill lives" id="hudLives" style="display:none;">❤️❤️❤️</span>
+        <span class="pill time" id="hudTime">⏱ 45s</span>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="btn-top active" id="musicBtn" onclick="toggleMusic()">🎵 Música</button>
+        <button type="button" class="btn-top" onclick="openSetup()">⚙ Config</button>
+      </div>
+    </header>
+
+    <div class="subbar">
+      <span class="badge-mode" id="modeBadge">Modo Arcade</span>
+      <span id="filterHint">Toca el objetivo rápido · Distancia sugerida: 40 cm</span>
+    </div>
+
+    <main class="stage-wrap">
+      <canvas id="gameCanvas"></canvas>
+    </main>
+  </div>
+
+  <div class="overlay" id="setupOverlay">
+    <div class="modal">
+      <h2>Atrapa el Objetivo</h2>
+      <p>Tiempo de reacción y sacádicos de amplitud variable. En modo <strong>Anaglífico</strong>, la mitad izquierda es roja (<code>#80322a</code> / <code>#69302a</code>) y la derecha verde (<code>#69913d</code> / <code>#6c7b5a</code>), con estímulos sólidos sin borde blanco.</p>
+
+      <div class="cfg-label">Modo visual</div>
+      <div class="grid-2">
+        <button type="button" class="opt-card active" id="modeArcadeBtn" onclick="setVisualMode('arcade')">
+          <strong>🌈 Arcade Color</strong>
+          <small>Alto contraste y figuras vivas</small>
+        </button>
+        <button type="button" class="opt-card" id="modeAnagBtn" onclick="setVisualMode('anaglyph')">
+          <strong>👓 Anaglífico Mitad/Mitad</strong>
+          <small>Rojo #80322a/#69302a · Verde #69913d/#6c7b5a</small>
+        </button>
+      </div>
+
+      <div class="cfg-label">Patrón de salto sacádico</div>
+      <div class="grid-3">
+        <button type="button" class="opt-card active" id="jumpFreeBtn" onclick="setJumpMode('free')">
+          <strong>🎲 Amplio</strong>
+          <small>Salto mínimo en toda la pantalla</small>
+        </button>
+        <button type="button" class="opt-card" id="jumpCrossBtn" onclick="setJumpMode('cross')">
+          <strong>↔ Cruce Línea Media</strong>
+          <small>Alterna izquierda / derecha</small>
+        </button>
+        <button type="button" class="opt-card" id="jumpQuadBtn" onclick="setJumpMode('quad')">
+          <strong>🧭 Cuadrantes</strong>
+          <small>Rota por zonas de fijación</small>
+        </button>
+      </div>
+
+      <div class="cfg-label">Señuelos (Go / No-Go) y duración</div>
+      <div class="grid-2">
+        <button type="button" class="opt-card" id="decoyOffBtn" onclick="setDecoys(false)">
+          <strong>🎯 Solo Objetivo</strong>
+          <small>Velocidad pura de reacción</small>
+        </button>
+        <button type="button" class="opt-card active" id="decoyOnBtn" onclick="setDecoys(true)">
+          <strong>🚫 Con Señuelos (X)</strong>
+          <small>Evita tocar las figuras trampa</small>
+        </button>
+      </div>
+
+      <div class="grid-4">
+        <button type="button" class="opt-card" id="t30Btn" onclick="setTimeLimit(30)"><strong>30 s</strong><small>Rápido</small></button>
+        <button type="button" class="opt-card active" id="t45Btn" onclick="setTimeLimit(45)"><strong>45 s</strong><small>Estándar</small></button>
+        <button type="button" class="opt-card" id="t90Btn" onclick="setTimeLimit(90)"><strong>90 s</strong><small>Amplio</small></button>
+        <button type="button" class="opt-card" id="t0Btn" onclick="setTimeLimit(0)"><strong>Libre</strong><small>Sin límite · 3 vidas</small></button>
+      </div>
+
+      <div class="modal-actions">
+        <a href="./index.html" class="btn-secondary" onclick="goToPortal(event)">← Portal</a>
+        <button type="button" class="btn-primary" onclick="startGame()">▶ ¡Comenzar!</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="pauseOverlay">
+    <div class="modal">
+      <h2>⏸ Pausa</h2>
+      <p>Descansa la vista o reconfigura el entrenamiento.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="openSetup()">Configurar</button>
+        <button type="button" class="btn-primary" onclick="togglePause()">▶ Reanudar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="endOverlay">
+    <div class="modal">
+      <h2 id="endTitle">🏁 Sesión Finalizada</h2>
+      <p id="endSummary">Resumen</p>
+
+      <div class="perc-row">
+        <button type="button" class="perc-btn" onclick="pickFeeling(this, 'Cómodo')">Cómodo</button>
+        <button type="button" class="perc-btn" onclick="pickFeeling(this, 'Exigente')">Exigente</button>
+        <button type="button" class="perc-btn" onclick="pickFeeling(this, 'Fatiga visual')">Fatiga visual</button>
+        <button type="button" class="perc-btn" onclick="pickFeeling(this, 'Diplopía')">Diplopía</button>
+      </div>
+      <input type="text" id="obsInput" class="obs-input" placeholder="Observación clínica opcional">
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="openSetup()">Jugar de nuevo</button>
+        <button type="button" class="btn-primary" onclick="saveAndExit()">Guardar y salir</button>
+      </div>
+      <div id="saveMsg" style="text-align:center;color:#fde047;font-weight:800;font-size:0.85rem;margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const TERAPIA_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwn2s_otWmwmb8YCGZAeGgG9smMUvjZzHuMHvxWc08URXfBRBLWi3vOLAwPHknab3jj/exec";
+
+    // Paleta anaglífica exacta (sin amarillos ni bordes blancos)
+    const RED_BG = "#80322a";
+    const RED_FIG = "#69302a";
+    const GREEN_BG = "#69913d";
+    const GREEN_FIG = "#6c7b5a";
+
+    const patientName = localStorage.getItem('tv_paciente_nombre') || localStorage.getItem('paciente_nombre') || 'Sin nombre';
+
+    // Motor de música arcade dinámica (Web Audio API)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let musicEnabled = true;
+    let musicTimer = null;
+    let musicStep = 0;
+
+    const arpPattern = [
+      523.25, 659.25, 783.99, 1046.5, 783.99, 659.25, 783.99, 987.77,
+      587.33, 739.99, 880.00, 1174.66, 880.00, 739.99, 880.00, 1046.5
+    ];
+    const bassPattern = [
+      130.81, 261.63, 130.81, 261.63, 196.00, 392.00, 196.00, 246.94,
+      146.83, 293.66, 146.83, 293.66, 196.00, 392.00, 164.81, 196.00
+    ];
+
+    function playTone(freq, dur, type = 'square', vol = 0.03) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur + 0.01);
+    }
+
+    function playPulse(step) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (step % 4 === 0) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(125, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(42, audioCtx.currentTime + 0.09);
+        gain.gain.setValueAtTime(0.07, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.11);
+      } else if (step % 2 === 0) {
+        playTone(4200 + (step % 4) * 650, 0.025, 'triangle', 0.012);
+      }
+    }
+
+    function startMusicLoop() {
+      stopMusicLoop();
+      if (!musicEnabled || !running || paused) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const tempoMs = Math.max(115, 170 - Math.min(45, Math.floor(hits / 6) * 4));
+      musicTimer = setInterval(() => {
+        if (!musicEnabled || !running || paused) return;
+        const i = musicStep % arpPattern.length;
+        playPulse(musicStep);
+        playTone(bassPattern[i], 0.11, 'triangle', 0.036);
+        playTone(arpPattern[i], 0.09, 'square', 0.018);
+        musicStep++;
+      }, tempoMs);
+    }
+
+    function stopMusicLoop() {
+      if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+    }
+
+    function toggleMusic() {
+      musicEnabled = !musicEnabled;
+      const btn = document.getElementById('musicBtn');
+      btn.textContent = musicEnabled ? '🎵 Música' : '🔇 Silencio';
+      btn.classList.toggle('active', musicEnabled);
+      if (musicEnabled && running && !paused) startMusicLoop();
+      else stopMusicLoop();
+    }
+
+    function sfxHit() {
+      if (!musicEnabled) return;
+      playTone(659.25, 0.06, 'triangle', 0.07);
+      setTimeout(() => playTone(987.77, 0.09, 'square', 0.05), 55);
+    }
+
+    function sfxError() {
+      if (!musicEnabled) return;
+      playTone(170, 0.14, 'sawtooth', 0.08);
+    }
+
+    function sfxEnd() {
+      if (!musicEnabled) return;
+      playTone(220, 0.18, 'sawtooth', 0.09);
+      setTimeout(() => playTone(165, 0.24, 'sawtooth', 0.09), 150);
+    }
+
+    let visualMode = 'arcade';
+    let jumpMode = 'free';
+    let useDecoys = true;
+    let timeLimit = 45;
+
+    let score = 0, hits = 0, falseAlarms = 0, lives = 3;
+    let rtSamples = [];
+    let timeLeft = 45;
+    let running = false, paused = false, saved = false;
+    let feeling = '';
+    let lastSide = 'right';
+    let quadIndex = 0;
+    let targetSpawnMs = 0;
+    let target = null;
+    let decoys = [];
+    let feedbackPopup = null;
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let cw = 880, ch = 560;
+
+    function goToPortal(e) {
+      if (e) e.preventDefault();
+      running = false; paused = false;
+      stopMusicLoop();
+      try { if (audioCtx && audioCtx.state === 'running') audioCtx.suspend(); } catch (_) {}
+      const base = window.location.href.split('?')[0].split('#')[0];
+      window.location.replace(base.replace(/[^/]*$/, 'index.html'));
+    }
+
+    function setVisualMode(m) {
+      visualMode = m;
+      document.getElementById('modeArcadeBtn').classList.toggle('active', m === 'arcade');
+      document.getElementById('modeAnagBtn').classList.toggle('active', m === 'anaglyph');
+    }
+
+    function setJumpMode(m) {
+      jumpMode = m;
+      ['free', 'cross', 'quad'].forEach(k => {
+        const id = k === 'free' ? 'jumpFreeBtn' : k === 'cross' ? 'jumpCrossBtn' : 'jumpQuadBtn';
+        document.getElementById(id).classList.toggle('active', k === m);
+      });
+    }
+
+    function setDecoys(v) {
+      useDecoys = v;
+      document.getElementById('decoyOffBtn').classList.toggle('active', !v);
+      document.getElementById('decoyOnBtn').classList.toggle('active', v);
+    }
+
+    function setTimeLimit(t) {
+      timeLimit = t;
+      [30, 45, 90, 0].forEach(v => {
+        document.getElementById('t' + v + 'Btn').classList.toggle('active', v === t);
+      });
+    }
+
+    function avgRt() {
+      if (!rtSamples.length) return null;
+      return Math.round(rtSamples.reduce((a, b) => a + b, 0) / rtSamples.length);
+    }
+
+    function syncHUD() {
+      document.getElementById('hudScore').textContent = `PTS: ${score}`;
+      const rt = avgRt();
+      document.getElementById('hudRt').textContent = `TR: ${rt ? rt + ' ms' : '-- ms'}`;
+
+      const livesEl = document.getElementById('hudLives');
+      const timeEl = document.getElementById('hudTime');
+      if (timeLimit === 0) {
+        timeEl.textContent = '⏱ Libre';
+        timeEl.classList.remove('danger');
+        livesEl.style.display = 'inline-block';
+        livesEl.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+      } else {
+        const t = Math.max(0, Math.ceil(timeLeft));
+        timeEl.textContent = `⏱ ${t}s`;
+        timeEl.classList.toggle('danger', t <= 10);
+        livesEl.style.display = 'none';
+      }
+
+      document.getElementById('modeBadge').textContent =
+        visualMode === 'anaglyph' ? '👓 Anaglífico Mitad/Mitad' : '🌈 Arcade Color';
+      document.getElementById('filterHint').textContent =
+        visualMode === 'anaglyph'
+          ? 'Rojo #69302a sobre #80322a · Verde #6c7b5a sobre #69913d · 40 cm'
+          : 'Toca el objetivo rápido y evita las X · Distancia sugerida: 40 cm';
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      cw = Math.max(320, Math.min(960, rect.width - 16));
+      ch = Math.max(280, Math.min(680, rect.height - 16));
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+      canvas.style.width = Math.round(cw) + 'px';
+      canvas.style.height = Math.round(ch) + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    function pickPointInBounds(minX, maxX, minY, maxY, avoidPt, minDist) {
+      for (let i = 0; i < 40; i++) {
+        const x = minX + Math.random() * Math.max(10, maxX - minX);
+        const y = minY + Math.random() * Math.max(10, maxY - minY);
+        if (!avoidPt) return { x, y };
+        if (Math.hypot(x - avoidPt.x, y - avoidPt.y) >= minDist) return { x, y };
+      }
+      return { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
+    }
+
+    function spawnRound() {
+      const r = Math.max(28, Math.min(44, Math.min(cw, ch) * 0.075));
+      const pad = r + 18;
+      const midX = cw / 2;
+
+      let minX = pad, maxX = cw - pad;
+      let minY = pad, maxY = ch - pad;
+
+      if (jumpMode === 'cross') {
+        if (lastSide === 'left') {
+          minX = midX + r + 10;
+          maxX = cw - pad;
+          lastSide = 'right';
+        } else {
+          minX = pad;
+          maxX = midX - r - 10;
+          lastSide = 'left';
+        }
+      } else if (jumpMode === 'quad') {
+        const q = quadIndex % 4;
+        quadIndex++;
+        const isLeft = q % 2 === 0;
+        const isTop = q < 2;
+        minX = isLeft ? pad : midX + r + 10;
+        maxX = isLeft ? midX - r - 10 : cw - pad;
+        minY = isTop ? pad : ch / 2 + r * 0.4;
+        maxY = isTop ? ch / 2 - r * 0.4 : ch - pad;
+      }
+
+      const minJump = Math.min(cw, ch) * 0.28;
+      const pt = pickPointInBounds(minX, maxX, minY, maxY, target, minJump);
+      const kinds = ['bee', 'star', 'circle'];
+      target = {
+        x: pt.x,
+        y: pt.y,
+        r,
+        kind: kinds[Math.floor(Math.random() * kinds.length)]
+      };
+      targetSpawnMs = performance.now();
+
+      decoys = [];
+      if (useDecoys) {
+        const count = hits >= 10 ? 2 : 1;
+        for (let i = 0; i < count; i++) {
+          const dPt = pickPointInBounds(pad, cw - pad, pad, ch - pad, target, r * 2.6);
+          decoys.push({ x: dPt.x, y: dPt.y, r: r * 0.92 });
+        }
+      }
+    }
+
+    function stimulusColor(x) {
+      if (visualMode !== 'anaglyph') return '#facc15';
+      return x < cw / 2 ? RED_FIG : GREEN_FIG;
+    }
+
+    function drawTargetShape(x, y, r, kind, color) {
+      ctx.save();
+      ctx.fillStyle = color;
+      if (kind === 'bee') {
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 1.12, r * 0.82, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x + r * 0.78, y - r * 0.45, r * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (kind === 'star') {
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const rad = i % 2 === 0 ? r * 1.12 : r * 0.52;
+          const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+          const px = x + Math.cos(ang) * rad;
+          const py = y + Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawDecoyX(x, y, r, color) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(6, r * 0.28);
+      ctx.lineCap = 'round';
+      const d = r * 0.78;
+      ctx.beginPath();
+      ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d);
+      ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, cw, ch);
+      const midX = cw / 2;
+
+      if (visualMode === 'anaglyph') {
+        ctx.fillStyle = RED_BG;
+        ctx.fillRect(0, 0, midX, ch);
+        ctx.fillStyle = GREEN_BG;
+        ctx.fillRect(midX, 0, cw - midX, ch);
+      } else {
+        const g = ctx.createLinearGradient(0, 0, cw, ch);
+        g.addColorStop(0, '#172554');
+        g.addColorStop(0.5, '#1e3a8a');
+        g.addColorStop(1, '#0f766e');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, cw, ch);
+      }
+
+      if (!running && !target) return;
+
+      for (const d of decoys) {
+        const col = visualMode === 'anaglyph' ? stimulusColor(d.x) : '#fb7185';
+        drawDecoyX(d.x, d.y, d.r, col);
+      }
+
+      if (target) {
+        const col = visualMode === 'anaglyph' ? stimulusColor(target.x) : '#fde047';
+        drawTargetShape(target.x, target.y, target.r, target.kind, col);
+      }
+
+      if (feedbackPopup) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+        ctx.beginPath();
+        ctx.roundRect(feedbackPopup.x - 54, feedbackPopup.y - 20, 108, 40, 12);
+        ctx.fill();
+        ctx.fillStyle = feedbackPopup.ok ? '#5eead4' : '#fda4af';
+        ctx.font = '900 16px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(feedbackPopup.text, feedbackPopup.x, feedbackPopup.y);
+        ctx.restore();
+      }
+    }
+
+    function startGame() {
+      score = 0; hits = 0; falseAlarms = 0; lives = 3;
+      rtSamples = []; feeling = ''; saved = false;
+      paused = false; running = true; feedbackPopup = null;
+      lastSide = 'right'; quadIndex = 0;
+      timeLeft = timeLimit > 0 ? timeLimit : 0;
+
+      document.getElementById('setupOverlay').classList.add('hidden');
+      document.getElementById('pauseOverlay').classList.add('hidden');
+      document.getElementById('endOverlay').classList.add('hidden');
+      document.getElementById('pauseBtn').textContent = '⏸ Pausa';
+
+      resizeCanvas();
+      spawnRound();
+      syncHUD();
+      draw();
+      startMusicLoop();
+    }
+
+    function togglePause() {
+      if (!running) return;
+      paused = !paused;
+      document.getElementById('pauseBtn').textContent = paused ? '▶ Seguir' : '⏸ Pausa';
+      document.getElementById('pauseOverlay').classList.toggle('hidden', !paused);
+      if (paused) stopMusicLoop();
+      else startMusicLoop();
+    }
+
+    function openSetup() {
+      running = false; paused = false;
+      stopMusicLoop();
+      document.getElementById('pauseOverlay').classList.add('hidden');
+      document.getElementById('endOverlay').classList.add('hidden');
+      document.getElementById('setupOverlay').classList.remove('hidden');
+    }
+
+    function finishGame(reason) {
+      running = false;
+      stopMusicLoop();
+      sfxEnd();
+      const rt = avgRt();
+      document.getElementById('endTitle').textContent =
+        reason === 'lives' ? '💔 Sin Vidas' : '🏁 Sesión Finalizada';
+      document.getElementById('endSummary').textContent =
+        `Aciertos: ${hits} · TR promedio: ${rt ? rt + ' ms' : '--'} · Falsas alarmas: ${falseAlarms} · PTS: ${score}`;
+      document.getElementById('saveMsg').textContent = '';
+      document.getElementById('endOverlay').classList.remove('hidden');
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      if (!running || paused || !target) return;
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+
+      if (Math.hypot(px - target.x, py - target.y) <= target.r * 1.25) {
+        const rt = Math.max(120, Math.round(performance.now() - targetSpawnMs));
+        rtSamples.push(rt);
+        hits++;
+        score += Math.max(50, 350 - Math.floor(rt / 4));
+        sfxHit();
+        feedbackPopup = { x: target.x, y: target.y, text: `${rt} ms`, ok: true };
+        setTimeout(() => { feedbackPopup = null; draw(); }, 320);
+        spawnRound();
+        syncHUD();
+        draw();
+        return;
+      }
+
+      const hitDecoy = decoys.some(d => Math.hypot(px - d.x, py - d.y) <= d.r * 1.2);
+      if (hitDecoy) {
+        falseAlarms++;
+        sfxError();
+        feedbackPopup = { x: px, y: py, text: '¡Señuelo!', ok: false };
+        setTimeout(() => { feedbackPopup = null; draw(); }, 380);
+        if (timeLimit === 0) {
+          lives = Math.max(0, lives - 1);
+          if (lives <= 0) { syncHUD(); finishGame('lives'); return; }
+        }
+        syncHUD();
+        draw();
+      }
+    });
+
+    setInterval(() => {
+      if (!running || paused || timeLimit === 0) return;
+      timeLeft -= 0.25;
+      syncHUD();
+      if (timeLeft <= 0) finishGame('time');
+    }, 250);
+
+    function pickFeeling(btn, val) {
+      feeling = val;
+      document.querySelectorAll('.perc-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    async function saveAndExit() {
+      if (saved) return;
+      saved = true;
+      const obs = document.getElementById('obsInput').value.trim();
+      const rt = avgRt();
+      const record = {
+        fecha: new Date().toLocaleString('es-CL'),
+        paciente: patientName,
+        juego: 'Atrapa el Objetivo',
+        nivel: 1,
+        parametros: `Modo: ${visualMode} · Salto: ${jumpMode} · Señuelos: ${useDecoys ? 'Sí' : 'No'} · Aciertos: ${hits} · TR: ${rt ? rt + ' ms' : '--'} · Falsas: ${falseAlarms} · PTS: ${score}`,
+        percepcion: feeling,
+        observacion: obs
+      };
+      const cur = JSON.parse(localStorage.getItem('tv_registros_sesion') || '[]');
+      cur.unshift(record);
+      localStorage.setItem('tv_registros_sesion', JSON.stringify(cur.slice(0, 40)));
+
+      if (TERAPIA_WEBHOOK_URL) {
+        try {
+          await fetch(TERAPIA_WEBHOOK_URL, {
+            method: 'POST', mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(record)
+          });
+        } catch (e) {}
+      }
+      document.getElementById('saveMsg').textContent = '✓ Guardado. Volviendo al portal...';
+      setTimeout(() => goToPortal(null), 550);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+  </script>
+</body>
+</html>
