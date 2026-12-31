@@ -40,25 +40,33 @@
     .pill.lives { border-color: #fb7185; color: #fecdd3; }
     .pill.score { border-color: #38bdf8; color: #bae6fd; }
     .pill.rt { border-color: #4ade80; color: #dcfce7; }
+    .pill.combo { border-color: #f472b6; color: #fbcfe8; }
 
     .subbar {
-      height: 44px; padding: 0 14px;
-      background: rgba(15, 23, 42, 0.82);
+      height: 46px; padding: 0 14px;
+      background: rgba(15, 23, 42, 0.86);
       border-bottom: 1px solid rgba(125, 211, 252, 0.3);
       display: flex; align-items: center; justify-content: center; gap: 14px; flex-shrink: 0;
-      font-size: 0.82rem; font-weight: 800; color: #e0f2fe;
+      font-size: 0.86rem; font-weight: 800; color: #e0f2fe;
     }
     .subbar .badge-mode {
-      background: rgba(30, 58, 138, 0.85); border: 1.5px solid #fde047; color: #fef08a;
-      border-radius: 999px; padding: 3px 12px;
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.9), rgba(30, 58, 138, 0.95));
+      border: 1.5px solid #fde047; color: #fef08a;
+      border-radius: 999px; padding: 4px 13px; white-space: nowrap;
     }
+    .mission-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(15, 23, 42, 0.95); border: 1.5px solid #5eead4;
+      color: #f8fafc; border-radius: 999px; padding: 3px 12px; font-weight: 900;
+    }
+    .mission-chip canvas { width: 22px; height: 22px; display: block; }
 
     .stage-wrap {
       flex: 1; display: flex; align-items: center; justify-content: center;
       padding: 10px; min-height: 0; position: relative;
     }
     canvas#gameCanvas {
-      width: 100%; height: 100%; max-width: 960px; max-height: 680px;
+      width: 100%; height: 100%; max-width: 980px; max-height: 680px;
       border-radius: 20px; touch-action: none;
       box-shadow: 0 0 0 3px #38bdf8, 0 18px 45px rgba(0, 0, 0, 0.55);
       background: #0f172a;
@@ -72,10 +80,10 @@
     .modal {
       background: linear-gradient(160deg, #1e293b 0%, #1e3a8a 100%);
       border: 2px solid #38bdf8; border-radius: 22px;
-      padding: 20px; max-width: 610px; width: 100%; color: #f8fafc;
+      padding: 20px; max-width: 630px; width: 100%; color: #f8fafc;
       box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65); max-height: 92vh; overflow-y: auto;
     }
-    .modal h2 { margin: 0 0 6px; color: #fde047; text-align: center; font-size: 1.4rem; }
+    .modal h2 { margin: 0 0 6px; color: #fde047; text-align: center; font-size: 1.45rem; }
     .modal p { margin: 0 0 12px; color: #e0f2fe; text-align: center; font-size: 0.9rem; line-height: 1.45; }
     .cfg-label { font-size: 0.78rem; color: #fde047; font-weight: 800; margin: 8px 0 4px; text-transform: uppercase; letter-spacing: 0.04em; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
@@ -126,9 +134,10 @@
       </div>
       <div class="hud-center">
         <span class="pill score" id="hudScore">PTS: 0</span>
+        <span class="pill combo" id="hudCombo" style="display:none;">🔥 x1</span>
         <span class="pill rt" id="hudRt">TR: -- ms</span>
         <span class="pill lives" id="hudLives" style="display:none;">❤️❤️❤️</span>
-        <span class="pill time" id="hudTime">⏱ 45s</span>
+        <span class="pill time" id="hudTime">⏱ 60s</span>
       </div>
       <div class="topbar-right">
         <button type="button" class="btn-top active" id="musicBtn" onclick="toggleMusic()">🎵 Música</button>
@@ -137,8 +146,12 @@
     </header>
 
     <div class="subbar">
-      <span class="badge-mode" id="modeBadge">Modo Arcade</span>
-      <span id="filterHint">Toca el objetivo rápido · Distancia sugerida: 40 cm</span>
+      <span class="mission-chip">
+        <canvas id="missionIcon" width="44" height="44"></canvas>
+        <span id="missionText">Toca la estrella de 5 puntas</span>
+      </span>
+      <span class="badge-mode" id="modeBadge">🌈 Arcade</span>
+      <span id="filterHint">40 cm</span>
     </div>
 
     <main class="stage-wrap">
@@ -148,14 +161,14 @@
 
   <div class="overlay" id="setupOverlay">
     <div class="modal">
-      <h2>Atrapa el Objetivo</h2>
-      <p>Tiempo de reacción y sacádicos de amplitud variable. En modo <strong>Anaglífico</strong>, la mitad izquierda es roja (<code>#80322a</code> / <code>#69302a</code>) y la derecha verde (<code>#69913d</code> / <code>#6c7b5a</code>), con estímulos sólidos sin borde blanco.</p>
+      <h2>🎯 Atrapa el Objetivo</h2>
+      <p>Discriminación visual fina + sacádicos + tiempo de reacción. Encuentra la <strong>figura correcta</strong> entre distractores parecidos (ej.: estrella de 5 puntas vs. 6 puntas). Distancia sugerida: <strong>40 cm</strong>.</p>
 
       <div class="cfg-label">Modo visual</div>
       <div class="grid-2">
         <button type="button" class="opt-card active" id="modeArcadeBtn" onclick="setVisualMode('arcade')">
           <strong>🌈 Arcade Color</strong>
-          <small>Alto contraste y figuras vivas</small>
+          <small>Alto contraste, combos y partículas</small>
         </button>
         <button type="button" class="opt-card" id="modeAnagBtn" onclick="setVisualMode('anaglyph')">
           <strong>👓 Anaglífico Mitad/Mitad</strong>
@@ -163,39 +176,48 @@
         </button>
       </div>
 
+      <div class="cfg-label">Desafío de discriminación</div>
+      <div class="grid-4">
+        <button type="button" class="opt-card active" id="mMixBtn" onclick="setMissionPack('mix')">
+          <strong>🎲 Rotativo</strong>
+          <small>Cambia cada 5 aciertos</small>
+        </button>
+        <button type="button" class="opt-card" id="mStarBtn" onclick="setMissionPack('star5')">
+          <strong>⭐ Estrella 5</strong>
+          <small>vs. 6 y 4 puntas</small>
+        </button>
+        <button type="button" class="opt-card" id="mPolyBtn" onclick="setMissionPack('poly5')">
+          <strong>⬟ Pentágono</strong>
+          <small>vs. hexágono/cuadrado</small>
+        </button>
+        <button type="button" class="opt-card" id="mArrowBtn" onclick="setMissionPack('arrowUp')">
+          <strong>⬆ Flecha ↑</strong>
+          <small>vs. ← → ↓</small>
+        </button>
+      </div>
+
       <div class="cfg-label">Patrón de salto sacádico</div>
       <div class="grid-3">
         <button type="button" class="opt-card active" id="jumpFreeBtn" onclick="setJumpMode('free')">
           <strong>🎲 Amplio</strong>
-          <small>Salto mínimo en toda la pantalla</small>
+          <small>Salto mínimo en pantalla</small>
         </button>
         <button type="button" class="opt-card" id="jumpCrossBtn" onclick="setJumpMode('cross')">
           <strong>↔ Cruce Línea Media</strong>
-          <small>Alterna izquierda / derecha</small>
+          <small>Alterna izq. / der.</small>
         </button>
         <button type="button" class="opt-card" id="jumpQuadBtn" onclick="setJumpMode('quad')">
           <strong>🧭 Cuadrantes</strong>
-          <small>Rota por zonas de fijación</small>
+          <small>Rota por 4 zonas</small>
         </button>
       </div>
 
-      <div class="cfg-label">Señuelos (Go / No-Go) y duración</div>
-      <div class="grid-2">
-        <button type="button" class="opt-card" id="decoyOffBtn" onclick="setDecoys(false)">
-          <strong>🎯 Solo Objetivo</strong>
-          <small>Velocidad pura de reacción</small>
-        </button>
-        <button type="button" class="opt-card active" id="decoyOnBtn" onclick="setDecoys(true)">
-          <strong>🚫 Con Señuelos (X)</strong>
-          <small>Evita tocar las figuras trampa</small>
-        </button>
-      </div>
-
+      <div class="cfg-label">Duración</div>
       <div class="grid-4">
         <button type="button" class="opt-card" id="t30Btn" onclick="setTimeLimit(30)"><strong>30 s</strong><small>Rápido</small></button>
-        <button type="button" class="opt-card active" id="t45Btn" onclick="setTimeLimit(45)"><strong>45 s</strong><small>Estándar</small></button>
+        <button type="button" class="opt-card active" id="t60Btn" onclick="setTimeLimit(60)"><strong>60 s</strong><small>Estándar</small></button>
         <button type="button" class="opt-card" id="t90Btn" onclick="setTimeLimit(90)"><strong>90 s</strong><small>Amplio</small></button>
-        <button type="button" class="opt-card" id="t0Btn" onclick="setTimeLimit(0)"><strong>Libre</strong><small>Sin límite · 3 vidas</small></button>
+        <button type="button" class="opt-card" id="t0Btn" onclick="setTimeLimit(0)"><strong>Libre</strong><small>3 vidas</small></button>
       </div>
 
       <div class="modal-actions">
@@ -208,7 +230,7 @@
   <div class="overlay hidden" id="pauseOverlay">
     <div class="modal">
       <h2>⏸ Pausa</h2>
-      <p>Descansa la vista o reconfigura el entrenamiento.</p>
+      <p>Descansa la vista o cambia el desafío.</p>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" onclick="openSetup()">Configurar</button>
         <button type="button" class="btn-primary" onclick="togglePause()">▶ Reanudar</button>
@@ -240,7 +262,7 @@
   <script>
     const TERAPIA_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwn2s_otWmwmb8YCGZAeGgG9smMUvjZzHuMHvxWc08URXfBRBLWi3vOLAwPHknab3jj/exec";
 
-    // Paleta anaglífica exacta (sin amarillos ni bordes blancos)
+    // Paleta anaglífica exacta
     const RED_BG = "#80322a";
     const RED_FIG = "#69302a";
     const GREEN_BG = "#69913d";
@@ -248,22 +270,27 @@
 
     const patientName = localStorage.getItem('tv_paciente_nombre') || localStorage.getItem('paciente_nombre') || 'Sin nombre';
 
-    // Motor de música arcade dinámica (Web Audio API)
+    // === MÚSICA ARCADE NUEVA (Retro Funky Mi Menor / Sol Mayor) ===
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     let musicEnabled = true;
     let musicTimer = null;
     let musicStep = 0;
 
-    const arpPattern = [
-      523.25, 659.25, 783.99, 1046.5, 783.99, 659.25, 783.99, 987.77,
-      587.33, 739.99, 880.00, 1174.66, 880.00, 739.99, 880.00, 1046.5
+    // Lead sincopado estilo arcade japonés (E minor pentatonic / Dorian)
+    const leadSeq = [
+      659.25, 0, 783.99, 659.25, 987.77, 0, 880.00, 783.99,
+      659.25, 0, 587.33, 659.25, 783.99, 0, 987.77, 0,
+      1046.50, 0, 987.77, 783.99, 880.00, 0, 783.99, 659.25,
+      587.33, 659.25, 0, 783.99, 659.25, 0, 493.88, 0
     ];
-    const bassPattern = [
-      130.81, 261.63, 130.81, 261.63, 196.00, 392.00, 196.00, 246.94,
-      146.83, 293.66, 146.83, 293.66, 196.00, 392.00, 164.81, 196.00
+    // Bajo groovy con saltos de octava
+    const bassSeq = [
+      82.41, 164.81, 82.41, 164.81, 98.00, 196.00, 98.00, 196.00,
+      110.00, 220.00, 110.00, 220.00, 98.00, 196.00, 123.47, 146.83
     ];
 
     function playTone(freq, dur, type = 'square', vol = 0.03) {
+      if (!freq) return;
       if (audioCtx.state === 'suspended') audioCtx.resume();
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -272,23 +299,44 @@
       gain.gain.setValueAtTime(vol, audioCtx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
       osc.connect(gain); gain.connect(audioCtx.destination);
-      osc.start(); osc.stop(audioCtx.currentTime + dur + 0.01);
+      osc.start(); osc.stop(audioCtx.currentTime + dur + 0.015);
     }
 
-    function playPulse(step) {
+    function playNoiseBurst(dur, vol = 0.025) {
       if (audioCtx.state === 'suspended') audioCtx.resume();
-      if (step % 4 === 0) {
+      const bufferSize = Math.floor(audioCtx.sampleRate * dur);
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      noise.connect(gain); gain.connect(audioCtx.destination);
+      noise.start();
+    }
+
+    function playDrums(step) {
+      const s = step % 8;
+      if (s === 0 || s === 3 || s === 4) {
+        // Kick con pegada
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(125, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(42, audioCtx.currentTime + 0.09);
-        gain.gain.setValueAtTime(0.07, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+        osc.frequency.setValueAtTime(145, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(44, audioCtx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.085, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.09);
         osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.11);
-      } else if (step % 2 === 0) {
-        playTone(4200 + (step % 4) * 650, 0.025, 'triangle', 0.012);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+      }
+      if (s === 2 || s === 6) {
+        // Snare / clap retro
+        playNoiseBurst(0.06, 0.026);
+      } else if (step % 2 === 1) {
+        // Hi-hat brillante
+        playNoiseBurst(0.022, 0.012);
       }
     }
 
@@ -296,13 +344,14 @@
       stopMusicLoop();
       if (!musicEnabled || !running || paused) return;
       if (audioCtx.state === 'suspended') audioCtx.resume();
-      const tempoMs = Math.max(115, 170 - Math.min(45, Math.floor(hits / 6) * 4));
+      const tempoMs = Math.max(108, 148 - Math.min(36, Math.floor(combo / 2) * 4));
       musicTimer = setInterval(() => {
         if (!musicEnabled || !running || paused) return;
-        const i = musicStep % arpPattern.length;
-        playPulse(musicStep);
-        playTone(bassPattern[i], 0.11, 'triangle', 0.036);
-        playTone(arpPattern[i], 0.09, 'square', 0.018);
+        playDrums(musicStep);
+        const bassF = bassSeq[musicStep % bassSeq.length];
+        playTone(bassF, 0.1, 'sawtooth', 0.026);
+        const leadF = leadSeq[musicStep % leadSeq.length];
+        if (leadF) playTone(leadF, 0.12, 'triangle', 0.032);
         musicStep++;
       }, tempoMs);
     }
@@ -320,48 +369,82 @@
       else stopMusicLoop();
     }
 
-    function sfxHit() {
+    function sfxHit(c) {
       if (!musicEnabled) return;
-      playTone(659.25, 0.06, 'triangle', 0.07);
-      setTimeout(() => playTone(987.77, 0.09, 'square', 0.05), 55);
+      const base = 523.25 + Math.min(6, c) * 45;
+      playTone(base, 0.07, 'triangle', 0.07);
+      setTimeout(() => playTone(base * 1.25, 0.09, 'square', 0.045), 50);
     }
 
-    function sfxError() {
+    function sfxMiss() {
       if (!musicEnabled) return;
-      playTone(170, 0.14, 'sawtooth', 0.08);
+      playTone(165, 0.15, 'sawtooth', 0.085);
     }
 
-    function sfxEnd() {
+    function sfxMissionSwap() {
       if (!musicEnabled) return;
-      playTone(220, 0.18, 'sawtooth', 0.09);
-      setTimeout(() => playTone(165, 0.24, 'sawtooth', 0.09), 150);
+      [659.25, 783.99, 1046.5].forEach((n, i) => setTimeout(() => playTone(n, 0.08, 'triangle', 0.05), i * 55));
     }
+
+    // === MISIONES DE DISCRIMINACIÓN FINA ===
+    const MISSIONS = {
+      star5: {
+        id: 'star5',
+        label: 'Toca la estrella de 5 puntas',
+        target: 'star5',
+        distractors: ['star6', 'star4']
+      },
+      poly5: {
+        id: 'poly5',
+        label: 'Toca el pentágono (5 lados)',
+        target: 'pentagon',
+        distractors: ['hexagon', 'square']
+      },
+      arrowUp: {
+        id: 'arrowUp',
+        label: 'Toca la flecha hacia ARRIBA ↑',
+        target: 'arrowUp',
+        distractors: ['arrowLeft', 'arrowRight', 'arrowDown']
+      },
+      ringUp: {
+        id: 'ringUp',
+        label: 'Toca el anillo abierto ARRIBA',
+        target: 'ringUp',
+        distractors: ['ringDown', 'ringLeft', 'ringRight']
+      }
+    };
+    const MISSION_ORDER = ['star5', 'poly5', 'arrowUp', 'ringUp'];
 
     let visualMode = 'arcade';
+    let missionPack = 'mix';
+    let activeMissionKey = 'star5';
     let jumpMode = 'free';
-    let useDecoys = true;
-    let timeLimit = 45;
+    let timeLimit = 60;
 
-    let score = 0, hits = 0, falseAlarms = 0, lives = 3;
+    let score = 0, hits = 0, combo = 0, maxCombo = 0, falseAlarms = 0, lives = 3;
     let rtSamples = [];
-    let timeLeft = 45;
+    let timeLeft = 60;
     let running = false, paused = false, saved = false;
     let feeling = '';
     let lastSide = 'right';
     let quadIndex = 0;
     let targetSpawnMs = 0;
-    let target = null;
-    let decoys = [];
-    let feedbackPopup = null;
+    let items = [];
+    let particles = [];
+    let popups = [];
+    let animFrame = null;
 
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
-    let cw = 880, ch = 560;
+    const missionIconCanvas = document.getElementById('missionIcon');
+    const mCtx = missionIconCanvas.getContext('2d');
+    let cw = 900, ch = 560;
 
     function goToPortal(e) {
       if (e) e.preventDefault();
       running = false; paused = false;
       stopMusicLoop();
+      if (animFrame) cancelAnimationFrame(animFrame);
       try { if (audioCtx && audioCtx.state === 'running') audioCtx.suspend(); } catch (_) {}
       const base = window.location.href.split('?')[0].split('#')[0];
       window.location.replace(base.replace(/[^/]*$/, 'index.html'));
@@ -371,6 +454,17 @@
       visualMode = m;
       document.getElementById('modeArcadeBtn').classList.toggle('active', m === 'arcade');
       document.getElementById('modeAnagBtn').classList.toggle('active', m === 'anaglyph');
+      renderMissionHeader();
+    }
+
+    function setMissionPack(p) {
+      missionPack = p;
+      ['mMixBtn', 'mStarBtn', 'mPolyBtn', 'mArrowBtn'].forEach(id => document.getElementById(id).classList.remove('active'));
+      if (p === 'mix') { document.getElementById('mMixBtn').classList.add('active'); activeMissionKey = 'star5'; }
+      if (p === 'star5') { document.getElementById('mStarBtn').classList.add('active'); activeMissionKey = 'star5'; }
+      if (p === 'poly5') { document.getElementById('mPolyBtn').classList.add('active'); activeMissionKey = 'poly5'; }
+      if (p === 'arrowUp') { document.getElementById('mArrowBtn').classList.add('active'); activeMissionKey = 'arrowUp'; }
+      renderMissionHeader();
     }
 
     function setJumpMode(m) {
@@ -381,17 +475,9 @@
       });
     }
 
-    function setDecoys(v) {
-      useDecoys = v;
-      document.getElementById('decoyOffBtn').classList.toggle('active', !v);
-      document.getElementById('decoyOnBtn').classList.toggle('active', v);
-    }
-
     function setTimeLimit(t) {
       timeLimit = t;
-      [30, 45, 90, 0].forEach(v => {
-        document.getElementById('t' + v + 'Btn').classList.toggle('active', v === t);
-      });
+      [30, 60, 90, 0].forEach(v => document.getElementById('t' + v + 'Btn').classList.toggle('active', v === t));
     }
 
     function avgRt() {
@@ -399,8 +485,83 @@
       return Math.round(rtSamples.reduce((a, b) => a + b, 0) / rtSamples.length);
     }
 
+    function drawShape(targetCtx, x, y, r, shape, color) {
+      targetCtx.save();
+      targetCtx.translate(x, y);
+      targetCtx.fillStyle = color;
+      targetCtx.strokeStyle = color;
+
+      if (shape === 'star5' || shape === 'star6' || shape === 'star4') {
+        const points = shape === 'star5' ? 5 : shape === 'star6' ? 6 : 4;
+        const inner = shape === 'star4' ? r * 0.36 : r * 0.48;
+        targetCtx.beginPath();
+        for (let i = 0; i < points * 2; i++) {
+          const rad = i % 2 === 0 ? r : inner;
+          const ang = -Math.PI / 2 + (i * Math.PI) / points;
+          const px = Math.cos(ang) * rad;
+          const py = Math.sin(ang) * rad;
+          if (i === 0) targetCtx.moveTo(px, py);
+          else targetCtx.lineTo(px, py);
+        }
+        targetCtx.closePath();
+        targetCtx.fill();
+      } else if (shape === 'pentagon' || shape === 'hexagon' || shape === 'square') {
+        const sides = shape === 'pentagon' ? 5 : shape === 'hexagon' ? 6 : 4;
+        const rotOffset = sides === 4 ? Math.PI / 4 : -Math.PI / 2;
+        targetCtx.beginPath();
+        for (let i = 0; i < sides; i++) {
+          const ang = rotOffset + (i * Math.PI * 2) / sides;
+          const px = Math.cos(ang) * r * 0.94;
+          const py = Math.sin(ang) * r * 0.94;
+          if (i === 0) targetCtx.moveTo(px, py);
+          else targetCtx.lineTo(px, py);
+        }
+        targetCtx.closePath();
+        targetCtx.fill();
+      } else if (shape.startsWith('arrow')) {
+        const rot = shape === 'arrowUp' ? 0 : shape === 'arrowRight' ? Math.PI / 2 : shape === 'arrowDown' ? Math.PI : -Math.PI / 2;
+        targetCtx.rotate(rot);
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, -r * 0.96);
+        targetCtx.lineTo(r * 0.78, -r * 0.05);
+        targetCtx.lineTo(r * 0.32, -r * 0.05);
+        targetCtx.lineTo(r * 0.32, r * 0.9);
+        targetCtx.lineTo(-r * 0.32, r * 0.9);
+        targetCtx.lineTo(-r * 0.32, -r * 0.05);
+        targetCtx.lineTo(-r * 0.78, -r * 0.05);
+        targetCtx.closePath();
+        targetCtx.fill();
+      } else if (shape.startsWith('ring')) {
+        const gap = r * 0.62;
+        const start = shape === 'ringUp' ? -Math.PI / 2 + gap / 2
+                    : shape === 'ringRight' ? gap / 2
+                    : shape === 'ringDown' ? Math.PI / 2 + gap / 2
+                    : Math.PI + gap / 2;
+        targetCtx.lineWidth = Math.max(4, r * 0.34);
+        targetCtx.lineCap = 'butt';
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, r * 0.72, start, start + Math.PI * 2 - gap);
+        targetCtx.stroke();
+      }
+      targetCtx.restore();
+    }
+
+    function renderMissionHeader() {
+      const m = MISSIONS[activeMissionKey];
+      document.getElementById('missionText').textContent = m.label;
+      mCtx.clearRect(0, 0, 44, 44);
+      drawShape(mCtx, 22, 22, 16, m.target, '#fde047');
+    }
+
     function syncHUD() {
       document.getElementById('hudScore').textContent = `PTS: ${score}`;
+      const comboEl = document.getElementById('hudCombo');
+      if (combo >= 2) {
+        comboEl.style.display = 'inline-block';
+        comboEl.textContent = `🔥 x${Math.min(5, 1 + Math.floor(combo / 3))}`;
+      } else {
+        comboEl.style.display = 'none';
+      }
       const rt = avgRt();
       document.getElementById('hudRt').textContent = `TR: ${rt ? rt + ' ms' : '-- ms'}`;
 
@@ -417,18 +578,15 @@
         timeEl.classList.toggle('danger', t <= 10);
         livesEl.style.display = 'none';
       }
-
-      document.getElementById('modeBadge').textContent =
-        visualMode === 'anaglyph' ? '👓 Anaglífico Mitad/Mitad' : '🌈 Arcade Color';
-      document.getElementById('filterHint').textContent =
-        visualMode === 'anaglyph'
-          ? 'Rojo #69302a sobre #80322a · Verde #6c7b5a sobre #69913d · 40 cm'
-          : 'Toca el objetivo rápido y evita las X · Distancia sugerida: 40 cm';
+      document.getElementById('modeBadge').textContent = visualMode === 'anaglyph' ? '👓 Anaglífico' : '🌈 Arcade';
+      document.getElementById('filterHint').textContent = visualMode === 'anaglyph'
+        ? 'Rojo #69302a/#80322a · Verde #6c7b5a/#69913d'
+        : '40 cm';
     }
 
     function resizeCanvas() {
       const rect = canvas.parentElement.getBoundingClientRect();
-      cw = Math.max(320, Math.min(960, rect.width - 16));
+      cw = Math.max(320, Math.min(980, rect.width - 16));
       ch = Math.max(280, Math.min(680, rect.height - 16));
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(cw * dpr);
@@ -436,118 +594,78 @@
       canvas.style.width = Math.round(cw) + 'px';
       canvas.style.height = Math.round(ch) + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw();
     }
 
-    function pickPointInBounds(minX, maxX, minY, maxY, avoidPt, minDist) {
-      for (let i = 0; i < 40; i++) {
+    function findFreeSpot(minX, maxX, minY, maxY, r, placed, avoidLast) {
+      for (let i = 0; i < 60; i++) {
         const x = minX + Math.random() * Math.max(10, maxX - minX);
         const y = minY + Math.random() * Math.max(10, maxY - minY);
-        if (!avoidPt) return { x, y };
-        if (Math.hypot(x - avoidPt.x, y - avoidPt.y) >= minDist) return { x, y };
+        const tooCloseToOther = placed.some(p => Math.hypot(x - p.x, y - p.y) < r * 2.5);
+        const tooCloseToLast = avoidLast && Math.hypot(x - avoidLast.x, y - avoidLast.y) < Math.min(cw, ch) * 0.25;
+        if (!tooCloseToOther && !tooCloseToLast) return { x, y };
       }
       return { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
     }
 
+    let lastTargetPos = null;
+
     function spawnRound() {
-      const r = Math.max(28, Math.min(44, Math.min(cw, ch) * 0.075));
-      const pad = r + 18;
+      const m = MISSIONS[activeMissionKey];
+      const r = Math.max(30, Math.min(46, Math.min(cw, ch) * 0.08));
+      const pad = r + 20;
       const midX = cw / 2;
 
-      let minX = pad, maxX = cw - pad;
-      let minY = pad, maxY = ch - pad;
-
+      let minX = pad, maxX = cw - pad, minY = pad, maxY = ch - pad;
       if (jumpMode === 'cross') {
-        if (lastSide === 'left') {
-          minX = midX + r + 10;
-          maxX = cw - pad;
-          lastSide = 'right';
-        } else {
-          minX = pad;
-          maxX = midX - r - 10;
-          lastSide = 'left';
-        }
+        if (lastSide === 'left') { minX = midX + r + 14; maxX = cw - pad; lastSide = 'right'; }
+        else { minX = pad; maxX = midX - r - 14; lastSide = 'left'; }
       } else if (jumpMode === 'quad') {
-        const q = quadIndex % 4;
-        quadIndex++;
-        const isLeft = q % 2 === 0;
-        const isTop = q < 2;
-        minX = isLeft ? pad : midX + r + 10;
-        maxX = isLeft ? midX - r - 10 : cw - pad;
+        const q = quadIndex % 4; quadIndex++;
+        const isLeft = q % 2 === 0, isTop = q < 2;
+        minX = isLeft ? pad : midX + r + 14;
+        maxX = isLeft ? midX - r - 14 : cw - pad;
         minY = isTop ? pad : ch / 2 + r * 0.4;
         maxY = isTop ? ch / 2 - r * 0.4 : ch - pad;
       }
 
-      const minJump = Math.min(cw, ch) * 0.28;
-      const pt = pickPointInBounds(minX, maxX, minY, maxY, target, minJump);
-      const kinds = ['bee', 'star', 'circle'];
-      target = {
-        x: pt.x,
-        y: pt.y,
-        r,
-        kind: kinds[Math.floor(Math.random() * kinds.length)]
-      };
+      items = [];
+      const tPos = findFreeSpot(minX, maxX, minY, maxY, r, items, lastTargetPos);
+      lastTargetPos = tPos;
+      items.push({
+        x: tPos.x, y: tPos.y, r, shape: m.target, isTarget: true,
+        spawnMs: performance.now(), phase: Math.random() * Math.PI * 2,
+        arcadeCol: '#fde047'
+      });
+
+      const distractorCount = Math.min(5, 2 + Math.floor(hits / 4));
+      const arcadeCols = ['#38bdf8', '#fb7185', '#a78bfa', '#34d399', '#fb923c'];
+      for (let i = 0; i < distractorCount; i++) {
+        // Evitar cortar en la línea media en modo anaglífico
+        const pickLeft = Math.random() < 0.5;
+        const dxMin = visualMode === 'anaglyph' ? (pickLeft ? pad : midX + r + 12) : pad;
+        const dxMax = visualMode === 'anaglyph' ? (pickLeft ? midX - r - 12 : cw - pad) : cw - pad;
+        const dPos = findFreeSpot(dxMin, dxMax, pad, ch - pad, r, items, null);
+        const shape = m.distractors[Math.floor(Math.random() * m.distractors.length)];
+        items.push({
+          x: dPos.x, y: dPos.y, r: r * 0.96, shape, isTarget: false,
+          spawnMs: performance.now(), phase: Math.random() * Math.PI * 2,
+          arcadeCol: arcadeCols[i % arcadeCols.length]
+        });
+      }
+
       targetSpawnMs = performance.now();
+    }
 
-      decoys = [];
-      if (useDecoys) {
-        const count = hits >= 10 ? 2 : 1;
-        for (let i = 0; i < count; i++) {
-          const dPt = pickPointInBounds(pad, cw - pad, pad, ch - pad, target, r * 2.6);
-          decoys.push({ x: dPt.x, y: dPt.y, r: r * 0.92 });
-        }
+    function spawnBurst(x, y, color) {
+      for (let i = 0; i < 14; i++) {
+        const ang = (Math.PI * 2 * i) / 14 + Math.random() * 0.25;
+        const spd = 1.8 + Math.random() * 3.8;
+        particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1, r: 3 + Math.random() * 3, color });
       }
     }
 
-    function stimulusColor(x) {
-      if (visualMode !== 'anaglyph') return '#facc15';
-      return x < cw / 2 ? RED_FIG : GREEN_FIG;
-    }
-
-    function drawTargetShape(x, y, r, kind, color) {
-      ctx.save();
-      ctx.fillStyle = color;
-      if (kind === 'bee') {
-        ctx.beginPath();
-        ctx.ellipse(x, y, r * 1.12, r * 0.82, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(x + r * 0.78, y - r * 0.45, r * 0.34, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (kind === 'star') {
-        ctx.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const rad = i % 2 === 0 ? r * 1.12 : r * 0.52;
-          const ang = -Math.PI / 2 + (i * Math.PI) / 5;
-          const px = x + Math.cos(ang) * rad;
-          const py = y + Math.sin(ang) * rad;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fill();
-      } else {
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    function drawDecoyX(x, y, r, color) {
-      ctx.save();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = Math.max(6, r * 0.28);
-      ctx.lineCap = 'round';
-      const d = r * 0.78;
-      ctx.beginPath();
-      ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d);
-      ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function draw() {
+    function loop() {
+      const now = performance.now();
       ctx.clearRect(0, 0, cw, ch);
       const midX = cw / 2;
 
@@ -565,39 +683,59 @@
         ctx.fillRect(0, 0, cw, ch);
       }
 
-      if (!running && !target) return;
-
-      for (const d of decoys) {
-        const col = visualMode === 'anaglyph' ? stimulusColor(d.x) : '#fb7185';
-        drawDecoyX(d.x, d.y, d.r, col);
+      // Dibujar estímulos con animación pop-in y flotación sutil
+      for (const it of items) {
+        const age = Math.min(1, (now - it.spawnMs) / 160);
+        const popScale = age < 1 ? 0.4 + 0.6 * (1 - Math.pow(1 - age, 3)) : 1;
+        const bob = Math.sin(now / 360 + it.phase) * 3.5;
+        const col = visualMode === 'anaglyph' ? (it.x < midX ? RED_FIG : GREEN_FIG) : it.arcadeCol;
+        drawShape(ctx, it.x, it.y + bob, it.r * popScale, it.shape, col);
       }
 
-      if (target) {
-        const col = visualMode === 'anaglyph' ? stimulusColor(target.x) : '#fde047';
-        drawTargetShape(target.x, target.y, target.r, target.kind, col);
-      }
-
-      if (feedbackPopup) {
+      // Partículas
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.life -= 0.045;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
         ctx.save();
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
-        ctx.beginPath();
-        ctx.roundRect(feedbackPopup.x - 54, feedbackPopup.y - 20, 108, 40, 12);
-        ctx.fill();
-        ctx.fillStyle = feedbackPopup.ok ? '#5eead4' : '#fda4af';
-        ctx.font = '900 16px system-ui, -apple-system, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(feedbackPopup.text, feedbackPopup.x, feedbackPopup.y);
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
+      }
+
+      // Popups de RT / Error
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pp = popups[i];
+        pp.y -= 0.7; pp.life -= 0.028;
+        if (pp.life <= 0) { popups.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, pp.life * 1.4);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+        ctx.beginPath();
+        ctx.roundRect(pp.x - 56, pp.y - 19, 112, 38, 12);
+        ctx.fill();
+        ctx.fillStyle = pp.ok ? '#5eead4' : '#fda4af';
+        ctx.font = '900 15px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(pp.text, pp.x, pp.y);
+        ctx.restore();
+      }
+
+      if (running || particles.length || popups.length) {
+        animFrame = requestAnimationFrame(loop);
       }
     }
 
     function startGame() {
-      score = 0; hits = 0; falseAlarms = 0; lives = 3;
+      score = 0; hits = 0; combo = 0; maxCombo = 0; falseAlarms = 0; lives = 3;
       rtSamples = []; feeling = ''; saved = false;
-      paused = false; running = true; feedbackPopup = null;
-      lastSide = 'right'; quadIndex = 0;
+      paused = false; running = true; particles = []; popups = [];
+      lastSide = 'right'; quadIndex = 0; lastTargetPos = null;
       timeLeft = timeLimit > 0 ? timeLimit : 0;
+
+      if (missionPack === 'mix') activeMissionKey = MISSION_ORDER[0];
+      else activeMissionKey = missionPack;
 
       document.getElementById('setupOverlay').classList.add('hidden');
       document.getElementById('pauseOverlay').classList.add('hidden');
@@ -605,9 +743,11 @@
       document.getElementById('pauseBtn').textContent = '⏸ Pausa';
 
       resizeCanvas();
+      renderMissionHeader();
       spawnRound();
       syncHUD();
-      draw();
+      if (animFrame) cancelAnimationFrame(animFrame);
+      loop();
       startMusicLoop();
     }
 
@@ -631,48 +771,55 @@
     function finishGame(reason) {
       running = false;
       stopMusicLoop();
-      sfxEnd();
       const rt = avgRt();
-      document.getElementById('endTitle').textContent =
-        reason === 'lives' ? '💔 Sin Vidas' : '🏁 Sesión Finalizada';
+      document.getElementById('endTitle').textContent = reason === 'lives' ? '💔 Sin Vidas' : '🏁 Sesión Finalizada';
       document.getElementById('endSummary').textContent =
-        `Aciertos: ${hits} · TR promedio: ${rt ? rt + ' ms' : '--'} · Falsas alarmas: ${falseAlarms} · PTS: ${score}`;
+        `Aciertos: ${hits} · TR: ${rt ? rt + ' ms' : '--'} · Combo máx: ${maxCombo} · Errores: ${falseAlarms} · PTS: ${score}`;
       document.getElementById('saveMsg').textContent = '';
       document.getElementById('endOverlay').classList.remove('hidden');
     }
 
     canvas.addEventListener('pointerdown', e => {
-      if (!running || paused || !target) return;
+      if (!running || paused) return;
       const rect = canvas.getBoundingClientRect();
       const px = e.clientX - rect.left;
       const py = e.clientY - rect.top;
 
-      if (Math.hypot(px - target.x, py - target.y) <= target.r * 1.25) {
+      let hitItem = null;
+      for (const it of items) {
+        if (Math.hypot(px - it.x, py - it.y) <= it.r * 1.2) { hitItem = it; break; }
+      }
+      if (!hitItem) return;
+
+      if (hitItem.isTarget) {
         const rt = Math.max(120, Math.round(performance.now() - targetSpawnMs));
         rtSamples.push(rt);
-        hits++;
-        score += Math.max(50, 350 - Math.floor(rt / 4));
-        sfxHit();
-        feedbackPopup = { x: target.x, y: target.y, text: `${rt} ms`, ok: true };
-        setTimeout(() => { feedbackPopup = null; draw(); }, 320);
+        hits++; combo++; if (combo > maxCombo) maxCombo = combo;
+        const mult = Math.min(5, 1 + Math.floor(combo / 3));
+        score += Math.max(50, 320 - Math.floor(rt / 5)) * mult;
+        sfxHit(combo);
+        spawnBurst(hitItem.x, hitItem.y, visualMode === 'anaglyph' ? (hitItem.x < cw / 2 ? RED_FIG : GREEN_FIG) : '#fde047');
+        popups.push({ x: hitItem.x, y: hitItem.y, text: `${rt} ms`, ok: true, life: 1 });
+
+        if (missionPack === 'mix' && hits % 5 === 0) {
+          const nextIdx = (MISSION_ORDER.indexOf(activeMissionKey) + 1) % MISSION_ORDER.length;
+          activeMissionKey = MISSION_ORDER[nextIdx];
+          renderMissionHeader();
+          sfxMissionSwap();
+          popups.push({ x: cw / 2, y: ch / 2, text: '¡CAMBIO!', ok: true, life: 1.2 });
+        }
+
         spawnRound();
         syncHUD();
-        draw();
-        return;
-      }
-
-      const hitDecoy = decoys.some(d => Math.hypot(px - d.x, py - d.y) <= d.r * 1.2);
-      if (hitDecoy) {
-        falseAlarms++;
-        sfxError();
-        feedbackPopup = { x: px, y: py, text: '¡Señuelo!', ok: false };
-        setTimeout(() => { feedbackPopup = null; draw(); }, 380);
+      } else {
+        falseAlarms++; combo = 0;
+        sfxMiss();
+        popups.push({ x: hitItem.x, y: hitItem.y, text: '¡Esa no!', ok: false, life: 1 });
         if (timeLimit === 0) {
           lives = Math.max(0, lives - 1);
           if (lives <= 0) { syncHUD(); finishGame('lives'); return; }
         }
         syncHUD();
-        draw();
       }
     });
 
@@ -698,8 +845,8 @@
         fecha: new Date().toLocaleString('es-CL'),
         paciente: patientName,
         juego: 'Atrapa el Objetivo',
-        nivel: 1,
-        parametros: `Modo: ${visualMode} · Salto: ${jumpMode} · Señuelos: ${useDecoys ? 'Sí' : 'No'} · Aciertos: ${hits} · TR: ${rt ? rt + ' ms' : '--'} · Falsas: ${falseAlarms} · PTS: ${score}`,
+        nivel: maxCombo || 1,
+        parametros: `Modo: ${visualMode} · Pack: ${missionPack} · Salto: ${jumpMode} · Aciertos: ${hits} · TR: ${rt ? rt + ' ms' : '--'} · Errores: ${falseAlarms} · PTS: ${score}`,
         percepcion: feeling,
         observacion: obs
       };
@@ -721,6 +868,7 @@
     }
 
     window.addEventListener('resize', resizeCanvas);
+    renderMissionHeader();
     resizeCanvas();
   </script>
 </body>
